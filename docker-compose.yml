@@ -9,6 +9,10 @@ services:
     runtime: nvidia
     ipc: host
     environment:
+      # Force HuggingFace & Transformers to use local cache without internet lookups
+      - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
+      - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
+      - HF_ENDPOINT=${HF_ENDPOINT:-}
       - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
       - HF_TOKEN=${HF_TOKEN:-}
       - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-INFO}
@@ -28,7 +32,7 @@ services:
               count: all
               capabilities: [gpu]
     command: >
-      --model ${MODEL_NAME:-Qwen/Qwen3.8-27B}
+      ${MODEL_NAME:-Qwen/Qwen3.8-27B}
       --port 8000
       --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.85}
       ${EXTRA_VLLM_ARGS:-}
