@@ -26,6 +26,7 @@ class ChatMessage(BaseModel):
     name: Optional[str] = None
     tool_calls: Optional[List[Union[ToolCall, Dict[str, Any]]]] = None
     tool_call_id: Optional[str] = None
+    reasoning_content: Optional[str] = None
 
 
 class ChatCompletionRequest(BaseModel):
@@ -58,6 +59,7 @@ class ChatCompletionChoiceMessage(BaseModel):
     role: str = "assistant"
     content: Optional[str] = None
     tool_calls: Optional[List[Union[ToolCall, Dict[str, Any]]]] = None
+    reasoning_content: Optional[str] = None
 
 
 class ChatCompletionChoice(BaseModel):
@@ -79,6 +81,7 @@ class ChatCompletionChunkDelta(BaseModel):
     role: Optional[str] = None
     content: Optional[str] = None
     tool_calls: Optional[List[Union[ToolCall, Dict[str, Any]]]] = None
+    reasoning_content: Optional[str] = None
 
 
 class ChatCompletionChunkChoice(BaseModel):
