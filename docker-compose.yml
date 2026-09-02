@@ -3,10 +3,10 @@ services:
   # 1. vLLM Engine (GPU Accelerated Inference Server)
   # -------------------------------------------------------------------------
   vllm:
-    image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:qwen38-flash-next}
+    image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:latest}
     container_name: convertot-vllm-backend
     restart: unless-stopped
-    privileged: true
+    runtime: nvidia
     ipc: host
     environment:
       - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
@@ -14,7 +14,7 @@ services:
       - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-INFO}
     volumes:
       # Hugging Face cache mount to persist downloaded weights
-      - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
+      - ${HF_CACHE_DIR:-/home/ai/.cache/huggingface}:/root/.cache/huggingface
       # Optional local custom models directory
       - ${MODELS_LOCAL_DIR:-./models}:/models:ro
     ports:
@@ -28,16 +28,9 @@ services:
               count: all
               capabilities: [gpu]
     command: >
-      ${MODEL_NAME:-Qwen/Qwen3.8-Flash-Next-FP8}
+      --model ${MODEL_NAME:-Qwen/Qwen3.8-27B}
       --port 8000
-      --tensor-parallel-size ${TENSOR_PARALLEL_SIZE:-4}
-      --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.90}
-      --max-num-seqs ${MAX_NUM_SEQS:-256}
-      --enable-prefix-caching
-      --no-enable-flashinfer-autotune
-      --enable-auto-tool-choice
-      --tool-call-parser ${TOOL_CALL_PARSER:-qwen3_xml}
-      --reasoning-parser ${REASONING_PARSER:-qwen3}
+      --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.85}
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
@@ -63,7 +56,7 @@ services:
     environment:
       - VLLM_BASE_URL=http://vllm:8000
       - VLLM_API_KEY=${VLLM_API_KEY:-}
-      - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-Flash-Next-FP8}
+      - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123456}
       - SESSION_SECRET=${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}
