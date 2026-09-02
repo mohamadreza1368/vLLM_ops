@@ -9,31 +9,48 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-# Optional build argument for internal PyPI mirror if needed
+# Internal Debian & PyPI mirror build arguments
+ARG DEBIAN_MIRROR="https://linux.repo.ime.co.ir/repository/debian"
 ARG PIP_INDEX_URL=""
 ARG PIP_TRUSTED_HOST=""
 
-# Install system dependencies (curl for healthcheck, sqlite3)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    sqlite3 \
-    && rm -rf /var/lib/apt/lists/*
+# 1. Configure APT to use internal Debian repository mirror and bypass SSL checks for internal CA
+RUN set -ex; \
+    echo 'Acquire::https::Verify-Peer "false";' > /etc/apt/apt.conf.d/99insecure; \
+    echo 'Acquire::https::Verify-Host "false";' >> /etc/apt/apt.conf.d/99insecure; \
+    if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+        sed -i "s|http://deb.debian.org/debian|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources; \
+        sed -i "s|https://deb.debian.org/debian|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources; \
+        sed -i "s|http://security.debian.org/debian-security|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources; \
+        sed -i "s|https://security.debian.org/debian-security|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources; \
+    fi; \
+    if [ -f /etc/apt/sources.list ]; then \
+        sed -i "s|http://deb.debian.org/debian|${DEBIAN_MIRROR}|g" /etc/apt/sources.list; \
+        sed -i "s|https://deb.debian.org/debian|${DEBIAN_MIRROR}|g" /etc/apt/sources.list; \
+        sed -i "s|http://security.debian.org/debian-security|${DEBIAN_MIRROR}|g" /etc/apt/sources.list; \
+        sed -i "s|https://security.debian.org/debian-security|${DEBIAN_MIRROR}|g" /etc/apt/sources.list; \
+    fi; \
+    apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+        sqlite3 \
+        ca-certificates \
+        && rm -rf /var/lib/apt/lists/*
 
-# Copy dependencies first for efficient Docker layer caching
+# 2. Copy dependencies first for efficient Docker layer caching
 COPY requirements.txt .
 
-# Install Python packages (supporting internal PyPI mirror if configured)
+# 3. Install Python packages (supporting internal PyPI mirror if configured)
 RUN if [ -n "$PIP_INDEX_URL" ]; then \
         pip install --no-cache-dir --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" -r requirements.txt; \
     else \
         pip install --no-cache-dir -r requirements.txt; \
     fi
 
-# Copy application source code
+# 4. Copy application source code
 COPY app/ ./app/
 COPY run.py .
 
-# Create persistent data directory for SQLite database
+# 5. Create persistent data directory for SQLite database
 RUN mkdir -p /app/data
 
 EXPOSE 8080
