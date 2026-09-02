@@ -1,0 +1,66 @@
+import os
+import tempfile
+import unittest
+from unittest.mock import AsyncMock, patch
+from fastapi.testclient import TestClient
+
+from app.db.migrations import init_db
+from app.db.repositories.api_keys import ApiKeyRepository
+from app.main import create_app
+
+
+class TestAPI(unittest.TestCase):
+    def setUp(self):
+        self.temp_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.db_path = self.temp_file.name
+        init_db(self.db_path)
+
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
+            self.app = create_app()
+            self.client = TestClient(self.app)
+
+    def test_health_endpoint(self):
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
+             patch("app.services.vllm_client.VLLMClient.check_health", AsyncMock(return_value=True)):
+            response = self.client.get("/health")
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["status"], "healthy")
+            self.assertEqual(data["gateway"], "online")
+
+    def test_unauthorized_chat(self):
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
+            response = self.client.post("/v1/chat/completions", json={"model": "Qwen", "messages": []})
+            self.assertEqual(response.status_code, 401)
+            data = response.json()
+            self.assertIn("error", data)
+
+    def test_authorized_chat_completion(self):
+        raw_key, rec = ApiKeyRepository.create("TestUser", db_path=self.db_path)
+
+        mock_vllm_response = {
+            "id": "chatcmpl-test",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": "Test OK"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7},
+        }
+
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
+             patch("app.services.vllm_client.VLLMClient.chat_completion", AsyncMock(return_value=mock_vllm_response)):
+
+            headers = {"Authorization": f"Bearer {raw_key}"}
+            payload = {
+                "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+                "messages": [{"role": "user", "content": "Hello"}],
+            }
+            response = self.client.post("/v1/chat/completions", headers=headers, json=payload)
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["choices"][0]["message"]["content"], "Test OK")
+            self.assertEqual(response.headers.get("x-cache"), "MISS")
+
+
+if __name__ == "__main__":
+    unittest.main()

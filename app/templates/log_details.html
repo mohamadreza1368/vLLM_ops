@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}بررسی پرامپت و لاگ #{{ log.id }} - Convertot vLLM{% endblock %}
+
+{% block head %}
+<style>
+    .tab-btn.active {
+        background-color: rgb(79 70 229);
+        color: white;
+    }
+    pre code {
+        font-family: 'Fira Code', monospace;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <div class="flex items-center gap-3">
+                <a href="/admin/keys/{{ log.api_key_id }}" class="text-xs text-indigo-400 hover:underline">← بازگشت به لاگ‌های کاربر</a>
+                <span class="text-slate-600">/</span>
+                <span class="text-xs text-slate-400">لاگ درخواست #{{ log.id }}</span>
+            </div>
+            <h1 class="text-2xl font-black text-white mt-1">بازرس هوشمند پرامپت و پیام‌ها</h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="copyRawJson()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs flex items-center gap-1.5 transition">
+                <span>📋</span>
+                <span id="copyBtnText">کپی JSON خام</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Log Meta Info Card -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-slate-800/60 border border-slate-700/80 p-5 rounded-2xl">
+        <div>
+            <span class="text-xs text-slate-400 block mb-1">کاربر</span>
+            <span class="text-sm font-bold text-white">{{ log.user_name }}</span>
+            <span class="text-xs text-slate-500 block font-mono">{{ log.key_prefix }}</span>
+        </div>
+        <div>
+            <span class="text-xs text-slate-400 block mb-1">مدل درخواستی</span>
+            <span class="text-sm font-bold text-indigo-400 code-font">{{ log.model or 'Unknown' }}</span>
+        </div>
+        <div>
+            <span class="text-xs text-slate-400 block mb-1">توکن‌های مصرفی</span>
+            <span class="text-sm font-bold text-white font-mono">{{ log.total_tokens }}</span>
+            <span class="text-xs text-slate-400 block font-mono">P: {{ log.prompt_tokens }} | C: {{ log.completion_tokens }}</span>
+        </div>
+        <div>
+            <span class="text-xs text-slate-400 block mb-1">وضعیت کش و زمان</span>
+            {% if log.cached %}
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">⚡ CACHE HIT</span>
+            {% else %}
+            <span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-400">MISS</span>
+            {% endif %}
+            <span class="text-xs text-slate-400 block mt-1 font-mono">{{ log.created_at[:19].replace('T', ' ') }}</span>
+        </div>
+    </div>
+
+    <!-- View Mode Switcher Tabs -->
+    <div class="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 w-fit">
+        <button onclick="switchTab('chat')" id="tabBtnChat" class="tab-btn active px-4 py-2 rounded-xl text-xs font-bold transition">
+            💬 نمای مکالمه (Chat View)
+        </button>
+        <button onclick="switchTab('json')" id="tabBtnJson" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">
+            🌈 ساختار JSON فرمت‌شده
+        </button>
+        <button onclick="switchTab('raw')" id="tabBtnRaw" class="tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition">
+            📄 متن خام (Raw View)
+        </button>
+    </div>
+
+    <!-- 1. Chat Mode View -->
+    <div id="viewChat" class="space-y-4">
+        {% if prompt_data and prompt_data is iterable and prompt_data is not string %}
+            {% for msg in prompt_data %}
+            <div class="p-5 rounded-2xl border transition {% if msg.role == 'user' %}bg-slate-800/80 border-slate-700{% elif msg.role == 'assistant' %}bg-indigo-950/40 border-indigo-800/50{% elif msg.role == 'system' %}bg-slate-900 border-slate-800{% else %}bg-amber-950/30 border-amber-800/40{% endif %}">
+                <div class="flex items-center justify-between mb-3 border-b border-slate-700/50 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-black uppercase px-2.5 py-1 rounded-lg font-mono
+                            {% if msg.role == 'user' %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30
+                            {% elif msg.role == 'assistant' %}bg-indigo-500/20 text-indigo-400 border border-indigo-500/30
+                            {% elif msg.role == 'system' %}bg-slate-700 text-slate-300
+                            {% else %}bg-amber-500/20 text-amber-400 border border-amber-500/30{% endif %}">
+                            {{ msg.role }}
+                        </span>
+                        {% if msg.name %}
+                        <span class="text-xs text-slate-400 font-mono">({{ msg.name }})</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if msg.content %}
+                <div class="text-sm text-slate-200 whitespace-pre-wrap code-font leading-relaxed">
+                    {% if msg.content is string %}
+                        {{ msg.content }}
+                    {% else %}
+                        {{ msg.content | string }}
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if msg.tool_calls %}
+                <div class="mt-4 pt-3 border-t border-indigo-800/40 space-y-2">
+                    <span class="text-xs font-bold text-amber-400 block">🛠️ Tool Calls (Function Calls):</span>
+                    {% for tc in msg.tool_calls %}
+                    <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700 code-font text-xs">
+                        <div class="text-indigo-300 font-bold mb-1">
+                            Function: {{ tc.function.name if tc.function and tc.function.name else tc.get('function', {}).get('name', 'unknown') }}
+                        </div>
+                        <div class="text-slate-400 whitespace-pre-wrap text-[11px]">
+                            Arguments: {{ tc.function.arguments if tc.function and tc.function.arguments else tc.get('function', {}).get('arguments', '') }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="p-6 rounded-2xl bg-slate-800/60 border border-slate-700 text-slate-400 text-sm whitespace-pre-wrap code-font">
+                {{ log.prompt or 'پرامپتی برای این درخواست ثبت نشده است.' }}
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- 2. Prettified JSON View -->
+    <div id="viewJson" class="hidden">
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl overflow-x-auto code-font text-slate-200">
+            <pre><code id="jsonCodeBlock">{{ prompt_json_str }}</code></pre>
+        </div>
+    </div>
+
+    <!-- 3. Raw View -->
+    <div id="viewRaw" class="hidden">
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 shadow-2xl overflow-x-auto code-font text-slate-300">
+            <pre><code>{{ log.prompt }}</code></pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function switchTab(mode) {
+        document.getElementById('viewChat').classList.toggle('hidden', mode !== 'chat');
+        document.getElementById('viewJson').classList.toggle('hidden', mode !== 'json');
+        document.getElementById('viewRaw').classList.toggle('hidden', mode !== 'raw');
+
+        document.getElementById('tabBtnChat').classList.toggle('active', mode === 'chat');
+        document.getElementById('tabBtnJson').classList.toggle('active', mode === 'json');
+        document.getElementById('tabBtnRaw').classList.toggle('active', mode === 'raw');
+
+        if (mode === 'chat') {
+            document.getElementById('tabBtnChat').className = "tab-btn active px-4 py-2 rounded-xl text-xs font-bold transition";
+            document.getElementById('tabBtnJson').className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition";
+            document.getElementById('tabBtnRaw').className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition";
+        } else if (mode === 'json') {
+            document.getElementById('tabBtnChat').className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition";
+            document.getElementById('tabBtnJson').className = "tab-btn active px-4 py-2 rounded-xl text-xs font-bold transition";
+            document.getElementById('tabBtnRaw').className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition";
+        } else {
+            document.getElementById('tabBtnChat').className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition";
+            document.getElementById('tabBtnJson').className = "tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white transition";
+            document.getElementById('tabBtnRaw').className = "tab-btn active px-4 py-2 rounded-xl text-xs font-bold transition";
+        }
+    }
+
+    function copyRawJson() {
+        const text = {{ prompt_json_str | tojson }};
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('copyBtnText');
+            btn.innerText = "کپی شد! ✅";
+            setTimeout(() => { btn.innerText = "کپی JSON خام"; }, 2000);
+        });
+    }
+</script>
+{% endblock %}

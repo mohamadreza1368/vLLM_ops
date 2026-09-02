@@ -1,0 +1,118 @@
+import os
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load .env file with dotenv or standard library fallback
+try:
+    from dotenv import load_dotenv
+    load_dotenv(BASE_DIR / ".env")
+except ImportError:
+    env_path = BASE_DIR / ".env"
+    if env_path.exists():
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith("#") and "=" in line:
+                        k, v = line.split("=", 1)
+                        os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+        except Exception:
+            pass
+
+
+class Settings:
+    """Dynamic configuration settings reading from environment variables for vLLM Gateway."""
+
+    @property
+    def vllm_base_url(self) -> str:
+        return os.getenv("VLLM_BASE_URL", "http://vllm:8000").rstrip("/")
+
+    @property
+    def vllm_api_key(self) -> str:
+        return os.getenv("VLLM_API_KEY", "").strip()
+
+    @property
+    def vllm_timeout(self) -> float:
+        return float(os.getenv("VLLM_TIMEOUT", "600.0"))
+
+    @property
+    def vllm_connect_timeout(self) -> float:
+        return float(os.getenv("VLLM_CONNECT_TIMEOUT", "30.0"))
+
+    @property
+    def default_model(self) -> str:
+        return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen2.5-Coder-7B-Instruct"
+
+    @property
+    def database_path(self) -> str:
+        default_path = str(BASE_DIR / "data" / "app.db")
+        return os.getenv("DATABASE_PATH", default_path)
+
+    @property
+    def admin_username(self) -> str:
+        return os.getenv("ADMIN_USERNAME", "admin")
+
+    @property
+    def admin_password(self) -> str:
+        return os.getenv("ADMIN_PASSWORD", "admin123456")
+
+    @property
+    def session_secret(self) -> str:
+        return os.getenv("SESSION_SECRET", "convertot-vllm-super-secret-key-production-change-me")
+
+    @property
+    def default_rpm_limit(self) -> int:
+        return int(os.getenv("DEFAULT_RPM_LIMIT", "60"))
+
+    @property
+    def max_concurrent_requests(self) -> int:
+        return max(1, int(os.getenv("MAX_CONCURRENT_REQUESTS", "20")))
+
+    @property
+    def max_queue_size(self) -> int:
+        return max(1, int(os.getenv("MAX_QUEUE_SIZE", "200")))
+
+    @property
+    def queue_type(self) -> str:
+        val = os.getenv("QUEUE_TYPE")
+        if val:
+            return val.strip().lower()
+        if not self.enable_priority_queue:
+            return "fifo"
+        return "priority"
+
+    @property
+    def enable_priority_queue(self) -> bool:
+        return os.getenv("ENABLE_PRIORITY_QUEUE", "true").lower() in ("true", "1", "yes")
+
+    @property
+    def sse_keep_alive_interval(self) -> float:
+        return float(os.getenv("SSE_KEEP_ALIVE_INTERVAL", "3.0"))
+
+    @property
+    def enable_prompt_cache(self) -> bool:
+        return os.getenv("ENABLE_PROMPT_CACHE", "true").lower() in ("true", "1", "yes")
+
+    @property
+    def prompt_cache_ttl(self) -> int:
+        return int(os.getenv("PROMPT_CACHE_TTL", "3600"))
+
+    @property
+    def model_cache_ttl(self) -> int:
+        return int(os.getenv("MODEL_CACHE_TTL", "60"))
+
+    @property
+    def http_max_connections(self) -> int:
+        return int(os.getenv("HTTP_MAX_CONNECTIONS", "200"))
+
+    @property
+    def http_max_keepalive(self) -> int:
+        return int(os.getenv("HTTP_MAX_KEEPALIVE", "50"))
+
+    @property
+    def max_request_body_bytes(self) -> int:
+        return int(os.getenv("MAX_REQUEST_BODY_BYTES", str(10 * 1024 * 1024)))
+
+
+settings = Settings()

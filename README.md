@@ -1,0 +1,167 @@
+# Convertot vLLM 🚀
+
+> **High-Performance, Production-Ready OpenAI-Compatible API Gateway & Management Dashboard for vLLM (GPU Accelerated)**
+
+[![Docker](https://img.shields.io/badge/docker-compose-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
+[![vLLM](https://img.shields.io/badge/inference-vLLM-blue.svg)](https://github.com/vllm-project/vllm)
+[![FastAPI](https://img.shields.io/badge/gateway-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
+[![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20v1%20Compatible-412991.svg)](https://platform.openai.com/docs/api-reference)
+
+**Convertot vLLM** is an enterprise-grade API Gateway and Governance Platform designed to front high-throughput **vLLM** inference servers. It bridges autonomous AI coding agents (such as **Cline**, **Cursor**, **Roo Code**, **Mimo**, **LangChain**, and **LlamaIndex**) and production clients directly to your local GPU-accelerated LLMs.
+
+---
+
+## 🌟 Key Features
+
+### ⚡ Extreme Inference & Caching Performance
+- **vLLM PagedAttention & Continuous Batching**: Handles tens or hundreds of concurrent streaming requests with maximum GPU compute utilization and low memory fragmentation.
+- **Sub-Millisecond Prompt Cache**: Instant `< 1ms` cached responses (`X-Cache: HIT`) for identical prompts, saving GPU compute for repetitive agent loops.
+- **Active SSE Keep-Alive Heartbeat**: Sends periodic `: keep-alive\n\n` comments during queue wait and heavy prompt evaluation so IDE clients and proxies never timeout.
+- **Priority Queueing & Concurrency Limiting**: 2-tier priority queue (VIP Tier 1 vs Normal Tier 2) with fair FIFO scheduling.
+
+### 🎯 100% Native OpenAI API Compatibility
+- **`POST /v1/chat/completions`**: Standard blocking and Server-Sent Events (SSE) streaming with `data: [DONE]`.
+- **`GET /v1/models`**: Model discovery filtered by granular API key permissions.
+- **Native Tool Calling / Function Calling**: Fully compliant with OpenAI specification for complex multi-step coding agents.
+
+### 🛡️ Enterprise Security & Token Governance
+- **Cryptographic Key Hashing**: API keys are hashed with **PBKDF2-HMAC-SHA256** and revealed only once upon creation.
+- **Multi-Tier Token Quotas**: Total lifetime limits and daily token quotas with automatic midnight UTC resets.
+- **In-Memory Sliding Window Rate Limiting**: Zero-overhead request rate limiting (RPM) per API key.
+- **Model Whitelisting**: Restrict keys to specific served models or grant global access.
+- **Brute-Force & CSRF Protection**: IP rate limiting on admin login and double-submit CSRF tokens.
+
+### 💎 Real-Time Observability & Dashboard
+- **Live vLLM Prometheus Metrics**: Real-time KV Cache utilization %, request queue counts, and generation throughput (tokens/sec).
+- **Interactive Analytics**: 7-day usage trends and model distribution charts powered by Chart.js.
+- **Smart Prompt Inspector**: Formatted Chat view, deeply unescaped syntax-colored JSON tree, and raw prompt inspection.
+
+---
+
+## 📁 Architecture & Directory Structure
+
+```
+convertot-vllm/
+├── docker-compose.yml                 # Multi-container orchestration (vLLM GPU + Gateway)
+├── Dockerfile                         # Lightweight, production-grade Gateway container
+├── .dockerignore                      # Build exclusions
+├── .env.example                       # Complete configuration template
+├── .env                               # Active runtime settings
+├── requirements.txt                   # Python dependencies
+├── run.py                             # Local entrypoint (without Docker)
+├── app/
+│   ├── main.py                        # FastAPI lifespan, security middlewares & router
+│   ├── config.py                      # Dynamic environment settings
+│   ├── core/                          # Caching, rate limiting, queues, and security
+│   │   ├── cache.py                   # In-memory prompt cache with TTL
+│   │   ├── exceptions.py              # OpenAI-compliant error formatting
+│   │   ├── rate_limiter.py            # Sliding window RPM limiter
+│   │   ├── request_queue.py           # Priority request queue & concurrency limiter
+│   │   └── security.py                # PBKDF2 key hashing & CSRF protection
+│   ├── db/                            # SQLite connection manager & repositories (WAL mode)
+│   │   ├── session.py                 # SQLite WAL connection manager
+│   │   ├── migrations.py              # Schema migrations
+│   │   └── repositories/
+│   │       ├── api_keys.py            # API key CRUD, quotas, and rotation
+│   │       ├── models.py              # Model discovery & whitelisting
+│   │       └── logs.py                # Request audit logs & metrics
+│   ├── schemas/                       # Pydantic schemas (OpenAI & Admin)
+│   ├── services/                      # Business logic layer
+│   │   ├── vllm_client.py             # Persistent HTTP client & Prometheus metrics parser
+│   │   ├── chat_service.py            # Chat execution, streaming, and caching
+│   │   ├── model_service.py           # Model discovery & permission checks
+│   │   └── background_logger.py       # Asynchronous token logging task
+│   ├── api/                           # Endpoints (/health, /v1, /admin)
+│   └── templates/                     # Jinja2 dashboard & prompt inspector templates
+└── tests/                             # Automated test suite (Pytest)
+```
+
+---
+
+## 🚀 Quick Start with Docker Compose
+
+### Prerequisites
+1. **NVIDIA GPU** with up-to-date drivers.
+2. **Docker Engine** & **Docker Compose** with `nvidia-container-toolkit` installed.
+
+### 1. Launch Services
+Run single command to start both vLLM (GPU) and Convertot Gateway:
+
+```bash
+docker compose up -d
+```
+
+### 2. Monitor Startup
+```bash
+# View vLLM model loading logs
+docker compose logs -f vllm
+
+# View Gateway logs
+docker compose logs -f gateway
+```
+
+Once loaded, access:
+- **Admin Dashboard**: [http://localhost:8080/admin](http://localhost:8080/admin)
+  - Default Username: `admin`
+  - Default Password: `admin123456` (Change in `.env`)
+- **Gateway Health**: [http://localhost:8080/health](http://localhost:8080/health)
+- **OpenAI API Base URL**: `http://localhost:8080/v1`
+
+---
+
+## 🛠️ Configuration Reference (`.env`)
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `MODEL_NAME` | `Qwen/Qwen2.5-Coder-7B-Instruct` | Hugging Face model ID or local path |
+| `GPU_MEMORY_UTILIZATION` | `0.90` | Fraction of GPU VRAM allocated to vLLM (0.0 - 1.0) |
+| `MAX_MODEL_LEN` | `8192` | Context window length for the model |
+| `HF_TOKEN` | `""` | Hugging Face Token (required for gated models like Llama 3) |
+| `HF_CACHE_DIR` | `~/.cache/huggingface` | Host directory to store downloaded model weights |
+| `TOOL_CALL_PARSER` | `hermes` | Parser for function calling (`hermes`, `mistral`, `llama3_json`) |
+| `GATEWAY_PORT` | `8080` | Port exposed by Convertot Gateway |
+| `ADMIN_USERNAME` | `admin` | Admin dashboard username |
+| `ADMIN_PASSWORD` | `admin123456` | Admin dashboard password |
+| `SESSION_SECRET` | `...` | Secret key for dashboard cookie encryption |
+| `ENABLE_PROMPT_CACHE`| `true` | Enable in-memory prompt cache |
+| `PROMPT_CACHE_TTL` | `3600` | Time-to-live for cached responses (seconds) |
+| `DEFAULT_RPM_LIMIT` | `60` | Default requests-per-minute per API key |
+
+---
+
+## 🔌 Connecting AI Coding Agents (Cline, Cursor, Roo Code, etc.)
+
+### 1. Cline / Roo Code (VS Code Extension)
+- **API Provider**: `OpenAI Compatible`
+- **Base URL**: `http://localhost:8080/v1`
+- **API Key**: `sk-vllm-...` (Generated in Admin Dashboard)
+- **Model ID**: `Qwen/Qwen2.5-Coder-7B-Instruct` (or your configured model)
+
+### 2. Python OpenAI SDK
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://localhost:8080/v1",
+    api_key="sk-vllm-your-key-here",
+)
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen2.5-Coder-7B-Instruct",
+    messages=[{"role": "user", "content": "Write a binary search algorithm in Python"}],
+    stream=True,
+)
+
+for chunk in response:
+    if chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)
+```
+
+---
+
+## 🧪 Running Automated Tests
+
+Run the test suite locally using pytest:
+```bash
+python -m pytest tests/
+```

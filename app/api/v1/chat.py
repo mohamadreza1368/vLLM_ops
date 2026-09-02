@@ -1,0 +1,98 @@
+import json
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from fastapi.responses import StreamingResponse
+
+from ...core.exceptions import ModelNotAllowedException
+from ...schemas.openai import ChatCompletionRequest, ChatCompletionResponse
+from ...services.background_logger import log_api_request
+from ...services.chat_service import ChatService
+from ...services.model_service import ModelService
+from ..deps import require_api_key
+
+router = APIRouter()
+
+
+@router.post(
+    "/chat/completions",
+    response_model=ChatCompletionResponse,
+    response_model_exclude_none=True,
+    summary="Create Chat Completion",
+    description="OpenAI-compatible chat completion endpoint supporting streaming SSE and non-streaming responses.",
+)
+async def create_chat_completion(
+    body: ChatCompletionRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    response: Response,
+    key_id: int = Depends(require_api_key),
+):
+    # 1. Enforce Model Access Permissions
+    if not ModelService.is_model_allowed(key_id, body.model):
+        raise ModelNotAllowedException(body.model)
+
+    # 2. Extract prompt representation for audit logging
+    prompt_str = json.dumps(
+        [m.model_dump() if hasattr(m, "model_dump") else m for m in body.messages],
+        ensure_ascii=False,
+    )
+
+    # 3. Handle Non-Streaming Request
+    priority = getattr(key_id, "priority", 2)
+    if not body.stream:
+        comp_response, is_cached = await ChatService.generate_completion(body, priority=priority)
+
+        # Set cache status header
+        response.headers["X-Cache"] = "HIT" if is_cached else "MISS"
+
+        total_tokens = comp_response.usage.total_tokens if comp_response.usage else 0
+        prompt_tokens = comp_response.usage.prompt_tokens if comp_response.usage else 0
+        completion_tokens = comp_response.usage.completion_tokens if comp_response.usage else 0
+
+        # Enqueue non-blocking logging and quota tracking in background
+        background_tasks.add_task(
+            log_api_request,
+            api_key_id=int(key_id),
+            endpoint="/v1/chat/completions",
+            model=body.model,
+            prompt=prompt_str,
+            total_tokens=total_tokens,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cached=1 if is_cached else 0,
+        )
+
+        return comp_response
+
+    # 4. Handle Streaming Request (Server-Sent Events)
+    def handle_stream_complete(total_tokens: int, prompt_tokens: int, completion_tokens: int):
+        log_api_request(
+            api_key_id=int(key_id),
+            endpoint="/v1/chat/completions",
+            model=body.model,
+            prompt=prompt_str,
+            total_tokens=total_tokens,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cached=0,
+        )
+
+    async def stream_generator():
+        async for chunk in ChatService.generate_stream(
+            body,
+            priority=priority,
+            is_disconnected=request.is_disconnected,
+            on_complete=handle_stream_complete,
+        ):
+            if await request.is_disconnected():
+                break
+            yield chunk
+
+    return StreamingResponse(
+        stream_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )

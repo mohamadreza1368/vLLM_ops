@@ -1,0 +1,111 @@
+import sqlite3
+from ..core.security import utcnow_iso
+from .session import get_db_connection
+
+
+def _column_names(conn: sqlite3.Connection, table_name: str) -> set[str]:
+    rows = conn.execute(f"PRAGMA table_info({table_name})").fetchall()
+    return {row["name"] for row in rows}
+
+
+def init_db(db_path: str | None = None) -> None:
+    """Initialize SQLite tables and run schema migrations."""
+    with get_db_connection(db_path) as db:
+        # ============================================================
+        # 1. API KEYS
+        # ============================================================
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS api_keys (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_name TEXT NOT NULL,
+                key_prefix TEXT NOT NULL,
+                key_hash TEXT NOT NULL UNIQUE,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                rpm_limit INTEGER NOT NULL DEFAULT 60,
+                expires_at TEXT,
+                total_tokens_limit INTEGER NOT NULL DEFAULT 0,
+                tokens_used INTEGER NOT NULL DEFAULT 0,
+                daily_tokens_limit INTEGER NOT NULL DEFAULT 0,
+                daily_tokens_used INTEGER NOT NULL DEFAULT 0,
+                daily_reset_date TEXT,
+                priority INTEGER NOT NULL DEFAULT 2,
+                created_at TEXT NOT NULL,
+                last_used_at TEXT
+            )
+            """
+        )
+
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash)"
+        )
+
+        # ============================================================
+        # 2. MODELS
+        # ============================================================
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS models (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL UNIQUE,
+                is_enabled INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
+
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_models_name ON models(name)"
+        )
+
+        # ============================================================
+        # 3. API KEY -> MODEL ASSIGNMENTS
+        # ============================================================
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS api_key_models (
+                api_key_id INTEGER NOT NULL,
+                model_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                PRIMARY KEY (api_key_id, model_id),
+                FOREIGN KEY(api_key_id) REFERENCES api_keys(id) ON DELETE CASCADE,
+                FOREIGN KEY(model_id) REFERENCES models(id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_api_key_models_key ON api_key_models(api_key_id)"
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_api_key_models_model ON api_key_models(model_id)"
+        )
+
+        # ============================================================
+        # 4. REQUEST LOGS
+        # ============================================================
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS request_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                api_key_id INTEGER NOT NULL,
+                endpoint TEXT NOT NULL,
+                model TEXT,
+                prompt TEXT,
+                total_tokens INTEGER DEFAULT 0,
+                prompt_tokens INTEGER DEFAULT 0,
+                completion_tokens INTEGER DEFAULT 0,
+                cached INTEGER DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(api_key_id) REFERENCES api_keys(id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_logs_key_time ON request_logs(api_key_id, created_at)"
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_logs_created_at ON request_logs(created_at)"
+        )
