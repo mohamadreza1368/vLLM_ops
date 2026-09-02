@@ -21,8 +21,9 @@ async def list_models_page(request: Request):
     csrf_token = get_or_create_csrf_token(request)
     models = ModelRepository.list_all()
     return templates.TemplateResponse(
-        "admin_models.html",
-        {"request": request, "csrf_token": csrf_token, "models": models},
+        request=request,
+        name="admin_models.html",
+        context={"csrf_token": csrf_token, "models": models},
     )
 
 

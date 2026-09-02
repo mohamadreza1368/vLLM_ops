@@ -23,8 +23,9 @@ async def login_page(request: Request):
 
     csrf_token = get_or_create_csrf_token(request)
     return templates.TemplateResponse(
-        "login.html",
-        {"request": request, "csrf_token": csrf_token, "error": None},
+        request=request,
+        name="login.html",
+        context={"csrf_token": csrf_token, "error": None},
     )
 
 
@@ -40,9 +41,9 @@ async def login_submit(
     if is_ip_locked(client_ip):
         csrf_token = get_or_create_csrf_token(request)
         return templates.TemplateResponse(
-            "login.html",
-            {
-                "request": request,
+            request=request,
+            name="login.html",
+            context={
                 "csrf_token": csrf_token,
                 "error": "Too many failed login attempts. IP temporarily locked. Please try again in 5 minutes.",
             },
@@ -61,9 +62,9 @@ async def login_submit(
     record_failed_login(client_ip)
     csrf_token = get_or_create_csrf_token(request)
     return templates.TemplateResponse(
-        "login.html",
-        {
-            "request": request,
+        request=request,
+        name="login.html",
+        context={
             "csrf_token": csrf_token,
             "error": "Invalid username or password.",
         },

@@ -55,9 +55,9 @@ async def dashboard(request: Request):
     error_msg = request.session.pop("flash_error", None)
 
     return templates.TemplateResponse(
-        "admin.html",
-        {
-            "request": request,
+        request=request,
+        name="admin.html",
+        context={
             "csrf_token": csrf_token,
             "api_keys": api_keys,
             "all_models": all_models,
@@ -216,9 +216,9 @@ async def key_details(request: Request, key_id: int):
     assigned_model_ids = ModelRepository.get_assigned_model_ids_for_key(key_id)
 
     return templates.TemplateResponse(
-        "key_details.html",
-        {
-            "request": request,
+        request=request,
+        name="key_details.html",
+        context={
             "csrf_token": csrf_token,
             "key": key,
             "logs": logs,
@@ -244,9 +244,9 @@ async def log_details(request: Request, log_id: int):
             prompt_data = log["prompt"]
 
     return templates.TemplateResponse(
-        "log_details.html",
-        {
-            "request": request,
+        request=request,
+        name="log_details.html",
+        context={
             "csrf_token": csrf_token,
             "log": log,
             "prompt_data": prompt_data,
