@@ -22,8 +22,8 @@ services:
       # Optional local custom models directory
       - ${MODELS_LOCAL_DIR:-./models}:/models:ro
     ports:
-      # Direct access to raw vLLM (mapped to port 8001 on host)
-      - "${VLLM_PORT:-8001}:8000"
+      # Direct access to raw vLLM (mapped to host port)
+      - "${VLLM_PORT:-8081}:${VLLM_INTERNAL_PORT:-8000}"
     deploy:
       resources:
         reservations:
@@ -33,11 +33,11 @@ services:
               capabilities: [gpu]
     command: >
       ${MODEL_NAME:-Qwen/Qwen3.8-27B}
-      --port 8000
+      --port ${VLLM_INTERNAL_PORT:-8000}
       --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.85}
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_INTERNAL_PORT:-8000}/health || exit 1"]
       interval: 15s
       timeout: 10s
       retries: 30
