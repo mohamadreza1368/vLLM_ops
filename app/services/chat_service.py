@@ -30,6 +30,11 @@ class ChatService:
             payload["stream_options"] = {"include_usage": True}
         if not payload.get("model"):
             payload["model"] = settings.default_model
+
+        # Map max_completion_tokens to max_tokens for compatibility with vLLM
+        if "max_completion_tokens" in payload and "max_tokens" not in payload:
+            payload["max_tokens"] = payload.pop("max_completion_tokens")
+
         return payload
 
     @staticmethod
@@ -136,30 +141,9 @@ class ChatService:
                 payload = cls._prepare_payload(req, stream=True)
                 source = client.chat_completion_stream(payload)
 
-                aiter = source.__aiter__()
-                while True:
+                async for raw_line in source:
                     if is_disconnected and await is_disconnected():
                         break
-
-                    next_chunk_task = asyncio.create_task(aiter.__anext__())
-                    try:
-                        while not next_chunk_task.done():
-                            done_set, _ = await asyncio.wait({next_chunk_task}, timeout=interval)
-                            if done_set:
-                                break
-                            if is_disconnected and await is_disconnected():
-                                next_chunk_task.cancel()
-                                return
-                            yield ": keep-alive\n\n"
-
-                        try:
-                            raw_line = next_chunk_task.result()
-                        except StopAsyncIteration:
-                            break
-
-                    except asyncio.CancelledError:
-                        next_chunk_task.cancel()
-                        raise
 
                     if not raw_line:
                         continue
@@ -196,10 +180,13 @@ class ChatService:
                             pass
 
                     # Forward chunk with standard SSE format
-                    if raw_line.startswith("data:") or raw_line.startswith(":"):
+                    if raw_line.startswith("data:"):
+                        yield f"{raw_line}\n\n"
+                    elif raw_line.startswith(":"):
                         yield f"{raw_line}\n\n"
                     else:
                         yield f"data: {raw_line}\n\n"
+
 
                 # Trigger accounting callback on stream complete using exact tokenizer numbers
                 if on_complete and not on_complete_called:
