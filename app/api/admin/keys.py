@@ -76,7 +76,7 @@ async def dashboard(request: Request):
         metrics_task = vllm_client.get_metrics()
         results = await asyncio.wait_for(
             asyncio.gather(health_task, metrics_task, return_exceptions=True),
-            timeout=0.4,
+            timeout=2.0,
         )
         if isinstance(results[0], bool):
             vllm_healthy = results[0]
@@ -109,6 +109,7 @@ async def dashboard(request: Request):
             "error_msg": error_msg,
             "flash": flash,
             "default_model": settings.default_model,
+            "vllm_base_url": settings.vllm_base_url,
         },
     )
 
@@ -141,7 +142,7 @@ async def live_stats():
         metrics_task = vllm_client.get_metrics()
         results = await asyncio.wait_for(
             asyncio.gather(health_task, metrics_task, return_exceptions=True),
-            timeout=1.0,
+            timeout=2.0,
         )
         if isinstance(results[0], bool):
             vllm_healthy = results[0]
@@ -174,6 +175,7 @@ async def live_stats():
         "stats": stats,
         "vllm_healthy": vllm_healthy,
         "vllm_metrics": vllm_metrics,
+        "vllm_base_url": settings.vllm_base_url,
         "daily_stats": daily_stats,
         "model_stats": model_stats,
         "queue_stats": queue_stats,

@@ -56,7 +56,13 @@ class VLLMClient:
             self._client = None
 
     def _get_client(self) -> httpx.AsyncClient:
+        current_base = settings.vllm_base_url.rstrip("/")
+        if self._client is not None and not self._client.is_closed:
+            if str(self._client.base_url).rstrip("/") != current_base:
+                self._client = None
+
         if self._client is None or self._client.is_closed:
+            self.base_url = current_base
             limits = httpx.Limits(
                 max_connections=settings.http_max_connections,
                 max_keepalive_connections=settings.http_max_keepalive,
@@ -69,6 +75,7 @@ class VLLMClient:
                 headers=self._get_headers(),
             )
         return self._client
+
 
     async def check_health(self) -> bool:
         """Check if vLLM backend server is healthy and reachable."""

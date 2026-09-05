@@ -62,6 +62,15 @@ class Settings:
         return os.getenv("SESSION_SECRET", "convertot-vllm-super-secret-key-production-change-me")
 
     @property
+    def session_max_age_days(self) -> int:
+        return int(os.getenv("SESSION_MAX_AGE_DAYS", "30"))
+
+    @property
+    def session_max_age(self) -> int:
+        return self.session_max_age_days * 24 * 3600
+
+
+    @property
     def default_rpm_limit(self) -> int:
         return int(os.getenv("DEFAULT_RPM_LIMIT", "60"))
 

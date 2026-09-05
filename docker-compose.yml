@@ -69,6 +69,7 @@ services:
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123456}
       - SESSION_SECRET=${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}
+      - SESSION_MAX_AGE_DAYS=${SESSION_MAX_AGE_DAYS:-30}
       - DATABASE_PATH=/app/data/app.db
       - ENABLE_PROMPT_CACHE=${ENABLE_PROMPT_CACHE:-true}
       - PROMPT_CACHE_TTL=${PROMPT_CACHE_TTL:-3600}

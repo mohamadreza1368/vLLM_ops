@@ -339,11 +339,14 @@
 <!-- Top Live Status Bar -->
 <div class="live-status-bar">
     <div class="live-sync-indicator">
-        <span class="pulse-dot {% if vllm_healthy %}pulse-online{% else %}pulse-offline{% endif %}"></span>
+        <span class="pulse-dot {% if vllm_healthy %}pulse-online{% else %}pulse-offline{% endif %}" id="statusDot"></span>
         <span>
             وضعیت موتور vLLM:
-            <strong>{% if vllm_healthy %}<span class="text-success">آنلاین و آماده</span>{% else %}<span class="text-danger">آفلاین / در دسترس نیست</span>{% endif %}</strong>
+            <strong><span id="statusText" class="{% if vllm_healthy %}text-success{% else %}text-danger{% endif %}">{% if vllm_healthy %}آنلاین و آماده{% else %}آفلاین / در دسترس نیست{% endif %}</span></strong>
         </span>
+        &nbsp;|&nbsp;
+        <span class="text-muted">آدرس سرور:</span>
+        <span class="badge badge-accent font-mono" id="serverUrlBadge">{{ vllm_base_url }}</span>
         &nbsp;|&nbsp;
         <span class="text-muted">مدل فعال:</span>
         <span class="badge badge-accent font-mono">{{ default_model }}</span>
@@ -897,6 +900,22 @@
                     if (document.getElementById('metricSwappedReqs')) document.getElementById('metricSwappedReqs').innerText = vm.num_requests_swapped;
                 }
 
+                // Update vLLM Engine status dot & text
+                if (data.vllm_healthy !== undefined) {
+                    var statusDot = document.getElementById('statusDot');
+                    var statusText = document.getElementById('statusText');
+                    if (data.vllm_healthy) {
+                        if (statusDot) { statusDot.className = 'pulse-dot pulse-online'; }
+                        if (statusText) { statusText.className = 'text-success'; statusText.innerText = 'آنلاین و آماده'; }
+                    } else {
+                        if (statusDot) { statusDot.className = 'pulse-dot pulse-offline'; }
+                        if (statusText) { statusText.className = 'text-danger'; statusText.innerText = 'آفلاین / در دسترس نیست'; }
+                    }
+                }
+                if (data.vllm_base_url && document.getElementById('serverUrlBadge')) {
+                    document.getElementById('serverUrlBadge').innerText = data.vllm_base_url;
+                }
+
                 // Update 7-Day Chart Tokens Sum
                 if (data.daily_stats && document.getElementById('chartTokensSum')) {
                     var sum = data.daily_stats.reduce(function(acc, cur) { return acc + (cur.tokens || 0); }, 0);
@@ -906,6 +925,7 @@
             .catch(function(err) {
                 // Ignore network hiccups silently in background
             });
+
     }
 
     // Start background poller every 10 seconds

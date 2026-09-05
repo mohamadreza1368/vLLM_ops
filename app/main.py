@@ -164,13 +164,15 @@ def create_app() -> FastAPI:
         max_bytes=settings.max_request_body_bytes,
     )
 
-    # 2. Session Middleware for Admin Dashboard
+    # 2. Session Middleware for Admin Dashboard (Long-lived session)
     application.add_middleware(
         SessionMiddleware,
         secret_key=settings.session_secret,
+        max_age=settings.session_max_age,
         same_site="lax",
         https_only=False,
     )
+
 
     # 3. Standard OpenAI Exception Handling
     application.add_exception_handler(OpenAIException, openai_exception_handler)
