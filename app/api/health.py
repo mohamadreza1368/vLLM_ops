@@ -10,7 +10,7 @@ router = APIRouter(tags=["Health"])
 
 @router.get(
     "/health",
-    summary="Health Check",
+    summary="Full System Health Check",
     description="Check status of Convertot Gateway, SQLite database, and vLLM backend.",
 )
 async def health_check():
@@ -36,3 +36,30 @@ async def health_check():
             "timestamp": utcnow_iso(),
         },
     )
+
+
+@router.get(
+    "/health/live",
+    summary="Gateway Liveness Check",
+    description="Check if Gateway process and internal DB are responsive (used by Docker healthchecks).",
+)
+async def liveness_check():
+    db_ok = False
+    try:
+        with get_db_connection() as db:
+            db.execute("SELECT 1")
+            db_ok = True
+    except Exception:
+        db_ok = False
+
+    status_code = 200 if db_ok else 500
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "status": "alive" if db_ok else "unhealthy",
+            "gateway": "online",
+            "database": "connected" if db_ok else "unreachable",
+            "timestamp": utcnow_iso(),
+        },
+    )
+

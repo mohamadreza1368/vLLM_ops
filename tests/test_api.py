@@ -28,6 +28,24 @@ class TestAPI(unittest.TestCase):
             self.assertEqual(data["status"], "healthy")
             self.assertEqual(data["gateway"], "online")
 
+    def test_liveness_endpoint(self):
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
+            response = self.client.get("/health/live")
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["status"], "alive")
+            self.assertEqual(data["gateway"], "online")
+
+    def test_degraded_health_when_vllm_offline(self):
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
+             patch("app.services.vllm_client.VLLMClient.check_health", AsyncMock(return_value=False)):
+            response = self.client.get("/health")
+            self.assertEqual(response.status_code, 503)
+            data = response.json()
+            self.assertEqual(data["status"], "degraded")
+            self.assertEqual(data["vllm_backend"], "unreachable")
+
+
     def test_unauthorized_chat(self):
         with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
             response = self.client.post("/v1/chat/completions", json={"model": "Qwen", "messages": []})
