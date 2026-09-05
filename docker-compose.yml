@@ -63,7 +63,7 @@ services:
       vllm:
         condition: service_healthy
     environment:
-      - VLLM_BASE_URL=http://vllm:8000
+      - VLLM_BASE_URL=${VLLM_BASE_URL:-http://vllm:8000}
       - VLLM_API_KEY=${VLLM_API_KEY:-}
       - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
@@ -76,6 +76,8 @@ services:
       - MAX_CONCURRENT_REQUESTS=${MAX_CONCURRENT_REQUESTS:-20}
       - QUEUE_TYPE=${QUEUE_TYPE:-priority}
       - SSE_KEEP_ALIVE_INTERVAL=${SSE_KEEP_ALIVE_INTERVAL:-3.0}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Persistent SQLite DB and request logs
       - ./data:/app/data
