@@ -49,8 +49,12 @@ class Settings:
         return int(os.getenv("MAX_OUTPUT_TOKENS", "16384"))
 
     @property
+    def enable_auto_thinking_tags(self) -> bool:
+        return os.getenv("ENABLE_AUTO_THINKING_TAGS", "true").lower() in ("true", "1", "yes")
+
+    @property
     def reasoning_models(self) -> list[str]:
-        val = os.getenv("REASONING_MODELS", "qwen3,qwen-3,qwq,r1,deepseek-r1,deepseek_r1,reasoning,thinking,cot")
+        val = os.getenv("REASONING_MODELS", "qwen,deepseek,r1,qwq,reasoning,thinking,thought,cot")
         return [x.strip().lower() for x in val.split(",") if x.strip()]
 
 

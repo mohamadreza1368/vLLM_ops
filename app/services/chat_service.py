@@ -121,19 +121,19 @@ class ChatService:
 
     @classmethod
     def is_reasoning_model(cls, model_name: Optional[str]) -> bool:
+        if not settings.enable_auto_thinking_tags:
+            return False
         if not model_name:
             model_name = settings.default_model or ""
         m = model_name.lower().replace("_", "-").replace(" ", "")
         keywords = [
-            "qwen3",
-            "qwen-3",
-            "qwen.3",
+            "qwen",
+            "deepseek",
             "qwq",
             "r1",
-            "deepseek-r1",
-            "deepseek_r1",
             "reasoning",
             "thinking",
+            "thought",
             "cot",
         ]
         all_keywords = set(keywords + [k.lower() for k in settings.reasoning_models])
@@ -334,14 +334,14 @@ class ChatService:
 
                                     if raw_c and isinstance(raw_c, str):
                                         if not emitted_open_think:
-                                            if raw_c.startswith("<think>"):
+                                            if raw_c.lstrip().startswith("<think>"):
                                                 emitted_open_think = True
-                                            elif is_reasoning or "</think>" in raw_c:
+                                            elif is_reasoning or "</think>" in raw_c.lower() or "</thought>" in raw_c.lower():
                                                 raw_c = f"<think>\n{raw_c}"
                                                 delta["content"] = raw_c
                                                 emitted_open_think = True
 
-                                        if "</think>" in raw_c:
+                                        if "</think>" in raw_c.lower() or "</thought>" in raw_c.lower() or "</reasoning>" in raw_c.lower():
                                             closed_think = True
 
                                     content = delta.get("content")
