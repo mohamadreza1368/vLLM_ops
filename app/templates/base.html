@@ -3,96 +3,419 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Convertot - vLLM Gateway{% endblock %}</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            900: '#312e81',
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Vazirmatn', 'Segoe UI', 'Tahoma', 'sans-serif'],
-                        mono: ['Fira Code', 'Cascadia Code', 'Courier New', 'monospace']
-                    }
-                }
-            }
-        }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>{% block title %}Convertot - درگاه vLLM به OpenAI{% endblock %}</title>
+    <link rel="icon" type="image/png" href="/static/photo_2026-08-22_01-41-24.png">
     <style>
-        body {
-            font-family: 'Vazirmatn', sans-serif;
+        :root {
+            --bg-body: #0d1117;
+            --bg-card: #161b22;
+            --bg-card-hover: #1c2128;
+            --bg-input: #0d1117;
+            --border-color: #30363d;
+            --border-focus: #58a6ff;
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+            --primary: #238636;
+            --primary-hover: #2ea043;
+            --primary-gradient: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+            --accent: #1f6feb;
+            --accent-hover: #388bfd;
+            --accent-gradient: linear-gradient(135deg, #1f6feb 0%, #388bfd 100%);
+            --purple: #8957e5;
+            --danger: #da3633;
+            --danger-hover: #f85149;
+            --warning: #d29922;
+            --success: #3fb950;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-md: 0 4px 14px rgba(0,0,0,0.4);
+            --shadow-lg: 0 8px 30px rgba(0,0,0,0.5);
+            --font-sans: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
         }
-        .code-font {
-            font-family: 'Fira Code', monospace;
-            direction: ltr;
-            text-align: left;
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 24px 20px;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: rgba(22, 27, 34, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 12px 0;
+        }
+
+        .navbar-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-main);
+        }
+
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 20px;
+            color: white;
+            overflow: hidden;
+            border: 1px solid rgba(88, 166, 255, 0.4);
+            background: var(--accent-gradient);
+            box-shadow: 0 0 15px rgba(31, 111, 235, 0.3);
+        }
+
+        .brand-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-badge {
+            font-size: 11px;
+            background: #21262d;
+            border: 1px solid var(--border-color);
+            color: #58a6ff;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-family: var(--font-mono);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Cards & Containers */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            border-color: #484f58;
+        }
+
+        /* Typography & Utilities */
+        h1, h2, h3, h4 {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .text-muted { color: var(--text-muted); }
+        .text-success { color: var(--success); }
+        .text-danger { color: var(--danger); }
+        .text-warning { color: var(--warning); }
+        .text-accent { color: #58a6ff; }
+        .text-purple { color: #d2a8ff; }
+        .font-mono { font-family: var(--font-mono); direction: ltr; text-align: left; }
+        .ltr { direction: ltr; text-align: left; }
+        .rtl { direction: rtl; text-align: right; }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            font-family: inherit;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s;
+            line-height: 1.4;
+        }
+
+        .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: var(--radius-sm); }
+        .btn-lg { padding: 12px 24px; font-size: 16px; border-radius: var(--radius-md); }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .btn-accent:hover { background: var(--accent-hover); }
+
+        .btn-secondary {
+            background: #21262d;
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+        .btn-secondary:hover { background: #30363d; border-color: #8b949e; }
+
+        .btn-danger {
+            background: rgba(218, 54, 51, 0.15);
+            border-color: rgba(248, 81, 73, 0.4);
+            color: #ff7b72;
+        }
+        .btn-danger:hover { background: var(--danger); color: #fff; }
+
+        .btn-outline {
+            background: transparent;
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+        .btn-outline:hover { background: #21262d; }
+
+        /* Inputs & Forms */
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.2);
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        /* Tables */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+            font-size: 14px;
+        }
+
+        th {
+            background: #21262d;
+            padding: 12px 16px;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 13px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: var(--bg-card-hover); }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .badge-success { background: rgba(63, 185, 80, 0.15); color: #56d364; border: 1px solid rgba(63, 185, 80, 0.3); }
+        .badge-danger { background: rgba(248, 81, 73, 0.15); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.3); }
+        .badge-accent { background: rgba(56, 139, 253, 0.15); color: #79c0ff; border: 1px solid rgba(56, 139, 253, 0.3); }
+        .badge-purple { background: rgba(137, 87, 229, 0.15); color: #d2a8ff; border: 1px solid rgba(137, 87, 229, 0.3); }
+        .badge-neutral { background: #21262d; color: var(--text-muted); border: 1px solid var(--border-color); }
+
+        /* Alert Boxes */
+        .alert {
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .alert-success { background: rgba(35, 134, 54, 0.15); border: 1px solid rgba(63, 185, 80, 0.4); color: #7ee787; }
+        .alert-danger { background: rgba(218, 54, 51, 0.15); border: 1px solid rgba(248, 81, 73, 0.4); color: #ff7b72; }
+        .alert-info { background: rgba(31, 111, 235, 0.15); border: 1px solid rgba(56, 139, 253, 0.4); color: #79c0ff; }
+
+        /* Toast notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #238636;
+            color: #fff;
+            text-align: center;
+            border-radius: var(--radius-md);
+            padding: 14px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            box-shadow: var(--shadow-lg);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 40px;
         }
     </style>
-    {% block head %}{% endblock %}
+    {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+<body>
 
-    <!-- Header Navigation -->
-    <header class="bg-slate-800/80 backdrop-blur border-b border-slate-700/80 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <a href="/admin" class="flex items-center gap-2 group">
-                    <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white font-bold text-lg shadow-md shadow-indigo-500/20 group-hover:scale-105 transition">
-                        ⚡
-                    </div>
-                    <div>
-                        <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-300 bg-clip-text text-transparent">Convertot</span>
-                        <span class="text-xs bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-1.5 py-0.5 rounded font-mono ml-1 font-semibold">vLLM</span>
-                    </div>
-                </a>
-            </div>
-
-            <div class="flex items-center gap-3">
-                <a href="/admin" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-700/50 transition">
-                    داشبورد
-                </a>
-                <a href="/admin/models-list" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-700/50 transition">
-                    مدل‌ها
-                </a>
-                <a href="/health" target="_blank" class="text-xs sm:text-sm font-mono text-emerald-400 hover:text-emerald-300 px-2.5 py-1 rounded bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-1.5 transition">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span>Health API</span>
-                </a>
-                <form action="/admin/logout" method="POST" class="inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="text-xs sm:text-sm font-medium text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg hover:bg-rose-500/10 transition">
-                        خروج
-                    </button>
+    <header class="navbar">
+        <div class="container navbar-content">
+            <a href="/admin" class="brand">
+                <div class="brand-logo">
+                    <img src="/static/photo_2026-08-22_01-41-24.png" alt="Convertot Logo" onerror="this.style.display='none'; this.parentNode.innerText='⚡';">
+                </div>
+                <div>
+                    <div class="brand-title">Convertot</div>
+                </div>
+                <span class="brand-badge">vLLM Gateway</span>
+            </a>
+            <div class="nav-actions">
+                {% block nav_actions %}
+                {% if request.session.get("admin") %}
+                <a href="/admin/models-list" class="btn btn-secondary btn-sm">🤖 کاتالوگ مدل‌ها</a>
+                <a href="/health" target="_blank" class="btn btn-outline btn-sm font-mono text-accent">🟢 Health API</a>
+                <form action="/admin/logout" method="post" style="display:inline;">
+                    <input type="hidden" name="csrf_token" value="{{ request.session.get('csrf_token', '') }}">
+                    <button type="submit" class="btn btn-danger btn-sm">خروج</button>
                 </form>
+                {% endif %}
+                {% endblock %}
             </div>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="container">
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Footer -->
-    <footer class="border-t border-slate-800 bg-slate-900/50 py-4 text-center text-xs text-slate-500">
-        Convertot vLLM Gateway &copy; 2026 - High-Performance OpenAI-Compatible Proxy with Token Governance
-    </footer>
+    <div id="toast">پیام کپی شد!</div>
 
-    {% block scripts %}{% endblock %}
+    <script>
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            if (!t) return;
+            t.innerText = msg;
+            t.className = "show";
+            setTimeout(function(){ t.className = t.className.replace("show", ""); }, 3500);
+        }
+
+        function copyToClipboard(text) {
+            if (!text) return;
+            text = text.trim();
+
+            function fallbackCopy(str) {
+                var textArea = document.createElement("textarea");
+                textArea.value = str;
+                textArea.style.position = "fixed";
+                textArea.style.top = "-9999px";
+                textArea.style.left = "-9999px";
+                textArea.style.opacity = "0";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    var successful = document.execCommand('copy');
+                    if (successful) {
+                        showToast("کلید با موفقیت در کلیپ‌بورد کپی شد! 📋");
+                    } else {
+                        prompt("کلید را کپی کنید (Ctrl+C):", str);
+                    }
+                } catch (err) {
+                    prompt("کلید را کپی کنید (Ctrl+C):", str);
+                }
+                document.body.removeChild(textArea);
+            }
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(function() {
+                    showToast("کلید با موفقیت در کلیپ‌بورد کپی شد! 📋");
+                }).catch(function() {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+    </script>
+    {% block extra_scripts %}{% endblock %}
 </body>
 </html>

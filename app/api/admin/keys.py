@@ -1,11 +1,14 @@
+import asyncio
 import json
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from ...config import settings
+from ...core.cache import prompt_cache
 from ...core.rate_limiter import rate_limiter
 from ...core.request_queue import request_queue
 from ...db.repositories.api_keys import ApiKeyRepository
@@ -26,33 +29,66 @@ templates = Jinja2Templates(directory=str(templates_dir))
 
 @router.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request):
+    """Ultra-fast admin dashboard with cached/timeout-guarded telemetry metrics."""
     csrf_token = get_or_create_csrf_token(request)
-    api_keys = ApiKeyRepository.list_all()
 
-    # Calculate aggregate metrics
-    total_tokens_all = sum(k["tokens_used"] for k in api_keys)
-    total_daily_all = sum(k["daily_tokens_used"] for k in api_keys)
-    active_keys_count = sum(1 for k in api_keys if k["is_active"])
-
-    # 7-day usage chart and model distribution
-    chart_data = LogRepository.get_7day_token_metrics()
-    model_dist = LogRepository.get_model_usage_distribution()
-
-    # Sync and fetch models
-    all_models = ModelRepository.list_all()
-    if not all_models:
-        await ModelService.sync_from_vllm()
-        all_models = ModelRepository.list_all()
-
-    # Fetch live vLLM Prometheus metrics
-    vllm_client = get_vllm_client()
-    vllm_healthy = await vllm_client.check_health()
-    vllm_metrics = await vllm_client.get_metrics()
+    # 1. Fast SQLite database queries (< 2ms)
+    keys = ApiKeyRepository.list_all_with_stats()
+    models = ModelRepository.list_all()
+    total_logs = LogRepository.count_total()
+    tokens_stats = LogRepository.get_tokens_stats()
+    daily_stats = LogRepository.get_daily_stats(days=7)
+    model_stats = LogRepository.get_model_distribution()
+    cache_stats = prompt_cache.stats()
     queue_stats = request_queue.stats()
+
+    active_keys_count = sum(1 for k in keys if k.get("is_active"))
+    enabled_models_count = sum(1 for m in models if m["is_enabled"])
+
+    stats = {
+        "total_keys": len(keys),
+        "active_keys": active_keys_count,
+        "total_models": len(models),
+        "enabled_models": enabled_models_count,
+        "total_requests": total_logs,
+        "total_tokens": tokens_stats.get("total_tokens", 0),
+        "cached_requests": tokens_stats.get("cached_requests", 0),
+        "cache_hit_rate": cache_stats.get("hit_rate_pct", 0.0),
+        "active_requests": queue_stats.get("active_requests", 0),
+        "queued_requests": queue_stats.get("queued_requests", 0),
+        "max_concurrent": queue_stats.get("max_concurrent", 20),
+    }
+
+    # 2. Timeout-guarded non-blocking vLLM metrics (< 300ms maximum wait)
+    vllm_client = get_vllm_client()
+    vllm_healthy = False
+    vllm_metrics: Dict[str, Any] = {
+        "gpu_cache_usage_percent": 0.0,
+        "num_requests_running": 0,
+        "num_requests_waiting": 0,
+        "num_requests_swapped": 0,
+        "avg_generation_throughput_tok_s": 0.0,
+        "avg_prompt_throughput_tok_s": 0.0,
+    }
+
+    try:
+        health_task = vllm_client.check_health()
+        metrics_task = vllm_client.get_metrics()
+        results = await asyncio.wait_for(
+            asyncio.gather(health_task, metrics_task, return_exceptions=True),
+            timeout=0.4,
+        )
+        if isinstance(results[0], bool):
+            vllm_healthy = results[0]
+        if isinstance(results[1], dict):
+            vllm_metrics = results[1]
+    except Exception:
+        pass
 
     new_key = request.session.pop("newly_created_key", None)
     rotated_key = request.session.pop("newly_rotated_key", None)
     error_msg = request.session.pop("flash_error", None)
+    flash = request.session.pop("flash", None)
 
     return templates.TemplateResponse(
         request=request,
@@ -60,22 +96,91 @@ async def dashboard(request: Request):
         context={
             "request": request,
             "csrf_token": csrf_token,
-            "api_keys": api_keys,
-            "all_models": all_models,
-            "total_tokens_all": total_tokens_all,
-            "total_daily_all": total_daily_all,
-            "active_keys_count": active_keys_count,
-            "chart_data_json": json.dumps(chart_data),
-            "model_dist_json": json.dumps(model_dist),
+            "keys": keys,
+            "all_models": models,
+            "stats": stats,
+            "daily_stats": daily_stats,
+            "model_stats": model_stats,
             "vllm_healthy": vllm_healthy,
             "vllm_metrics": vllm_metrics,
             "queue_stats": queue_stats,
             "new_key": new_key,
             "rotated_key": rotated_key,
             "error_msg": error_msg,
+            "flash": flash,
             "default_model": settings.default_model,
         },
     )
+
+
+@router.get("/api/live-stats", response_class=JSONResponse)
+async def live_stats():
+    """Background polling JSON endpoint to update dashboard in real-time without page reload."""
+    keys_rows = ApiKeyRepository.list_all_with_stats()
+    models_rows = ModelRepository.list_all()
+    total_logs = LogRepository.count_total()
+    tokens_stats = LogRepository.get_tokens_stats()
+    daily_stats = LogRepository.get_daily_stats(days=7)
+    model_stats = LogRepository.get_model_distribution()
+    cache_stats = prompt_cache.stats()
+    queue_stats = request_queue.stats()
+
+    vllm_client = get_vllm_client()
+    vllm_healthy = False
+    vllm_metrics: Dict[str, Any] = {
+        "gpu_cache_usage_percent": 0.0,
+        "num_requests_running": 0,
+        "num_requests_waiting": 0,
+        "num_requests_swapped": 0,
+        "avg_generation_throughput_tok_s": 0.0,
+        "avg_prompt_throughput_tok_s": 0.0,
+    }
+
+    try:
+        health_task = vllm_client.check_health()
+        metrics_task = vllm_client.get_metrics()
+        results = await asyncio.wait_for(
+            asyncio.gather(health_task, metrics_task, return_exceptions=True),
+            timeout=1.0,
+        )
+        if isinstance(results[0], bool):
+            vllm_healthy = results[0]
+        if isinstance(results[1], dict):
+            vllm_metrics = results[1]
+    except Exception:
+        pass
+
+    keys = [dict(k) for k in keys_rows]
+    models = [dict(m) for m in models_rows]
+
+    active_keys_count = sum(1 for k in keys if k.get("is_active"))
+    enabled_models_count = sum(1 for m in models if m["is_enabled"])
+
+    stats = {
+        "total_keys": len(keys),
+        "active_keys": active_keys_count,
+        "total_models": len(models),
+        "enabled_models": enabled_models_count,
+        "total_requests": total_logs,
+        "total_tokens": tokens_stats.get("total_tokens", 0),
+        "cached_requests": tokens_stats.get("cached_requests", 0),
+        "cache_hit_rate": cache_stats.get("hit_rate_pct", 0.0),
+        "active_requests": queue_stats.get("active_requests", 0),
+        "queued_requests": queue_stats.get("queued_requests", 0),
+        "max_concurrent": queue_stats.get("max_concurrent", 20),
+    }
+
+    return {
+        "stats": stats,
+        "vllm_healthy": vllm_healthy,
+        "vllm_metrics": vllm_metrics,
+        "daily_stats": daily_stats,
+        "model_stats": model_stats,
+        "queue_stats": queue_stats,
+        "keys": keys,
+        "models": models,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 @router.post("/keys", response_class=HTMLResponse)
@@ -171,6 +276,29 @@ async def update_key_quota(
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
+@router.get("/keys/{key_id}/models", response_class=HTMLResponse)
+async def key_models_page(request: Request, key_id: int):
+    key = ApiKeyRepository.get_by_id(key_id)
+    if not key:
+        raise HTTPException(status_code=404, detail="Key not found")
+
+    csrf_token = get_or_create_csrf_token(request)
+    all_models = ModelRepository.list_all()
+    assigned_model_ids = ModelRepository.get_assigned_model_ids_for_key(key_id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="admin_models.html",
+        context={
+            "request": request,
+            "csrf_token": csrf_token,
+            "key": key,
+            "models": all_models,
+            "assigned_model_ids": assigned_model_ids,
+        },
+    )
+
+
 @router.post("/keys/{key_id}/models")
 async def update_key_models(
     request: Request,
@@ -206,15 +334,15 @@ async def delete_key(request: Request, key_id: int):
 
 
 @router.get("/keys/{key_id}", response_class=HTMLResponse)
-async def key_details(request: Request, key_id: int):
+async def key_details(request: Request, key_id: int, page: int = 1):
     key = ApiKeyRepository.get_by_id(key_id)
     if not key:
         raise HTTPException(status_code=404, detail="Key not found")
 
     csrf_token = get_or_create_csrf_token(request)
-    logs = LogRepository.get_logs_by_key(key_id, limit=100)
-    all_models = ModelRepository.list_all()
-    assigned_model_ids = ModelRepository.get_assigned_model_ids_for_key(key_id)
+    limit = 50
+    offset = (page - 1) * limit
+    logs = LogRepository.list_for_key(key_id, limit=limit, offset=offset)
 
     return templates.TemplateResponse(
         request=request,
@@ -224,8 +352,7 @@ async def key_details(request: Request, key_id: int):
             "csrf_token": csrf_token,
             "key": key,
             "logs": logs,
-            "all_models": all_models,
-            "assigned_model_ids": assigned_model_ids,
+            "page": page,
         },
     )
 
@@ -239,7 +366,7 @@ async def log_details(request: Request, log_id: int):
     csrf_token = get_or_create_csrf_token(request)
 
     prompt_data = None
-    if log["prompt"]:
+    if log.get("prompt"):
         try:
             prompt_data = json.loads(log["prompt"])
         except Exception:

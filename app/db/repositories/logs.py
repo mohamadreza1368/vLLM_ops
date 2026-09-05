@@ -9,17 +9,54 @@ class LogRepository:
     """Repository handling request logging and analytics metrics."""
 
     @staticmethod
+    def create(
+        api_key_id: int,
+        endpoint: str,
+        model: Optional[str] = None,
+        prompt: Optional[str] = None,
+        total_tokens: int = 0,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        cached: int = 0,
+        db_path: Optional[str] = None,
+    ) -> None:
+        truncated_prompt = prompt[:50000] if prompt else None
+        now = utcnow_iso()
+        with get_db_connection(db_path) as db:
+            db.execute(
+                """
+                INSERT INTO request_logs (
+                    api_key_id, endpoint, model, prompt,
+                    total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    api_key_id,
+                    endpoint,
+                    model,
+                    truncated_prompt,
+                    total_tokens,
+                    prompt_tokens,
+                    completion_tokens,
+                    cached,
+                    now,
+                ),
+            )
+
+    @staticmethod
     def create_log(
         api_key_id: int,
         endpoint: str,
-        model: Optional[str],
-        prompt: Optional[str],
+        model: Optional[str] = None,
+        prompt: Optional[str] = None,
         total_tokens: int = 0,
         prompt_tokens: int = 0,
         completion_tokens: int = 0,
         cached: int = 0,
         db_path: Optional[str] = None,
     ) -> int:
+        truncated_prompt = prompt[:50000] if prompt else None
         now = utcnow_iso()
         with get_db_connection(db_path) as db:
             cur = db.execute(
@@ -34,7 +71,7 @@ class LogRepository:
                     api_key_id,
                     endpoint,
                     model,
-                    prompt,
+                    truncated_prompt,
                     total_tokens,
                     prompt_tokens,
                     completion_tokens,
@@ -45,63 +82,108 @@ class LogRepository:
             return cur.lastrowid
 
     @staticmethod
-    def get_logs_by_key(
-        api_key_id: int, limit: int = 100, db_path: Optional[str] = None
-    ) -> List[sqlite3.Row]:
+    def get_by_id(log_id: int, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
         with get_db_connection(db_path) as db:
-            return db.execute(
-                """
-                SELECT * FROM request_logs
-                WHERE api_key_id = ?
-                ORDER BY created_at DESC
-                LIMIT ?
-                """,
-                (api_key_id, limit),
-            ).fetchall()
-
-    @staticmethod
-    def get_log_by_id(log_id: int, db_path: Optional[str] = None) -> Optional[sqlite3.Row]:
-        with get_db_connection(db_path) as db:
-            return db.execute(
+            row = db.execute(
                 """
                 SELECT l.*, k.user_name, k.key_prefix
                 FROM request_logs l
-                JOIN api_keys k ON l.api_key_id = k.id
+                LEFT JOIN api_keys k ON l.api_key_id = k.id
                 WHERE l.id = ?
                 """,
                 (log_id,),
             ).fetchone()
+            return dict(row) if row else None
 
     @staticmethod
-    def get_7day_token_metrics(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_log_by_id(log_id: int, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        return LogRepository.get_by_id(log_id, db_path)
+
+    @staticmethod
+    def list_for_key(
+        api_key_id: int,
+        limit: int = 100,
+        offset: int = 0,
+        db_path: Optional[str] = None,
+    ) -> List[sqlite3.Row]:
+        with get_db_connection(db_path) as db:
+            return db.execute(
+                """
+                SELECT id, endpoint, model, prompt, total_tokens, cached, created_at
+                FROM request_logs
+                WHERE api_key_id = ?
+                ORDER BY id DESC
+                LIMIT ? OFFSET ?
+                """,
+                (api_key_id, limit, offset),
+            ).fetchall()
+
+    @staticmethod
+    def get_logs_by_key(
+        api_key_id: int, limit: int = 100, db_path: Optional[str] = None
+    ) -> List[sqlite3.Row]:
+        return LogRepository.list_for_key(api_key_id, limit, 0, db_path)
+
+    @staticmethod
+    def count_total(db_path: Optional[str] = None) -> int:
+        with get_db_connection(db_path) as db:
+            return db.execute("SELECT COUNT(*) FROM request_logs").fetchone()[0]
+
+    @staticmethod
+    def get_tokens_stats(db_path: Optional[str] = None) -> Dict[str, Any]:
+        with get_db_connection(db_path) as db:
+            row = db.execute(
+                """
+                SELECT
+                    COALESCE(SUM(total_tokens), 0) AS total_tokens,
+                    COALESCE(SUM(CASE WHEN cached = 1 THEN 1 ELSE 0 END), 0) AS cached_requests
+                FROM request_logs
+                """
+            ).fetchone()
+            return {
+                "total_tokens": row["total_tokens"] if row else 0,
+                "cached_requests": row["cached_requests"] if row else 0,
+            }
+
+    @staticmethod
+    def get_daily_stats(days: int = 7, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
         with get_db_connection(db_path) as db:
             rows = db.execute(
                 """
-                SELECT substr(created_at, 1, 10) as day,
-                       SUM(total_tokens) as total_tokens,
-                       SUM(prompt_tokens) as prompt_tokens,
-                       SUM(completion_tokens) as completion_tokens,
-                       COUNT(*) as request_count,
-                       SUM(CASE WHEN cached = 1 THEN 1 ELSE 0 END) as cached_count
+                SELECT
+                    substr(created_at, 1, 10) AS day,
+                    COUNT(*) AS count,
+                    COALESCE(SUM(total_tokens), 0) AS tokens,
+                    COALESCE(SUM(CASE WHEN cached = 1 THEN 1 ELSE 0 END), 0) AS cached_count
                 FROM request_logs
-                WHERE created_at >= date('now', '-7 days')
-                GROUP BY substr(created_at, 1, 10)
+                WHERE substr(created_at, 1, 10) >= date('now', ?)
+                GROUP BY day
                 ORDER BY day ASC
+                """,
+                (f"-{days} days",),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    @staticmethod
+    def get_7day_token_metrics(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        return LogRepository.get_daily_stats(7, db_path)
+
+    @staticmethod
+    def get_model_distribution(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        with get_db_connection(db_path) as db:
+            rows = db.execute(
+                """
+                SELECT
+                    COALESCE(model, 'Unknown') AS model_name,
+                    COUNT(*) AS count,
+                    COALESCE(SUM(total_tokens), 0) AS tokens
+                FROM request_logs
+                GROUP BY model_name
+                ORDER BY count DESC
                 """
             ).fetchall()
             return [dict(r) for r in rows]
 
     @staticmethod
     def get_model_usage_distribution(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-        with get_db_connection(db_path) as db:
-            rows = db.execute(
-                """
-                SELECT COALESCE(model, 'Unknown') as model,
-                       COUNT(*) as count,
-                       SUM(total_tokens) as total_tokens
-                FROM request_logs
-                GROUP BY model
-                ORDER BY count DESC
-                """
-            ).fetchall()
-            return [dict(r) for r in rows]
+        return LogRepository.get_model_distribution(db_path)

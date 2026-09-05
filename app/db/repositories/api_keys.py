@@ -6,7 +6,7 @@ from ..session import get_db_connection
 
 
 class ApiKeyRepository:
-    """Repository handling CRUD, quotas, and rotation for API keys."""
+    """Repository managing API Keys, permissions, and quota state."""
 
     @staticmethod
     def create(
@@ -18,30 +18,30 @@ class ApiKeyRepository:
         priority: int = 2,
         db_path: Optional[str] = None,
     ) -> Tuple[str, Dict[str, Any]]:
+        """Generate and store a new API Key."""
         raw_key, key_prefix, key_hash = generate_api_key(prefix="sk-vllm-")
         now = utcnow_iso()
-        today_utc = now[:10]
+        today = now[:10]
 
         with get_db_connection(db_path) as db:
             cursor = db.execute(
                 """
                 INSERT INTO api_keys (
                     user_name, key_prefix, key_hash, is_active, rpm_limit,
-                    expires_at, total_tokens_limit, tokens_used,
-                    daily_tokens_limit, daily_tokens_used, daily_reset_date,
-                    priority, created_at, last_used_at
+                    total_tokens_limit, tokens_used, daily_tokens_limit, daily_tokens_used,
+                    daily_reset_date, expires_at, priority, created_at
                 )
-                VALUES (?, ?, ?, 1, ?, ?, ?, 0, ?, 0, ?, ?, ?, NULL)
+                VALUES (?, ?, ?, 1, ?, ?, 0, ?, 0, ?, ?, ?, ?)
                 """,
                 (
                     user_name,
                     key_prefix,
                     key_hash,
                     rpm_limit,
-                    expires_at,
                     total_tokens_limit,
                     daily_tokens_limit,
-                    today_utc,
+                    today,
+                    expires_at,
                     priority,
                     now,
                 ),
@@ -63,9 +63,50 @@ class ApiKeyRepository:
     @staticmethod
     def list_all(db_path: Optional[str] = None) -> List[sqlite3.Row]:
         with get_db_connection(db_path) as db:
-            return db.execute(
-                "SELECT * FROM api_keys ORDER BY is_active DESC, created_at DESC"
+            return db.execute("SELECT * FROM api_keys ORDER BY id DESC").fetchall()
+
+    @staticmethod
+    def list_all_with_stats(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        """List all API keys with aggregated request count and normalized daily usage."""
+        today_utc = utcnow_iso()[:10]
+        with get_db_connection(db_path) as db:
+            rows = db.execute(
+                """
+                SELECT
+                    k.id,
+                    k.user_name,
+                    k.key_prefix,
+                    k.is_active,
+                    k.rpm_limit,
+                    k.total_tokens_limit,
+                    k.tokens_used,
+                    k.daily_tokens_limit,
+                    k.daily_tokens_used,
+                    k.daily_reset_date,
+                    k.expires_at,
+                    k.priority,
+                    k.created_at,
+                    k.last_used_at,
+                    COUNT(r.id) AS request_count
+                FROM api_keys k
+                LEFT JOIN request_logs r ON r.api_key_id = k.id
+                GROUP BY k.id
+                ORDER BY k.id DESC
+                """
             ).fetchall()
+
+            result = []
+            for r in rows:
+                item = dict(r)
+                if item.get("daily_reset_date") != today_utc:
+                    item["daily_tokens_used"] = 0
+                result.append(item)
+            return result
+
+    @staticmethod
+    def count_total(db_path: Optional[str] = None) -> int:
+        with get_db_connection(db_path) as db:
+            return db.execute("SELECT COUNT(*) FROM api_keys").fetchone()[0]
 
     @staticmethod
     def update_status(key_id: int, is_active: bool, db_path: Optional[str] = None) -> bool:
@@ -138,9 +179,9 @@ class ApiKeyRepository:
         tokens_spent: int = 0,
         db_path: Optional[str] = None,
     ) -> None:
-        """Increment token counters (total and daily) and update last_used_at."""
+        """Atomic token increment and daily bucket rollover."""
         now = utcnow_iso()
-        today_utc = now[:10]
+        today = now[:10]
 
         with get_db_connection(db_path) as db:
             row = db.execute(
@@ -152,27 +193,21 @@ class ApiKeyRepository:
                 return
 
             last_reset = row["daily_reset_date"]
-            if last_reset != today_utc:
-                # Reset daily counter
-                db.execute(
-                    """
-                    UPDATE api_keys
-                    SET last_used_at = ?,
-                        tokens_used = tokens_used + ?,
-                        daily_tokens_used = ?,
-                        daily_reset_date = ?
-                    WHERE id = ?
-                    """,
-                    (now, tokens_spent, tokens_spent, today_utc, key_id),
-                )
+            daily_used = row["daily_tokens_used"]
+
+            if last_reset != today:
+                new_daily_used = tokens_spent
             else:
-                db.execute(
-                    """
-                    UPDATE api_keys
-                    SET last_used_at = ?,
-                        tokens_used = tokens_used + ?,
-                        daily_tokens_used = daily_tokens_used + ?
-                    WHERE id = ?
-                    """,
-                    (now, tokens_spent, tokens_spent, key_id),
-                )
+                new_daily_used = daily_used + tokens_spent
+
+            db.execute(
+                """
+                UPDATE api_keys
+                SET tokens_used = tokens_used + ?,
+                    daily_tokens_used = ?,
+                    daily_reset_date = ?,
+                    last_used_at = ?
+                WHERE id = ?
+                """,
+                (tokens_spent, new_daily_used, today, now, key_id),
+            )

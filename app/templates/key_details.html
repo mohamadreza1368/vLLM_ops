@@ -1,140 +1,161 @@
 {% extends "base.html" %}
 
-{% block title %}جزئیات کلید {{ key.user_name }} - Convertot vLLM{% endblock %}
+{% block title %}جزئیات کلید API - {{ key.user_name }} | Convertot vLLM{% endblock %}
+
+{% block extra_head %}
+<style>
+    .prompt-cell-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        max-width: 520px;
+    }
+
+    .prompt-cell {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 12px;
+        color: #8b949e;
+        direction: ltr;
+        text-align: left;
+    }
+
+    .prompt-row-link {
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        gap: 8px;
+        padding: 4px 6px;
+        border-radius: 4px;
+        transition: background 0.2s;
+    }
+
+    .prompt-row-link:hover {
+        background: rgba(88, 166, 255, 0.1);
+    }
+
+    .prompt-row-link:hover .prompt-cell {
+        color: #f0f6fc;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-    <div class="flex items-center justify-between">
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
         <div>
-            <div class="flex items-center gap-3">
-                <a href="/admin" class="text-xs text-indigo-400 hover:underline">← بازگشت به داشبورد</a>
-                <span class="text-slate-600">/</span>
-                <span class="text-xs text-slate-400">شناسه #{{ key.id }}</span>
-            </div>
-            <h1 class="text-2xl font-black text-white mt-1">جزئیات و لاگ‌های کلید: {{ key.user_name }}</h1>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="font-mono text-xs px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300">
-                پیشوند: {{ key.key_prefix }}
-            </span>
-        </div>
-    </div>
-
-    <!-- Key Info Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-slate-800/60 border border-slate-700/80 p-5 rounded-2xl">
-            <span class="text-xs text-slate-400 block mb-1">مصرف کل توکن</span>
-            <div class="text-2xl font-black text-white">
-                {{ "{:,}".format(key.tokens_used) }}
-                {% if key.total_tokens_limit > 0 %}
-                <span class="text-xs font-normal text-slate-400 block mt-1">از سقف {{ "{:,}".format(key.total_tokens_limit) }}</span>
-                {% else %}
-                <span class="text-xs font-normal text-slate-500 block mt-1">نامحدود</span>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="bg-slate-800/60 border border-slate-700/80 p-5 rounded-2xl">
-            <span class="text-xs text-slate-400 block mb-1">مصرف امروز</span>
-            <div class="text-2xl font-black text-indigo-400">
-                {{ "{:,}".format(key.daily_tokens_used) }}
-                {% if key.daily_tokens_limit > 0 %}
-                <span class="text-xs font-normal text-slate-400 block mt-1">از سقف روزانه {{ "{:,}".format(key.daily_tokens_limit) }}</span>
-                {% else %}
-                <span class="text-xs font-normal text-slate-500 block mt-1">نامحدود</span>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="bg-slate-800/60 border border-slate-700/80 p-5 rounded-2xl">
-            <span class="text-xs text-slate-400 block mb-1">محدودیت نرخ (RPM)</span>
-            <div class="text-2xl font-black text-emerald-400">
-                {{ key.rpm_limit }} <span class="text-xs text-slate-400">درخواست/دقیقه</span>
-            </div>
-        </div>
-
-        <div class="bg-slate-800/60 border border-slate-700/80 p-5 rounded-2xl">
-            <span class="text-xs text-slate-400 block mb-1">اولویت صف</span>
-            <div class="text-xl font-bold">
+            <h2>تاریخچه درخواست‌های «{{ key.user_name }}»</h2>
+            <p class="text-muted" style="font-size: 13px;">
+                شناسه: <span class="font-mono">#{{ key.id }}</span> &nbsp;|&nbsp;
+                پیشوند: <span class="font-mono text-accent">{{ key.key_prefix }}...</span> &nbsp;|&nbsp;
+                اولویت صف:
                 {% if key.priority == 1 %}
-                <span class="text-amber-400">⭐ اولویت ۱ (VIP)</span>
+                <span class="badge" style="background: rgba(227, 179, 65, 0.2); color: #f2cc60; border: 1px solid #d29922;">⭐ اولویت ۱ (VIP)</span>
                 {% else %}
-                <span class="text-slate-300">عادی (Normal FIFO)</span>
+                <span class="badge badge-neutral">اولویت ۲ (عادی)</span>
                 {% endif %}
-            </div>
+                &nbsp;|&nbsp;
+                محدودیت نرخ: <span class="badge badge-neutral font-mono">{{ key.rpm_limit }} RPM</span> &nbsp;|&nbsp;
+                وضعیت: 
+                {% if key.is_active %}
+                <span class="badge badge-success">فعال</span>
+                {% else %}
+                <span class="badge badge-danger">غیرفعال</span>
+                {% endif %}
+            </p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+            <a href="/admin/keys/{{ key.id }}/models" class="btn btn-secondary btn-sm">🤖 مدل‌های مجاز</a>
+            <a href="/admin" class="btn btn-outline btn-sm">⬅️ بازگشت به داشبورد</a>
         </div>
     </div>
 
-    <!-- Model Whitelisting Form -->
-    <div class="bg-slate-800/60 border border-slate-700/80 p-6 rounded-2xl">
-        <h2 class="text-base font-bold text-white mb-3">مدل‌های مجاز برای این کاربر</h2>
-        <form action="/admin/keys/{{ key.id }}/models" method="POST" class="space-y-4">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {% for m in all_models %}
-                <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-700/60 hover:border-indigo-500/50 cursor-pointer transition">
-                    <input type="checkbox" name="model_ids" value="{{ m.id }}"
-                           {% if m.id in assigned_model_ids %}checked{% endif %}
-                           class="w-4 h-4 rounded text-indigo-600 bg-slate-800 border-slate-600 focus:ring-indigo-500">
-                    <span class="code-font text-xs text-slate-200">{{ m.name }}</span>
-                </label>
-                {% endfor %}
-            </div>
-            <p class="text-xs text-slate-400">💡 در صورتی که هیچ مدلی انتخاب نشود، کاربر به تمام مدل‌های فعال دسترسی خواهد داشت.</p>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow transition">
-                ذخیره مجوزهای مدل
-            </button>
-        </form>
-    </div>
+    <h3>لاگ درخواست‌های اخیر</h3>
+    <p class="text-muted" style="font-size: 13px; margin-top: 4px;">
+        برای مشاهده کامل، پرتی‌فای ساختاریافته و تحلیل پیام‌های چت روی هر ردیف کلیک کنید.
+    </p>
 
-    <!-- Request Logs Table -->
-    <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
-        <div class="p-5 border-b border-slate-700/80 flex items-center justify-between">
-            <h2 class="text-base font-bold text-white">آخرین لاگ‌های درخواست (۱۰۰ درخواست اخیر)</h2>
-        </div>
-        <table class="w-full text-right text-sm">
-            <thead class="bg-slate-800 text-xs text-slate-400 uppercase border-b border-slate-700">
+    <div class="table-responsive" style="margin-top: 14px;">
+        <table>
+            <thead>
                 <tr>
-                    <th class="px-6 py-4">شناسه</th>
-                    <th class="px-6 py-4">اندپوینت</th>
-                    <th class="px-6 py-4">مدل</th>
-                    <th class="px-6 py-4">توکن‌ها</th>
-                    <th class="px-6 py-4">وضعیت کش</th>
-                    <th class="px-6 py-4">زمان ثبت</th>
-                    <th class="px-6 py-4 text-center">جزئیات پرامپت</th>
+                    <th style="width: 50px;">ردیف</th>
+                    <th>اندپوینت</th>
+                    <th>مدل درخواستی</th>
+                    <th>مصرف توکن</th>
+                    <th>زمان ثبت</th>
+                    <th>محتوای پرامپت (کلیک برای مشاهده کامل)</th>
+                    <th style="width: 90px; text-align: center;">عملیات</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700/60">
-                {% for l in logs %}
-                <tr class="hover:bg-slate-700/30 transition">
-                    <td class="px-6 py-4 text-slate-400 font-mono text-xs">#{{ l.id }}</td>
-                    <td class="px-6 py-4 font-mono text-xs text-slate-300">{{ l.endpoint }}</td>
-                    <td class="px-6 py-4 font-mono text-xs text-indigo-400">{{ l.model or '-' }}</td>
-                    <td class="px-6 py-4 text-xs font-mono">
-                        <span class="text-white font-semibold">{{ l.total_tokens }}</span>
-                        <span class="text-slate-500 text-[10px]">(P:{{ l.prompt_tokens }} / C:{{ l.completion_tokens }})</span>
-                    </td>
-                    <td class="px-6 py-4">
-                        {% if l.cached %}
-                        <span class="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono">CACHE HIT</span>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="font-mono">#{{ log.id }}</td>
+                    <td><span class="badge badge-neutral font-mono">{{ log.endpoint }}</span></td>
+                    <td>
+                        {% if log.model %}
+                        <span class="font-mono text-accent">{{ log.model }}</span>
                         {% else %}
-                        <span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-400 font-mono">MISS</span>
+                        <span class="text-muted">-</span>
                         {% endif %}
                     </td>
-                    <td class="px-6 py-4 text-xs text-slate-400 font-mono">{{ l.created_at[:19].replace('T', ' ') }}</td>
-                    <td class="px-6 py-4 text-center">
-                        <a href="/admin/logs/{{ l.id }}" class="text-xs text-indigo-400 hover:text-indigo-300 underline font-medium">
-                            مشاهده پرامپت
+                    <td>
+                        <span class="font-mono text-success">{{ log.total_tokens }}</span>
+                        {% if log.cached == 1 %}
+                        <span class="badge badge-success" style="font-size: 10px; margin-right: 4px;">⚡ کش</span>
+                        {% endif %}
+                    </td>
+                    <td style="font-size: 12px; color: var(--text-muted);">
+                        <span class="font-mono" dir="ltr">{{ log.created_at[:19].replace('T', ' ') if log.created_at else '-' }}</span>
+                    </td>
+                    <td>
+                        <a href="/admin/logs/{{ log.id }}" target="_blank" class="prompt-row-link" title="مشاهده کامل و پرتی‌فای در تب جدید">
+                            <div class="prompt-cell font-mono">
+                                {{ log.prompt or '-' }}
+                            </div>
+                        </a>
+                    </td>
+                    <td style="text-align: center;">
+                        <a href="/admin/logs/{{ log.id }}" target="_blank" class="btn btn-outline btn-sm" title="مشاهده پرتی‌فای و ساختار کامل">
+                            🔍 مشاهده
                         </a>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" class="px-6 py-8 text-center text-slate-500">هیچ درخواستی برای این کلید ثبت نشده است.</td>
+                    <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
+                        هنوز هیچ درخواستی برای این کلید ثبت نشده است.
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+
+    {% if page is defined %}
+    <div class="pagination">
+        {% if page > 1 %}
+        <a href="/admin/keys/{{ key.id }}?page={{ page - 1 }}" class="btn btn-secondary btn-sm">صفحه قبلی</a>
+        {% endif %}
+        <span class="btn btn-outline btn-sm font-mono">صفحه {{ page }}</span>
+        {% if logs|length == 50 %}
+        <a href="/admin/keys/{{ key.id }}?page={{ page + 1 }}" class="btn btn-secondary btn-sm">صفحه بعدی</a>
+        {% endif %}
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

@@ -1,67 +1,197 @@
 {% extends "base.html" %}
 
-{% block title %}مدیریت مدل‌های vLLM - Convertot{% endblock %}
+{% block title %}{% if key %}مدیریت مدل‌های مجاز برای {{ key.user_name }}{% else %}کاتالوگ و مدیریت مدل‌های vLLM{% endif %} | Convertot{% endblock %}
+
+{% block extra_head %}
+<style>
+    .models-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 12px;
+        margin: 20px 0;
+    }
+
+    .model-card-item {
+        background: var(--bg-body);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .model-card-item:hover {
+        border-color: #58a6ff;
+        background: var(--bg-card-hover);
+    }
+
+    .model-checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: #1f6feb;
+        cursor: pointer;
+    }
+
+    .model-details {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .info-note {
+        background: rgba(31, 111, 235, 0.1);
+        border: 1px solid rgba(56, 139, 253, 0.3);
+        border-radius: var(--radius-md);
+        padding: 14px 18px;
+        margin-bottom: 20px;
+        font-size: 13px;
+        color: #79c0ff;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-    <div class="flex items-center justify-between">
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
         <div>
-            <h1 class="text-2xl font-black text-white">مدل‌های سرو شده در vLLM</h1>
-            <p class="text-sm text-slate-400 mt-1">مدل‌های فعال بک‌اند vLLM و تعیین وضعیت فعال/غیرفعال بودن آن‌ها در گیت‌وی</p>
+            {% if key %}
+            <h2>مدیریت دسترسی به مدل‌ها</h2>
+            <p class="text-muted" style="font-size: 13px;">
+                کاربر: <strong class="text-accent">{{ key.user_name }}</strong> &nbsp;|&nbsp;
+                پیشوند کلید: <span class="font-mono">{{ key.key_prefix }}...</span>
+            </p>
+            {% else %}
+            <h2>کاتالوگ مدل‌های سرور vLLM</h2>
+            <p class="text-muted" style="font-size: 13px;">مدیریت وضعیت فعال/غیرفعال بودن مدل‌ها و همگام‌سازی خودکار</p>
+            {% endif %}
         </div>
-        <form action="/admin/models/sync" method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition">
-                <span>🔄</span>
-                <span>سینک مجدد از vLLM</span>
-            </button>
-        </form>
+        <div style="display: flex; gap: 8px;">
+            {% if not key %}
+            <form action="/admin/models/sync" method="post" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-primary btn-sm">🔄 همگام‌سازی آنی از vLLM</button>
+            </form>
+            {% endif %}
+            <a href="/admin" class="btn btn-secondary btn-sm">⬅️ بازگشت به داشبورد</a>
+        </div>
     </div>
 
-    <div class="bg-slate-800/60 border border-slate-700/80 rounded-2xl overflow-hidden shadow-xl">
-        <table class="w-full text-right text-sm">
-            <thead class="bg-slate-800 text-xs text-slate-400 uppercase border-b border-slate-700">
+    {% if key %}
+    <div class="info-note">
+        🔒 <strong>سطح دسترسی اختصاصی:</strong> کاربر دارنده این کلید API <strong>فقط و فقط</strong> به مدل‌های تیک‌خورده و فعال در این صفحه دسترسی خواهد داشت. همچنین در خروجی اندپوینت <code>GET /v1/models</code> نیز تنها همین مدل‌های مجاز به کلاینت نمایش داده می‌شوند.
+    </div>
+
+    {% if models %}
+    <form method="post" action="/admin/keys/{{ key.id }}/models">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="selectAll(true)">انتخاب همه</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="selectAll(false)">لغو انتخاب همه</button>
+        </div>
+
+        <div class="models-list">
+            {% for model in models %}
+            <label class="model-card-item">
+                <div class="model-details">
+                    <input
+                        type="checkbox"
+                        class="model-checkbox"
+                        name="model_ids"
+                        value="{{ model.id }}"
+                        {% if assigned_model_ids and model.id in assigned_model_ids %}checked{% endif %}
+                    >
+                    <span class="font-mono"><strong>{{ model.name }}</strong></span>
+                </div>
+                <div>
+                    {% if model.is_enabled %}
+                    <span class="badge badge-success">فعال</span>
+                    {% else %}
+                    <span class="badge badge-danger">غیرفعال سراسری</span>
+                    {% endif %}
+                </div>
+            </label>
+            {% endfor %}
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+            <a href="/admin" class="btn btn-secondary">انصراف</a>
+            <button type="submit" class="btn btn-primary btn-lg">ذخیره تغییرات دسترسی</button>
+        </div>
+    </form>
+    {% else %}
+    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+        هیچ مدلی در دیتابیس ثبت نشده است. ابتدا در داشبورد مدل‌ها را همگام‌سازی کنید.
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Global Model Catalog Table -->
+    <div class="table-responsive" style="margin-top: 14px;">
+        <table>
+            <thead>
                 <tr>
-                    <th class="px-6 py-4">شناسه</th>
-                    <th class="px-6 py-4">نام مدل (ID)</th>
-                    <th class="px-6 py-4">وضعیت در گیت‌وی</th>
-                    <th class="px-6 py-4 text-center">عملیات</th>
+                    <th style="width: 60px;">شناسه</th>
+                    <th>نام مدل در vLLM</th>
+                    <th>وضعیت سرویس‌دهی</th>
+                    <th>زمان ثبت / به‌روزرسانی</th>
+                    <th style="width: 120px; text-align: center;">عملیات</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700/60">
-                {% for m in models %}
-                <tr class="hover:bg-slate-700/30 transition">
-                    <td class="px-6 py-4 text-slate-400 font-mono text-xs">#{{ m.id }}</td>
-                    <td class="px-6 py-4 font-semibold text-white code-font text-xs">{{ m.name }}</td>
-                    <td class="px-6 py-4">
-                        {% if m.is_enabled %}
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                            فعال
-                        </span>
+            <tbody>
+                {% for model in models %}
+                <tr>
+                    <td class="font-mono">#{{ model.id }}</td>
+                    <td>
+                        <strong class="font-mono text-accent" style="font-size: 14px;">{{ model.name }}</strong>
+                    </td>
+                    <td>
+                        {% if model.is_enabled %}
+                        <span class="badge badge-success">🟢 فعال و آماده پذیرش</span>
                         {% else %}
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                            <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
-                            غیرفعال
-                        </span>
+                        <span class="badge badge-danger">🔴 غیرفعال (مسدود)</span>
                         {% endif %}
                     </td>
-                    <td class="px-6 py-4 text-center">
-                        <form action="/admin/models/{{ m.id }}/toggle" method="POST" class="inline">
+                    <td style="font-size: 12px; color: var(--text-muted);">
+                        <span class="font-mono" dir="ltr">{{ model.updated_at[:19].replace('T', ' ') if model.updated_at else '-' }}</span>
+                    </td>
+                    <td style="text-align: center;">
+                        <form action="/admin/models/{{ model.id }}/toggle" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="text-xs px-3 py-1.5 rounded-lg border transition font-medium {% if m.is_enabled %}text-rose-400 border-rose-500/30 hover:bg-rose-500/10{% else %}text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10{% endif %}">
-                                {% if m.is_enabled %}غیرفعال‌سازی{% else %}فعال‌سازی{% endif %}
+                            {% if model.is_enabled %}
+                            <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72;" title="غیرفعال کردن مدل">
+                                ⏸️ غیرفعال
                             </button>
+                            {% else %}
+                            <button type="submit" class="btn btn-primary btn-sm" title="فعال‌سازی مدل">
+                                ▶️ فعال‌سازی
+                            </button>
+                            {% endif %}
                         </form>
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="4" class="px-6 py-8 text-center text-slate-500">هیچ مدلی یافت نشد. دکمه سینک را بزنید.</td>
+                    <td colspan="5" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        مدلی در کاتالوگ یافت نشد. روی «همگام‌سازی آنی از vLLM» کلیک کنید.
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function selectAll(checked) {
+        document.querySelectorAll(".model-checkbox").forEach(function(cb) {
+            cb.checked = checked;
+        });
+    }
+</script>
 {% endblock %}
