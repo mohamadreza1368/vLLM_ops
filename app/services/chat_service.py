@@ -88,6 +88,19 @@ class ChatService:
         # Map max_completion_tokens to max_tokens for compatibility with vLLM
         if "max_completion_tokens" in payload and "max_tokens" not in payload:
             payload["max_tokens"] = payload.pop("max_completion_tokens")
+        elif "max_completion_tokens" in payload:
+            payload.pop("max_completion_tokens")
+
+        # Automatically clamp requested max_tokens to prevent context window overflow (e.g. agent asking for 249775 tokens)
+        if "max_tokens" in payload and payload["max_tokens"] is not None:
+            try:
+                requested_max = int(payload["max_tokens"])
+                if requested_max > settings.max_output_tokens:
+                    payload["max_tokens"] = settings.max_output_tokens
+                elif requested_max <= 0:
+                    payload.pop("max_tokens", None)
+            except (ValueError, TypeError):
+                payload.pop("max_tokens", None)
 
         # Normalize messages list for clean vLLM template processing
         if "messages" in payload and isinstance(payload["messages"], list):
@@ -257,6 +270,16 @@ class ChatService:
                     on_complete(t_tokens, p_tokens, c_tokens)
                     on_complete_called = True
 
+            except OpenAIException as exc:
+                err_dict = exc.to_dict()
+                yield f"data: {json.dumps(err_dict, ensure_ascii=False)}\n\n"
+                yield "data: [DONE]\n\n"
+                return
+            except Exception as exc:
+                err_dict = {"error": {"message": f"vLLM streaming error: {exc}", "type": "server_error", "code": "stream_error"}}
+                yield f"data: {json.dumps(err_dict, ensure_ascii=False)}\n\n"
+                yield "data: [DONE]\n\n"
+                return
             finally:
                 if on_complete and not on_complete_called and (prompt_tokens_logged > 0 or total_chars_generated > 0):
                     p_tokens = prompt_tokens_logged

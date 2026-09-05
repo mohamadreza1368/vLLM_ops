@@ -140,7 +140,35 @@ class TestAPI(unittest.TestCase):
             self.assertNotIn("tool_calls", forwarded_messages[1])
             self.assertNotIn("name", forwarded_messages[1])
 
+    def test_max_tokens_clamping(self):
+        raw_key, rec = ApiKeyRepository.create("ClampUser", db_path=self.db_path)
+
+        mock_vllm_response = {
+            "id": "chatcmpl-clamp",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "Qwen/Qwen3.8-27B",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": "Clamped OK"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 100, "completion_tokens": 10, "total_tokens": 110},
+        }
+
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path, "MAX_OUTPUT_TOKENS": "16384"}), \
+             patch("app.services.vllm_client.VLLMClient.chat_completion", AsyncMock(return_value=mock_vllm_response)) as mock_chat:
+
+            headers = {"Authorization": f"Bearer {raw_key}"}
+            payload = {
+                "model": "Qwen/Qwen3.8-27B",
+                "messages": [{"role": "user", "content": "test"}],
+                "max_tokens": 249775,  # Exaggerated output tokens requested by agent
+            }
+            response = self.client.post("/v1/chat/completions", headers=headers, json=payload)
+            self.assertEqual(response.status_code, 200)
+
+            # Check that max_tokens was clamped to 16384 before forwarding to vLLM
+            forwarded_payload = mock_chat.call_args[0][0]
+            self.assertEqual(forwarded_payload["max_tokens"], 16384)
 
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -45,6 +45,11 @@ class Settings:
         return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen2.5-Coder-7B-Instruct"
 
     @property
+    def max_output_tokens(self) -> int:
+        return int(os.getenv("MAX_OUTPUT_TOKENS", "16384"))
+
+
+    @property
     def database_path(self) -> str:
         default_path = str(BASE_DIR / "data" / "app.db")
         return os.getenv("DATABASE_PATH", default_path)
