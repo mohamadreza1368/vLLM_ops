@@ -26,9 +26,12 @@ async def create_chat_completion(
     response: Response,
     key_id: int = Depends(require_api_key),
 ):
-    # 1. Enforce Model Access Permissions
-    if not ModelService.is_model_allowed(key_id, body.model):
-        raise ModelNotAllowedException(body.model)
+    # 1. Resolve and Enforce Model Access Permissions
+    model_name = body.model or settings.default_model
+    body.model = model_name
+
+    if not ModelService.is_model_allowed(key_id, model_name):
+        raise ModelNotAllowedException(model_name)
 
     # 2. Extract prompt representation for audit logging
     prompt_str = json.dumps(

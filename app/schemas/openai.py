@@ -22,7 +22,7 @@ class ChatMessage(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     role: str
-    content: Optional[Union[str, List[Union[Dict[str, Any], str]]]] = ""
+    content: Optional[Union[str, List[Union[Dict[str, Any], str]]]] = None
     name: Optional[str] = None
     tool_calls: Optional[List[Union[ToolCall, Dict[str, Any]]]] = None
     tool_call_id: Optional[str] = None
@@ -32,7 +32,7 @@ class ChatMessage(BaseModel):
 class ChatCompletionRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    model: str
+    model: Optional[str] = None
     messages: List[Union[ChatMessage, Dict[str, Any]]]
     stream: bool = False
     temperature: Optional[float] = None

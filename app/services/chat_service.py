@@ -21,7 +21,61 @@ class ChatService:
     """
 
     @staticmethod
-    def _prepare_payload(req: ChatCompletionRequest, stream: bool = False) -> Dict[str, Any]:
+    def _normalize_message(msg: Any) -> Dict[str, Any]:
+        """
+        Normalize message format for maximum vLLM / HuggingFace chat template compatibility.
+        - Flattens multi-part text content (e.g. [{"type": "text", "text": "..."}]) into clean string.
+        - Strips null / empty tool_calls, tool_call_id, name, reasoning_content.
+        """
+        if hasattr(msg, "model_dump"):
+            d = msg.model_dump(exclude_none=True)
+        elif isinstance(msg, dict):
+            d = {k: v for k, v in msg.items() if v is not None}
+        else:
+            d = dict(msg)
+
+        # 1. Normalize content
+        content = d.get("content")
+        if isinstance(content, list):
+            # Check if it's a list of text parts (common in Anthropic / ZCoder / MiMoCode)
+            has_multimodal = any(
+                isinstance(part, dict) and part.get("type") in ("image_url", "input_audio")
+                for part in content
+            )
+            if not has_multimodal:
+                text_parts = []
+                for part in content:
+                    if isinstance(part, dict):
+                        if part.get("type") == "text" and "text" in part:
+                            text_parts.append(str(part["text"]))
+                        elif "content" in part:
+                            text_parts.append(str(part["content"]))
+                        elif "text" in part:
+                            text_parts.append(str(part["text"]))
+                    elif isinstance(part, str):
+                        text_parts.append(part)
+                d["content"] = "\n".join(text_parts) if text_parts else ""
+
+        # 2. Clean tool_calls if empty or None
+        if "tool_calls" in d and (not d["tool_calls"] or d["tool_calls"] is None):
+            d.pop("tool_calls", None)
+
+        # 3. Clean tool_call_id if empty or None
+        if "tool_call_id" in d and (not d["tool_call_id"] or d["tool_call_id"] is None):
+            d.pop("tool_call_id", None)
+
+        # 4. Clean name if empty or None
+        if "name" in d and (not d["name"] or d["name"] is None):
+            d.pop("name", None)
+
+        # 5. Clean reasoning_content if empty or None
+        if "reasoning_content" in d and (not d["reasoning_content"] or d["reasoning_content"] is None):
+            d.pop("reasoning_content", None)
+
+        return d
+
+    @classmethod
+    def _prepare_payload(cls, req: ChatCompletionRequest, stream: bool = False) -> Dict[str, Any]:
         """Convert ChatCompletionRequest Pydantic model into OpenAI-standard request dictionary."""
         payload = req.model_dump(exclude_none=True)
         payload["stream"] = stream
@@ -35,17 +89,21 @@ class ChatService:
         if "max_completion_tokens" in payload and "max_tokens" not in payload:
             payload["max_tokens"] = payload.pop("max_completion_tokens")
 
+        # Normalize messages list for clean vLLM template processing
+        if "messages" in payload and isinstance(payload["messages"], list):
+            payload["messages"] = [cls._normalize_message(m) for m in payload["messages"]]
+
+        # Clean empty tools / tool_choice
+        if "tools" in payload and (not payload["tools"] or payload["tools"] is None):
+            payload.pop("tools", None)
+        if "tool_choice" in payload and (not payload["tool_choice"] or payload["tool_choice"] is None):
+            payload.pop("tool_choice", None)
+
         return payload
 
-    @staticmethod
-    def _extract_messages_dict(messages: List[Any]) -> List[Dict[str, Any]]:
-        converted = []
-        for msg in messages:
-            if hasattr(msg, "model_dump"):
-                converted.append(msg.model_dump(exclude_none=True))
-            elif isinstance(msg, dict):
-                converted.append(msg.copy())
-        return converted
+    @classmethod
+    def _extract_messages_dict(cls, messages: List[Any]) -> List[Dict[str, Any]]:
+        return [cls._normalize_message(msg) for msg in messages]
 
     @classmethod
     async def generate_completion(

@@ -79,6 +79,68 @@ class TestAPI(unittest.TestCase):
             self.assertEqual(data["choices"][0]["message"]["content"], "Test OK")
             self.assertEqual(response.headers.get("x-cache"), "MISS")
 
+    def test_zcoder_multipart_content_and_null_fields(self):
+        raw_key, rec = ApiKeyRepository.create("ZCoderUser", db_path=self.db_path)
+
+        mock_vllm_response = {
+            "id": "chatcmpl-zcoder",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "Qwen/Qwen3.8-27B",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": "ZCoder Response OK"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 150, "completion_tokens": 10, "total_tokens": 160},
+        }
+
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
+             patch("app.services.vllm_client.VLLMClient.chat_completion", AsyncMock(return_value=mock_vllm_response)) as mock_chat:
+
+            headers = {"Authorization": f"Bearer {raw_key}"}
+            payload = {
+                "model": "Qwen/Qwen3.8-27B",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "System instructions",
+                        "name": None,
+                        "tool_calls": None,
+                        "tool_call_id": None,
+                        "reasoning_content": None,
+                    },
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": "hi"},
+                            {"type": "text", "text": "<system-reminder>...</system-reminder>"},
+                        ],
+                        "name": None,
+                        "tool_calls": None,
+                        "tool_call_id": None,
+                        "reasoning_content": None,
+                    },
+                    {
+                        "role": "assistant",
+                        "content": "Hello!",
+                        "name": None,
+                        "tool_calls": None,
+                        "tool_call_id": None,
+                        "reasoning_content": None,
+                    },
+                ],
+            }
+            response = self.client.post("/v1/chat/completions", headers=headers, json=payload)
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertEqual(data["choices"][0]["message"]["content"], "ZCoder Response OK")
+
+            # Verify that messages were normalized into clean strings without null fields before hitting vLLM
+            forwarded_payload = mock_chat.call_args[0][0]
+            forwarded_messages = forwarded_payload["messages"]
+            self.assertIsInstance(forwarded_messages[1]["content"], str)
+            self.assertIn("hi\n<system-reminder>", forwarded_messages[1]["content"])
+            self.assertNotIn("tool_calls", forwarded_messages[1])
+            self.assertNotIn("name", forwarded_messages[1])
+
+
 
 if __name__ == "__main__":
     unittest.main()
