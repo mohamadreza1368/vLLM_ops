@@ -48,29 +48,57 @@ def hash_password(password: str) -> str:
     return f"pbkdf2:sha256:{PBKDF2_ITERATIONS}${salt_b64}${derived_b64}"
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify plaintext password against stored PBKDF2 hash."""
-    if not hashed_password or not plain_password:
+def verify_password(password: str, stored_hash_or_plain: str) -> bool:
+    """
+    Timing-attack-safe password verification.
+    Supports PBKDF2-HMAC-SHA256 hashes and falls back safely to plain comparison
+    for passwords configured directly in .env.
+    """
+    if not stored_hash_or_plain or not password:
         return False
-    try:
-        parts = hashed_password.split("$")
-        if len(parts) != 3:
-            return False
-        meta, salt_b64, derived_b64 = parts
-        _, _, iters_str = meta.split(":")
-        iterations = int(iters_str)
-        salt = base64.b64decode(salt_b64)
-        expected_derived = base64.b64decode(derived_b64)
 
-        test_derived = hashlib.pbkdf2_hmac(
-            "sha256",
-            plain_password.encode("utf-8"),
-            salt,
-            iterations,
-        )
-        return hmac.compare_digest(expected_derived, test_derived)
-    except Exception:
-        return False
+    # Check for PBKDF2 format: pbkdf2:sha256:<iters>$<salt>$<hash>
+    if stored_hash_or_plain.startswith("pbkdf2:sha256:"):
+        try:
+            parts = stored_hash_or_plain.split("$")
+            if len(parts) == 3:
+                meta, salt_b64, derived_b64 = parts
+                _, _, iters_str = meta.split(":")
+                iterations = int(iters_str)
+                salt = base64.b64decode(salt_b64)
+                expected_derived = base64.b64decode(derived_b64)
+                test_derived = hashlib.pbkdf2_hmac(
+                    "sha256",
+                    password.encode("utf-8"),
+                    salt,
+                    iterations,
+                )
+                if hmac.compare_digest(expected_derived, test_derived):
+                    return True
+        except Exception:
+            pass
+
+    # Check for alternate PBKDF2 format: pbkdf2_sha256$<iters>$<salt>$<hash>
+    if stored_hash_or_plain.startswith("pbkdf2_sha256$"):
+        try:
+            parts = stored_hash_or_plain.split("$")
+            if len(parts) == 4:
+                iterations = int(parts[1])
+                salt = parts[2]
+                expected_hash = parts[3]
+                computed = hashlib.pbkdf2_hmac(
+                    "sha256",
+                    password.encode("utf-8"),
+                    salt.encode("utf-8"),
+                    iterations,
+                ).hex()
+                if hmac.compare_digest(computed, expected_hash):
+                    return True
+        except Exception:
+            pass
+
+    # Fallback for plain-text configured password in .env (constant-time comparison)
+    return secrets.compare_digest(password.strip(), stored_hash_or_plain.strip())
 
 
 def verify_key_hash(raw_key: str, stored_hash: str) -> bool:
@@ -97,7 +125,7 @@ def verify_csrf_token(submitted_token: str, session_token: str) -> bool:
 # Login Attempt Rate Limiter (Brute-force protection)
 # ------------------------------------------------------------------------------
 _login_failures: Dict[str, list[float]] = {}
-MAX_LOGIN_FAILURES = 5
+MAX_LOGIN_FAILURES = 10
 LOCKOUT_WINDOW_SECONDS = 300
 
 
