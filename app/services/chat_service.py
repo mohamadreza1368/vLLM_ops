@@ -25,6 +25,9 @@ class ChatService:
         """Convert ChatCompletionRequest Pydantic model into OpenAI-standard request dictionary."""
         payload = req.model_dump(exclude_none=True)
         payload["stream"] = stream
+        if stream:
+            # Instruct vLLM to output exact prompt and completion token counts computed by model tokenizer
+            payload["stream_options"] = {"include_usage": True}
         if not payload.get("model"):
             payload["model"] = settings.default_model
         return payload
@@ -101,12 +104,13 @@ class ChatService:
     ) -> AsyncGenerator[str, None]:
         """
         Execute streaming completion with Priority Queue and active SSE keep-alive heartbeats.
-        Tracks token usage from vLLM stream chunks or character heuristics and triggers on_complete.
+        Captures exact model-computed prompt and completion tokens from vLLM stream_options.
         """
         interval = settings.sse_keep_alive_interval
         waiter = await request_queue._enter_queue(priority=priority)
         prompt_tokens_logged = 0
         completion_tokens_logged = 0
+        total_tokens_logged = 0
         total_chars_generated = 0
         on_complete_called = False
 
@@ -160,16 +164,21 @@ class ChatService:
                     if not raw_line:
                         continue
 
-                    # Parse usage if chunk contains data
+                    # Parse exact token usage from vLLM stream chunk
                     if raw_line.startswith("data: ") and raw_line.strip() != "data: [DONE]":
                         try:
                             json_str = raw_line[6:].strip()
                             chunk_dict = json.loads(json_str)
-                            # Check usage
+
+                            # Exact token counts provided by vLLM model tokenizer
                             usage = chunk_dict.get("usage")
                             if usage:
-                                prompt_tokens_logged = usage.get("prompt_tokens", prompt_tokens_logged)
-                                completion_tokens_logged = usage.get("completion_tokens", completion_tokens_logged)
+                                if usage.get("prompt_tokens") is not None:
+                                    prompt_tokens_logged = int(usage["prompt_tokens"])
+                                if usage.get("completion_tokens") is not None:
+                                    completion_tokens_logged = int(usage["completion_tokens"])
+                                if usage.get("total_tokens") is not None:
+                                    total_tokens_logged = int(usage["total_tokens"])
 
                             choices = chunk_dict.get("choices", [])
                             if choices:
@@ -177,6 +186,12 @@ class ChatService:
                                 content = delta.get("content")
                                 if content:
                                     total_chars_generated += len(content)
+                                reasoning = delta.get("reasoning_content")
+                                if reasoning:
+                                    total_chars_generated += len(reasoning)
+                                tool_calls = delta.get("tool_calls")
+                                if tool_calls:
+                                    total_chars_generated += len(str(tool_calls))
                         except Exception:
                             pass
 
@@ -186,19 +201,23 @@ class ChatService:
                     else:
                         yield f"data: {raw_line}\n\n"
 
-                # Trigger accounting callback on stream complete
+                # Trigger accounting callback on stream complete using exact tokenizer numbers
                 if on_complete and not on_complete_called:
-                    c_tokens = completion_tokens_logged or max(1, total_chars_generated // 4) if total_chars_generated > 0 else 0
                     p_tokens = prompt_tokens_logged
-                    t_tokens = p_tokens + c_tokens
+                    c_tokens = completion_tokens_logged
+                    # Fallback only if model didn't return usage
+                    if c_tokens == 0 and total_chars_generated > 0:
+                        c_tokens = max(1, total_chars_generated // 3)
+                    t_tokens = total_tokens_logged or (p_tokens + c_tokens)
                     on_complete(t_tokens, p_tokens, c_tokens)
                     on_complete_called = True
 
             finally:
-                if on_complete and not on_complete_called and total_chars_generated > 0:
-                    c_tokens = max(1, total_chars_generated // 4)
+                if on_complete and not on_complete_called and (prompt_tokens_logged > 0 or total_chars_generated > 0):
                     p_tokens = prompt_tokens_logged
-                    on_complete(p_tokens + c_tokens, p_tokens, c_tokens)
+                    c_tokens = completion_tokens_logged or max(1, total_chars_generated // 3)
+                    t_tokens = total_tokens_logged or (p_tokens + c_tokens)
+                    on_complete(t_tokens, p_tokens, c_tokens)
                     on_complete_called = True
 
                 await request_queue._release_slot()
