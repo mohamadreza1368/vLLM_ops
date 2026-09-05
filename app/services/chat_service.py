@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import time
 import uuid
 from typing import Any, AsyncGenerator, Awaitable, Callable, Dict, List, Optional
@@ -153,20 +154,28 @@ class ChatService:
         if not content or not isinstance(content, str):
             return content, None
 
-        if "</think>" in content:
-            parts = content.split("</think>", 1)
-            reasoning = parts[0].replace("<think>", "").strip()
-            final_answer = parts[1].lstrip("\r\n ")
+        # 1. Match closing think/thought tag (case-insensitive with flexible whitespace)
+        match_close = re.search(r"<\s*/\s*(?:think|thought|reasoning)\s*>", content, re.IGNORECASE)
+        if match_close:
+            idx_start = match_close.start()
+            idx_end = match_close.end()
+            before = content[:idx_start]
+            after = content[idx_end:].lstrip("\r\n ")
+
+            # Strip opening tags from before if already present to avoid duplication
+            reasoning = re.sub(r"<\s*(?:think|thought|reasoning)\s*>", "", before, flags=re.IGNORECASE).strip()
 
             if reasoning:
-                formatted_content = f"<think>\n{reasoning}\n</think>\n\n{final_answer}" if final_answer else f"<think>\n{reasoning}\n</think>"
+                formatted_content = f"<think>\n{reasoning}\n</think>\n\n{after}" if after else f"<think>\n{reasoning}\n</think>"
             else:
-                formatted_content = final_answer
+                formatted_content = after
 
             return formatted_content, (reasoning if reasoning else None)
 
-        elif content.startswith("<think>"):
-            reasoning = content[7:].strip()
+        # 2. Match opening think tag without closing tag
+        match_open = re.search(r"^\s*<\s*(?:think|thought|reasoning)\s*>", content, re.IGNORECASE)
+        if match_open:
+            reasoning = content[match_open.end():].strip()
             formatted_content = f"<think>\n{reasoning}\n</think>" if reasoning else ""
             return formatted_content, (reasoning if reasoning else None)
 
