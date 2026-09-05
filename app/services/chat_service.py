@@ -118,11 +118,23 @@ class ChatService:
     def _extract_messages_dict(cls, messages: List[Any]) -> List[Dict[str, Any]]:
         return [cls._normalize_message(msg) for msg in messages]
 
-    @staticmethod
-    def _format_reasoning_content(content: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    @classmethod
+    def is_reasoning_model(cls, model_name: Optional[str]) -> bool:
+        if not model_name:
+            model_name = settings.default_model or ""
+        m = model_name.lower()
+        return any(k in m for k in settings.reasoning_models)
+
+    @classmethod
+    def _format_reasoning_content(
+        cls,
+        content: Optional[str],
+        model_name: Optional[str] = None,
+    ) -> tuple[Optional[str], Optional[str]]:
         """
         Ensures thinking tokens are properly enclosed with <think> and </think> tags on both sides
         in message.content, while also extracting reasoning_content for clients that support it.
+        Handles models like Qwen 3 / DeepSeek R1 that only emit </think> at the end of the thought.
         Returns: (formatted_content, reasoning_content)
         """
         if not content or not isinstance(content, str):
@@ -188,7 +200,7 @@ class ChatService:
                     msg = choice.get("message", {})
                     raw_content = msg.get("content")
                     if raw_content and isinstance(raw_content, str):
-                        formatted_content, reasoning = cls._format_reasoning_content(raw_content)
+                        formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
                         msg["content"] = formatted_content
                         if reasoning and not msg.get("reasoning_content"):
                             msg["reasoning_content"] = reasoning
@@ -221,8 +233,13 @@ class ChatService:
         """
         Execute streaming completion with Priority Queue and active SSE keep-alive heartbeats.
         Captures exact model-computed prompt and completion tokens from vLLM stream_options.
-        Streams chunks seamlessly with standard SSE format.
+        Streams chunks seamlessly with standard SSE format and handles reasoning <think> tags.
         """
+        model_name = req.model or settings.default_model
+        is_reasoning = cls.is_reasoning_model(model_name)
+        emitted_open_think = False
+        closed_think = False
+
         interval = settings.sse_keep_alive_interval
         waiter = await request_queue._enter_queue(priority=priority)
         prompt_tokens_logged = 0
@@ -260,7 +277,7 @@ class ChatService:
                     if not raw_line:
                         continue
 
-                    # Parse exact token usage from stream chunks
+                    # Parse exact token usage and handle reasoning tags in stream chunks
                     if raw_line.startswith("data: ") and raw_line.strip() != "data: [DONE]":
                         try:
                             json_str = raw_line[6:].strip()
@@ -279,6 +296,20 @@ class ChatService:
                             choices = chunk_dict.get("choices", [])
                             if choices:
                                 delta = choices[0].get("delta", {})
+                                raw_c = delta.get("content")
+
+                                if raw_c and isinstance(raw_c, str):
+                                    if not emitted_open_think:
+                                        if raw_c.startswith("<think>"):
+                                            emitted_open_think = True
+                                        elif is_reasoning or "</think>" in raw_c:
+                                            raw_c = f"<think>\n{raw_c}"
+                                            delta["content"] = raw_c
+                                            emitted_open_think = True
+
+                                    if "</think>" in raw_c:
+                                        closed_think = True
+
                                 content = delta.get("content")
                                 if content:
                                     total_chars_generated += len(content)
@@ -288,6 +319,9 @@ class ChatService:
                                 tool_calls = delta.get("tool_calls")
                                 if tool_calls:
                                     total_chars_generated += len(str(tool_calls))
+
+                                # Re-serialize chunk if modified
+                                raw_line = f"data: {json.dumps(chunk_dict, ensure_ascii=False)}"
                         except Exception:
                             pass
 
@@ -298,6 +332,17 @@ class ChatService:
                         yield f"{raw_line}\n\n"
                     else:
                         yield f"data: {raw_line}\n\n"
+
+                # If think tag was opened but not closed (e.g. truncated), close it cleanly
+                if emitted_open_think and not closed_think:
+                    closing_chunk = {
+                        "id": f"chatcmpl-{uuid.uuid4().hex}",
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": model_name,
+                        "choices": [{"index": 0, "delta": {"content": "\n</think>\n\n"}, "finish_reason": None}],
+                    }
+                    yield f"data: {json.dumps(closing_chunk, ensure_ascii=False)}\n\n"
 
 
 

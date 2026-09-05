@@ -48,6 +48,11 @@ class Settings:
     def max_output_tokens(self) -> int:
         return int(os.getenv("MAX_OUTPUT_TOKENS", "16384"))
 
+    @property
+    def reasoning_models(self) -> list[str]:
+        val = os.getenv("REASONING_MODELS", "qwen3,qwen-3,qwq,r1,deepseek-r1,deepseek_r1,reasoning,thinking,cot")
+        return [x.strip().lower() for x in val.split(",") if x.strip()]
+
 
     @property
     def database_path(self) -> str:
