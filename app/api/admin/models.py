@@ -23,7 +23,7 @@ async def list_models_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="admin_models.html",
-        context={"csrf_token": csrf_token, "models": models},
+        context={"request": request, "csrf_token": csrf_token, "models": models},
     )
 
 

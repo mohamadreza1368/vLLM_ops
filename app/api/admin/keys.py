@@ -58,6 +58,7 @@ async def dashboard(request: Request):
         request=request,
         name="admin.html",
         context={
+            "request": request,
             "csrf_token": csrf_token,
             "api_keys": api_keys,
             "all_models": all_models,
@@ -219,6 +220,7 @@ async def key_details(request: Request, key_id: int):
         request=request,
         name="key_details.html",
         context={
+            "request": request,
             "csrf_token": csrf_token,
             "key": key,
             "logs": logs,
@@ -247,6 +249,7 @@ async def log_details(request: Request, log_id: int):
         request=request,
         name="log_details.html",
         context={
+            "request": request,
             "csrf_token": csrf_token,
             "log": log,
             "prompt_data": prompt_data,
