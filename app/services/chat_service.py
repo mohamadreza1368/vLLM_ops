@@ -122,8 +122,21 @@ class ChatService:
     def is_reasoning_model(cls, model_name: Optional[str]) -> bool:
         if not model_name:
             model_name = settings.default_model or ""
-        m = model_name.lower()
-        return any(k in m for k in settings.reasoning_models)
+        m = model_name.lower().replace("_", "-").replace(" ", "")
+        keywords = [
+            "qwen3",
+            "qwen-3",
+            "qwen.3",
+            "qwq",
+            "r1",
+            "deepseek-r1",
+            "deepseek_r1",
+            "reasoning",
+            "thinking",
+            "cot",
+        ]
+        all_keywords = set(keywords + [k.lower() for k in settings.reasoning_models])
+        return any(k in m for k in all_keywords)
 
     @classmethod
     def _format_reasoning_content(
@@ -186,6 +199,15 @@ class ChatService:
             if cached_data is not None:
                 cached_data["id"] = f"chatcmpl-{uuid.uuid4().hex}"
                 cached_data["created"] = int(time.time())
+                if "choices" in cached_data:
+                    for choice in cached_data["choices"]:
+                        msg = choice.get("message", {})
+                        raw_content = msg.get("content")
+                        if raw_content and isinstance(raw_content, str):
+                            formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
+                            msg["content"] = formatted_content
+                            if reasoning and not msg.get("reasoning_content"):
+                                msg["reasoning_content"] = reasoning
                 return ChatCompletionResponse.model_validate(cached_data), True
 
         # 2. Query vLLM backend via Request Queue
@@ -277,53 +299,56 @@ class ChatService:
                     if not raw_line:
                         continue
 
+                    raw_line_stripped = raw_line.strip()
+
                     # Parse exact token usage and handle reasoning tags in stream chunks
-                    if raw_line.startswith("data: ") and raw_line.strip() != "data: [DONE]":
-                        try:
-                            json_str = raw_line[6:].strip()
-                            chunk_dict = json.loads(json_str)
+                    if raw_line_stripped.startswith("data:"):
+                        payload_str = raw_line_stripped[5:].strip()
+                        if payload_str and payload_str != "[DONE]":
+                            try:
+                                chunk_dict = json.loads(payload_str)
 
-                            # Exact token counts provided by vLLM model tokenizer
-                            usage = chunk_dict.get("usage")
-                            if usage:
-                                if usage.get("prompt_tokens") is not None:
-                                    prompt_tokens_logged = int(usage["prompt_tokens"])
-                                if usage.get("completion_tokens") is not None:
-                                    completion_tokens_logged = int(usage["completion_tokens"])
-                                if usage.get("total_tokens") is not None:
-                                    total_tokens_logged = int(usage["total_tokens"])
+                                # Exact token counts provided by vLLM model tokenizer
+                                usage = chunk_dict.get("usage")
+                                if usage:
+                                    if usage.get("prompt_tokens") is not None:
+                                        prompt_tokens_logged = int(usage["prompt_tokens"])
+                                    if usage.get("completion_tokens") is not None:
+                                        completion_tokens_logged = int(usage["completion_tokens"])
+                                    if usage.get("total_tokens") is not None:
+                                        total_tokens_logged = int(usage["total_tokens"])
 
-                            choices = chunk_dict.get("choices", [])
-                            if choices:
-                                delta = choices[0].get("delta", {})
-                                raw_c = delta.get("content")
+                                choices = chunk_dict.get("choices", [])
+                                if choices:
+                                    delta = choices[0].get("delta", {})
+                                    raw_c = delta.get("content")
 
-                                if raw_c and isinstance(raw_c, str):
-                                    if not emitted_open_think:
-                                        if raw_c.startswith("<think>"):
-                                            emitted_open_think = True
-                                        elif is_reasoning or "</think>" in raw_c:
-                                            raw_c = f"<think>\n{raw_c}"
-                                            delta["content"] = raw_c
-                                            emitted_open_think = True
+                                    if raw_c and isinstance(raw_c, str):
+                                        if not emitted_open_think:
+                                            if raw_c.startswith("<think>"):
+                                                emitted_open_think = True
+                                            elif is_reasoning or "</think>" in raw_c:
+                                                raw_c = f"<think>\n{raw_c}"
+                                                delta["content"] = raw_c
+                                                emitted_open_think = True
 
-                                    if "</think>" in raw_c:
-                                        closed_think = True
+                                        if "</think>" in raw_c:
+                                            closed_think = True
 
-                                content = delta.get("content")
-                                if content:
-                                    total_chars_generated += len(content)
-                                reasoning = delta.get("reasoning_content")
-                                if reasoning:
-                                    total_chars_generated += len(reasoning)
-                                tool_calls = delta.get("tool_calls")
-                                if tool_calls:
-                                    total_chars_generated += len(str(tool_calls))
+                                    content = delta.get("content")
+                                    if content:
+                                        total_chars_generated += len(content)
+                                    reasoning = delta.get("reasoning_content")
+                                    if reasoning:
+                                        total_chars_generated += len(reasoning)
+                                    tool_calls = delta.get("tool_calls")
+                                    if tool_calls:
+                                        total_chars_generated += len(str(tool_calls))
 
-                                # Re-serialize chunk if modified
+                                # Re-serialize chunk
                                 raw_line = f"data: {json.dumps(chunk_dict, ensure_ascii=False)}"
-                        except Exception:
-                            pass
+                            except Exception:
+                                pass
 
                     # Forward chunk with standard SSE format
                     if raw_line.startswith("data:"):

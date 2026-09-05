@@ -2,6 +2,7 @@ import json
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import StreamingResponse
 
+from ...config import settings
 from ...core.exceptions import ModelNotAllowedException
 from ...schemas.openai import ChatCompletionRequest, ChatCompletionResponse
 from ...services.background_logger import log_api_request
