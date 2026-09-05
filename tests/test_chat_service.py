@@ -99,7 +99,7 @@ class TestChatService(unittest.TestCase):
 
         asyncio.run(run_test())
 
-    def test_reasoning_separation_non_streaming(self):
+    def test_reasoning_formatting_non_streaming(self):
         raw_vllm_text = 'Need produce python code for image reading.\n</think>\n\nHere is the code:\n```python\nimport PIL\n```'
         mock_vllm_result = {
             "id": "chatcmpl-think-1",
@@ -132,12 +132,17 @@ class TestChatService(unittest.TestCase):
 
                 resp, _ = await ChatService.generate_completion(req)
                 self.assertEqual(resp.choices[0].message.reasoning_content, "Need produce python code for image reading.")
-                self.assertNotIn("</think>", resp.choices[0].message.content)
-                self.assertEqual(resp.choices[0].message.content, "Here is the code:\n```python\nimport PIL\n```")
+                # Verify both <think> and </think> are present in content
+                self.assertIn("<think>", resp.choices[0].message.content)
+                self.assertIn("</think>", resp.choices[0].message.content)
+                self.assertEqual(
+                    resp.choices[0].message.content,
+                    "<think>\nNeed produce python code for image reading.\n</think>\n\nHere is the code:\n```python\nimport PIL\n```",
+                )
 
         asyncio.run(run_test())
 
-    def test_reasoning_separation_streaming(self):
+    def test_reasoning_streaming(self):
         async def fake_think_stream():
             yield "data: " + json.dumps({
                 "id": "chatcmpl-think-stream",
@@ -172,11 +177,8 @@ class TestChatService(unittest.TestCase):
                     chunks.append(chunk)
 
                 parsed_chunks = [json.loads(c[6:].strip()) for c in chunks if c.startswith("data: ") and c.strip() != "data: [DONE]"]
-                # Chunk 1 should have reasoning_content and None content
-                self.assertEqual(parsed_chunks[0]["choices"][0]["delta"]["reasoning_content"], "Thinking about code...")
-                self.assertIsNone(parsed_chunks[0]["choices"][0]["delta"]["content"])
-                # Chunk 2 should have transitioned to content
-                self.assertEqual(parsed_chunks[1]["choices"][0]["delta"]["content"], "Here is code")
+                self.assertEqual(parsed_chunks[0]["choices"][0]["delta"]["content"], "<think>Thinking about code...")
+                self.assertEqual(parsed_chunks[1]["choices"][0]["delta"]["content"], "</think>\n\nHere is code")
 
         asyncio.run(run_test())
 

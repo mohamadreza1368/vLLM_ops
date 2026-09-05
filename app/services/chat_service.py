@@ -119,11 +119,11 @@ class ChatService:
         return [cls._normalize_message(msg) for msg in messages]
 
     @staticmethod
-    def _extract_reasoning(content: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    def _format_reasoning_content(content: Optional[str]) -> tuple[Optional[str], Optional[str]]:
         """
-        Extracts reasoning/thinking tokens from content into standard reasoning_content and clean content.
-        Handles <think>...</think> and ...</think> formats.
-        Returns: (clean_content, reasoning_content)
+        Ensures thinking tokens are properly enclosed with <think> and </think> tags on both sides
+        in message.content, while also extracting reasoning_content for clients that support it.
+        Returns: (formatted_content, reasoning_content)
         """
         if not content or not isinstance(content, str):
             return content, None
@@ -132,10 +132,18 @@ class ChatService:
             parts = content.split("</think>", 1)
             reasoning = parts[0].replace("<think>", "").strip()
             final_answer = parts[1].lstrip("\r\n ")
-            return final_answer, reasoning if reasoning else None
+
+            if reasoning:
+                formatted_content = f"<think>\n{reasoning}\n</think>\n\n{final_answer}" if final_answer else f"<think>\n{reasoning}\n</think>"
+            else:
+                formatted_content = final_answer
+
+            return formatted_content, (reasoning if reasoning else None)
+
         elif content.startswith("<think>"):
             reasoning = content[7:].strip()
-            return "", reasoning if reasoning else None
+            formatted_content = f"<think>\n{reasoning}\n</think>" if reasoning else ""
+            return formatted_content, (reasoning if reasoning else None)
 
         return content, None
 
@@ -174,14 +182,14 @@ class ChatService:
             payload = cls._prepare_payload(req, stream=False)
             result = await client.chat_completion(payload)
 
-            # Separate thinking/reasoning from final content
+            # Format thinking tags (<think>...</think>) in content and extract reasoning_content
             if "choices" in result:
                 for choice in result["choices"]:
                     msg = choice.get("message", {})
                     raw_content = msg.get("content")
                     if raw_content and isinstance(raw_content, str):
-                        clean_content, reasoning = cls._extract_reasoning(raw_content)
-                        msg["content"] = clean_content
+                        formatted_content, reasoning = cls._format_reasoning_content(raw_content)
+                        msg["content"] = formatted_content
                         if reasoning and not msg.get("reasoning_content"):
                             msg["reasoning_content"] = reasoning
 
@@ -213,7 +221,7 @@ class ChatService:
         """
         Execute streaming completion with Priority Queue and active SSE keep-alive heartbeats.
         Captures exact model-computed prompt and completion tokens from vLLM stream_options.
-        Separates reasoning tokens (<think>...</think>) into reasoning_content.
+        Streams chunks seamlessly with standard SSE format.
         """
         interval = settings.sse_keep_alive_interval
         waiter = await request_queue._enter_queue(priority=priority)
@@ -244,7 +252,6 @@ class ChatService:
                 client = get_vllm_client()
                 payload = cls._prepare_payload(req, stream=True)
                 source = client.chat_completion_stream(payload)
-                in_think_block: Optional[bool] = None
 
                 async for raw_line in source:
                     if is_disconnected and await is_disconnected():
@@ -253,7 +260,7 @@ class ChatService:
                     if not raw_line:
                         continue
 
-                    # Parse exact token usage and separate reasoning from content in stream chunks
+                    # Parse exact token usage from stream chunks
                     if raw_line.startswith("data: ") and raw_line.strip() != "data: [DONE]":
                         try:
                             json_str = raw_line[6:].strip()
@@ -272,35 +279,6 @@ class ChatService:
                             choices = chunk_dict.get("choices", [])
                             if choices:
                                 delta = choices[0].get("delta", {})
-                                raw_c = delta.get("content")
-                                raw_r = delta.get("reasoning_content")
-
-                                # Separate thinking tags if vLLM sends raw content containing <think> or </think>
-                                if raw_c and not raw_r:
-                                    if in_think_block is None:
-                                        if "<think>" in raw_c:
-                                            in_think_block = True
-                                            raw_c = raw_c.replace("<think>", "")
-
-                                    if in_think_block is True:
-                                        if "</think>" in raw_c:
-                                            before_think, after_think = raw_c.split("</think>", 1)
-                                            in_think_block = False
-                                            delta["reasoning_content"] = before_think if before_think else None
-                                            delta["content"] = after_think.lstrip("\r\n") if after_think else None
-                                        else:
-                                            delta["reasoning_content"] = raw_c
-                                            delta["content"] = None
-                                    else:
-                                        if "</think>" in raw_c:
-                                            before_think, after_think = raw_c.split("</think>", 1)
-                                            in_think_block = False
-                                            clean_before = before_think.replace("<think>", "").strip()
-                                            delta["reasoning_content"] = clean_before if clean_before else None
-                                            delta["content"] = after_think.lstrip("\r\n") if after_think else None
-                                        else:
-                                            delta["content"] = raw_c
-
                                 content = delta.get("content")
                                 if content:
                                     total_chars_generated += len(content)
@@ -310,9 +288,6 @@ class ChatService:
                                 tool_calls = delta.get("tool_calls")
                                 if tool_calls:
                                     total_chars_generated += len(str(tool_calls))
-
-                                # Re-serialize sanitized chunk
-                                raw_line = f"data: {json.dumps(chunk_dict, ensure_ascii=False)}"
                         except Exception:
                             pass
 
