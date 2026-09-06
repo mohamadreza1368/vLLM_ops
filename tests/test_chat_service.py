@@ -100,7 +100,8 @@ class TestChatService(unittest.TestCase):
         asyncio.run(run_test())
 
     def test_reasoning_formatting_non_streaming(self):
-        raw_vllm_text = 'Need produce python code for image reading.\n</think>\n\nHere is the code:\n```python\nimport PIL\n```'
+        # When vLLM returns content without reasoning field, content is passed through cleanly
+        raw_vllm_text = 'Here is the code:\n```python\nimport PIL\n```'
         mock_vllm_result = {
             "id": "chatcmpl-think-1",
             "object": "chat.completion",
@@ -131,58 +132,8 @@ class TestChatService(unittest.TestCase):
                 )
 
                 resp, _ = await ChatService.generate_completion(req)
-                self.assertEqual(resp.choices[0].message.reasoning_content, "Need produce python code for image reading.")
-                # Verify both <think> and </think> are present in content
-                self.assertIn("<think>", resp.choices[0].message.content)
-                self.assertIn("</think>", resp.choices[0].message.content)
-                self.assertEqual(
-                    resp.choices[0].message.content,
-                    "<think>\nNeed produce python code for image reading.\n</think>\n\nHere is the code:\n```python\nimport PIL\n```",
-                )
-
-        asyncio.run(run_test())
-
-    def test_qwen_streaming_without_initial_think_tag(self):
-        # Qwen models typically stream without <think> at the start and only emit </think> at the end
-        async def fake_qwen_stream():
-            yield "data: " + json.dumps({
-                "id": "chatcmpl-qwen-stream",
-                "object": "chat.completion.chunk",
-                "created": 1700000000,
-                "model": "Qwen/Qwen3.8-27B",
-                "choices": [{"index": 0, "delta": {"content": "the user wants to read an image file."}, "finish_reason": None}],
-            })
-            yield "data: " + json.dumps({
-                "id": "chatcmpl-qwen-stream",
-                "object": "chat.completion.chunk",
-                "created": 1700000000,
-                "model": "Qwen/Qwen3.8-27B",
-                "choices": [{"index": 0, "delta": {"content": "\n</think>\n\nHere is the python code:"}, "finish_reason": "stop"}],
-            })
-            yield "data: [DONE]"
-
-        async def run_test():
-            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
-                mock_client = MagicMock()
-                mock_client.chat_completion_stream = MagicMock(side_effect=lambda payload: fake_qwen_stream())
-                mock_get_client.return_value = mock_client
-
-                req = ChatCompletionRequest(
-                    model="Qwen/Qwen3.8-27B",
-                    messages=[{"role": "user", "content": "write code"}],
-                    stream=True,
-                )
-
-                chunks = []
-                async for chunk in ChatService.generate_stream(req):
-                    chunks.append(chunk)
-
-                parsed_chunks = [json.loads(c[6:].strip()) for c in chunks if c.startswith("data: ") and c.strip() != "data: [DONE]"]
-                # Chunk 1 must be prepended with <think>\n and have reasoning_content populated
-                self.assertEqual(parsed_chunks[0]["choices"][0]["delta"]["content"], "<think>\nthe user wants to read an image file.")
-                self.assertEqual(parsed_chunks[0]["choices"][0]["delta"]["reasoning_content"], "the user wants to read an image file.")
-                # Chunk 2 contains </think>
-                self.assertIn("</think>", parsed_chunks[1]["choices"][0]["delta"]["content"])
+                self.assertEqual(resp.choices[0].message.content, raw_vllm_text)
+                self.assertIsNone(resp.choices[0].message.reasoning)
 
         asyncio.run(run_test())
 
@@ -229,20 +180,20 @@ class TestChatService(unittest.TestCase):
                     chunks.append(chunk)
 
                 parsed = [json.loads(c[6:].strip()) for c in chunks if c.startswith("data: ") and c.strip() != "data: [DONE]"]
-                # Chunk 0 has delta.reasoning_content populated and content wrapped with <think>
+                # Chunk 0 has delta.reasoning and delta.reasoning_content, content is None/untouched
+                self.assertEqual(parsed[0]["choices"][0]["delta"]["reasoning"], "Thinking about primes...")
                 self.assertEqual(parsed[0]["choices"][0]["delta"]["reasoning_content"], "Thinking about primes...")
-                self.assertEqual(parsed[0]["choices"][0]["delta"]["content"], "<think>\nThinking about primes...")
-                # Chunk 1 has delta.reasoning_content populated and content streamed
+                self.assertIsNone(parsed[0]["choices"][0]["delta"].get("content"))
+                # Chunk 1 has delta.reasoning and delta.reasoning_content
+                self.assertEqual(parsed[1]["choices"][0]["delta"]["reasoning"], " Found 101, 103.")
                 self.assertEqual(parsed[1]["choices"][0]["delta"]["reasoning_content"], " Found 101, 103.")
-                self.assertEqual(parsed[1]["choices"][0]["delta"]["content"], " Found 101, 103.")
-                # Chunk 2 transitions to content and closes </think>
-                self.assertIn("</think>", parsed[2]["choices"][0]["delta"]["content"])
-                self.assertIn("The primes are 101 and 103.", parsed[2]["choices"][0]["delta"]["content"])
+                # Chunk 2 has clean content without any think tags
+                self.assertEqual(parsed[2]["choices"][0]["delta"]["content"], "The primes are 101 and 103.")
 
         asyncio.run(run_test())
 
     def test_qwen_native_reasoning_completion(self):
-        """Test vLLM native reasoning non-stream completion where message has reasoning."""
+        """Test vLLM native reasoning non-stream completion where message has reasoning and clean content."""
         mock_result = {
             "id": "chatcmpl-native-comp",
             "object": "chat.completion",
@@ -253,8 +204,8 @@ class TestChatService(unittest.TestCase):
                     "index": 0,
                     "message": {
                         "role": "assistant",
-                        "reasoning": "I need to calculate 2+2.",
-                        "content": "4",
+                        "content": "\n\nHi there! How can I help you today?",
+                        "reasoning": "The user said \"hi\" - a simple greeting.\n",
                     },
                     "finish_reason": "stop",
                 }
@@ -270,13 +221,16 @@ class TestChatService(unittest.TestCase):
 
                 req = ChatCompletionRequest(
                     model="Qwen/Qwen3.8-27B",
-                    messages=[{"role": "user", "content": "2+2"}],
+                    messages=[{"role": "user", "content": "hi"}],
                 )
 
                 resp, _ = await ChatService.generate_completion(req)
                 choice = resp.choices[0]
-                self.assertEqual(choice.message.reasoning_content, "I need to calculate 2+2.")
-                self.assertEqual(choice.message.content, "<think>\nI need to calculate 2+2.\n</think>\n\n4")
+                # Reasoning must be populated in both reasoning and reasoning_content
+                self.assertEqual(choice.message.reasoning, "The user said \"hi\" - a simple greeting.\n")
+                self.assertEqual(choice.message.reasoning_content, "The user said \"hi\" - a simple greeting.\n")
+                # Content must remain completely clean and untouched (no <think> injected)
+                self.assertEqual(choice.message.content, "\n\nHi there! How can I help you today?")
 
         asyncio.run(run_test())
 

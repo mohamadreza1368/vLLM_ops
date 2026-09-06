@@ -140,48 +140,6 @@ class ChatService:
         return any(k in m for k in all_keywords)
 
     @classmethod
-    def _format_reasoning_content(
-        cls,
-        content: Optional[str],
-        model_name: Optional[str] = None,
-    ) -> tuple[Optional[str], Optional[str]]:
-        """
-        Ensures thinking tokens are properly enclosed with <think> and </think> tags on both sides
-        in message.content, while also extracting reasoning_content for clients that support it.
-        Handles models like Qwen 3 / DeepSeek R1 that only emit </think> at the end of the thought.
-        Returns: (formatted_content, reasoning_content)
-        """
-        if not content or not isinstance(content, str):
-            return content, None
-
-        # 1. Match closing think/thought tag (case-insensitive with flexible whitespace)
-        match_close = re.search(r"<\s*/\s*(?:think|thought|reasoning)\s*>", content, re.IGNORECASE)
-        if match_close:
-            idx_start = match_close.start()
-            idx_end = match_close.end()
-            before = content[:idx_start]
-            after = content[idx_end:].lstrip("\r\n ")
-
-            # Strip opening tags from before if already present to avoid duplication
-            reasoning = re.sub(r"<\s*(?:think|thought|reasoning)\s*>", "", before, flags=re.IGNORECASE).strip()
-
-            if reasoning:
-                formatted_content = f"<think>\n{reasoning}\n</think>\n\n{after}" if after else f"<think>\n{reasoning}\n</think>"
-            else:
-                formatted_content = after
-
-            return formatted_content, (reasoning if reasoning else None)
-
-        # 2. Match opening think tag without closing tag
-        match_open = re.search(r"^\s*<\s*(?:think|thought|reasoning)\s*>", content, re.IGNORECASE)
-        if match_open:
-            reasoning = content[match_open.end():].strip()
-            formatted_content = f"<think>\n{reasoning}\n</think>" if reasoning else ""
-            return formatted_content, (reasoning if reasoning else None)
-
-        return content, None
-
-    @classmethod
     async def generate_completion(
         cls,
         req: ChatCompletionRequest,
@@ -211,17 +169,10 @@ class ChatService:
                 if "choices" in cached_data:
                     for choice in cached_data["choices"]:
                         msg = choice.get("message", {})
-                        raw_content = msg.get("content")
-                        raw_reasoning = msg.get("reasoning_content") or msg.get("reasoning")
-                        if raw_reasoning:
-                            msg["reasoning_content"] = raw_reasoning
-                            if not re.search(r"<\s*think\s*>", raw_content or "", re.IGNORECASE):
-                                msg["content"] = f"<think>\n{raw_reasoning}\n</think>\n\n{raw_content or ''}".strip()
-                        elif raw_content and isinstance(raw_content, str):
-                            formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
-                            msg["content"] = formatted_content
-                            if reasoning and not msg.get("reasoning_content"):
-                                msg["reasoning_content"] = reasoning
+                        reasoning = msg.get("reasoning") or msg.get("reasoning_content")
+                        if reasoning:
+                            msg["reasoning"] = reasoning
+                            msg["reasoning_content"] = reasoning
                 return ChatCompletionResponse.model_validate(cached_data), True
 
         # 2. Query vLLM backend via Request Queue
@@ -230,21 +181,14 @@ class ChatService:
             payload = cls._prepare_payload(req, stream=False)
             result = await client.chat_completion(payload)
 
-            # Format thinking tags (<think>...</think>) in content and extract reasoning_content
+            # Preserve native vLLM reasoning and content cleanly without injecting think tags
             if "choices" in result:
                 for choice in result["choices"]:
                     msg = choice.get("message", {})
-                    raw_content = msg.get("content")
-                    raw_reasoning = msg.get("reasoning_content") or msg.get("reasoning")
-                    if raw_reasoning:
-                        msg["reasoning_content"] = raw_reasoning
-                        if not re.search(r"<\s*think\s*>", raw_content or "", re.IGNORECASE):
-                            msg["content"] = f"<think>\n{raw_reasoning}\n</think>\n\n{raw_content or ''}".strip()
-                    elif raw_content and isinstance(raw_content, str):
-                        formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
-                        msg["content"] = formatted_content
-                        if reasoning and not msg.get("reasoning_content"):
-                            msg["reasoning_content"] = reasoning
+                    reasoning = msg.get("reasoning") or msg.get("reasoning_content")
+                    if reasoning:
+                        msg["reasoning"] = reasoning
+                        msg["reasoning_content"] = reasoning
 
             response = ChatCompletionResponse.model_validate(result)
 
@@ -276,11 +220,6 @@ class ChatService:
         Captures exact model-computed prompt and completion tokens from vLLM stream_options.
         Streams chunks seamlessly with standard SSE format and handles reasoning <think> tags.
         """
-        model_name = req.model or settings.default_model
-        is_reasoning = cls.is_reasoning_model(model_name)
-        emitted_open_think = False
-        closed_think = False
-
         interval = settings.sse_keep_alive_interval
         waiter = await request_queue._enter_queue(priority=priority)
         prompt_tokens_logged = 0
@@ -340,48 +279,15 @@ class ChatService:
                                 choices = chunk_dict.get("choices", [])
                                 if choices:
                                     delta = choices[0].get("delta", {})
-                                    raw_c = delta.get("content")
-                                    raw_r = delta.get("reasoning_content") or delta.get("reasoning")
-
+                                    raw_r = delta.get("reasoning") or delta.get("reasoning_content")
                                     if raw_r:
-                                        # vLLM is streaming reasoning tokens with native reasoning parser
+                                        delta["reasoning"] = raw_r
                                         delta["reasoning_content"] = raw_r
-                                        if not emitted_open_think:
-                                            delta["content"] = f"<think>\n{raw_r}"
-                                            emitted_open_think = True
-                                            closed_think = False
-                                        else:
-                                            delta["content"] = raw_r
-                                    elif raw_c and isinstance(raw_c, str):
-                                        if emitted_open_think and not closed_think:
-                                            # Transition from reasoning phase to final answer
-                                            delta["content"] = f"\n</think>\n\n{raw_c}"
-                                            closed_think = True
-                                        elif not emitted_open_think:
-                                            if raw_c.lstrip().startswith("<think>"):
-                                                emitted_open_think = True
-                                            elif is_reasoning or "</think>" in raw_c.lower() or "</thought>" in raw_c.lower():
-                                                raw_c = f"<think>\n{raw_c}"
-                                                delta["content"] = raw_c
-                                                emitted_open_think = True
-
-                                        # Fallback: populate delta.reasoning_content if vLLM emitted think inside content
-                                        if not closed_think:
-                                            if "</think>" in raw_c.lower() or "</thought>" in raw_c.lower() or "</reasoning>" in raw_c.lower():
-                                                parts = re.split(r"<\s*/\s*(?:think|thought|reasoning)\s*>", raw_c, maxsplit=1, flags=re.IGNORECASE)
-                                                think_part = re.sub(r"<\s*(?:think|thought|reasoning)\s*>", "", parts[0], flags=re.IGNORECASE).strip()
-                                                if think_part:
-                                                    delta["reasoning_content"] = think_part
-                                                closed_think = True
-                                            else:
-                                                clean_think = re.sub(r"<\s*(?:think|thought|reasoning)\s*>", "", raw_c, flags=re.IGNORECASE).lstrip("\r\n")
-                                                if clean_think:
-                                                    delta["reasoning_content"] = clean_think
 
                                     content = delta.get("content")
                                     if content:
                                         total_chars_generated += len(content)
-                                    reasoning = delta.get("reasoning_content")
+                                    reasoning = delta.get("reasoning_content") or delta.get("reasoning")
                                     if reasoning:
                                         total_chars_generated += len(reasoning)
                                     tool_calls = delta.get("tool_calls")
@@ -400,17 +306,6 @@ class ChatService:
                         yield f"{raw_line}\n\n"
                     else:
                         yield f"data: {raw_line}\n\n"
-
-                # If think tag was opened but not closed (e.g. truncated), close it cleanly
-                if emitted_open_think and not closed_think:
-                    closing_chunk = {
-                        "id": f"chatcmpl-{uuid.uuid4().hex}",
-                        "object": "chat.completion.chunk",
-                        "created": int(time.time()),
-                        "model": model_name,
-                        "choices": [{"index": 0, "delta": {"content": "\n</think>\n\n"}, "finish_reason": None}],
-                    }
-                    yield f"data: {json.dumps(closing_chunk, ensure_ascii=False)}\n\n"
 
 
 
