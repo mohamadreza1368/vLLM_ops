@@ -186,6 +186,100 @@ class TestChatService(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_qwen_native_reasoning_stream(self):
+        """Test vLLM native reasoning parser where chunks have delta.reasoning."""
+        async def fake_native_stream():
+            yield "data: " + json.dumps({
+                "id": "chatcmpl-native-stream",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": "Qwen/Qwen3.8-27B",
+                "choices": [{"index": 0, "delta": {"reasoning": "Thinking about primes..."}, "finish_reason": None}],
+            })
+            yield "data: " + json.dumps({
+                "id": "chatcmpl-native-stream",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": "Qwen/Qwen3.8-27B",
+                "choices": [{"index": 0, "delta": {"reasoning": " Found 101, 103."}, "finish_reason": None}],
+            })
+            yield "data: " + json.dumps({
+                "id": "chatcmpl-native-stream",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": "Qwen/Qwen3.8-27B",
+                "choices": [{"index": 0, "delta": {"content": "The primes are 101 and 103."}, "finish_reason": "stop"}],
+            })
+            yield "data: [DONE]"
+
+        async def run_test():
+            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+                mock_client = MagicMock()
+                mock_client.chat_completion_stream = MagicMock(side_effect=lambda payload: fake_native_stream())
+                mock_get_client.return_value = mock_client
+
+                req = ChatCompletionRequest(
+                    model="Qwen/Qwen3.8-27B",
+                    messages=[{"role": "user", "content": "primes"}],
+                    stream=True,
+                )
+
+                chunks = []
+                async for chunk in ChatService.generate_stream(req):
+                    chunks.append(chunk)
+
+                parsed = [json.loads(c[6:].strip()) for c in chunks if c.startswith("data: ") and c.strip() != "data: [DONE]"]
+                # Chunk 0 has delta.reasoning_content populated and content wrapped with <think>
+                self.assertEqual(parsed[0]["choices"][0]["delta"]["reasoning_content"], "Thinking about primes...")
+                self.assertEqual(parsed[0]["choices"][0]["delta"]["content"], "<think>\nThinking about primes...")
+                # Chunk 1 has delta.reasoning_content populated and content streamed
+                self.assertEqual(parsed[1]["choices"][0]["delta"]["reasoning_content"], " Found 101, 103.")
+                self.assertEqual(parsed[1]["choices"][0]["delta"]["content"], " Found 101, 103.")
+                # Chunk 2 transitions to content and closes </think>
+                self.assertIn("</think>", parsed[2]["choices"][0]["delta"]["content"])
+                self.assertIn("The primes are 101 and 103.", parsed[2]["choices"][0]["delta"]["content"])
+
+        asyncio.run(run_test())
+
+    def test_qwen_native_reasoning_completion(self):
+        """Test vLLM native reasoning non-stream completion where message has reasoning."""
+        mock_result = {
+            "id": "chatcmpl-native-comp",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "Qwen/Qwen3.8-27B",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "reasoning": "I need to calculate 2+2.",
+                        "content": "4",
+                    },
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {"prompt_tokens": 5, "completion_tokens": 10, "total_tokens": 15},
+        }
+
+        async def run_test():
+            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+                mock_client = MagicMock()
+                mock_client.chat_completion = AsyncMock(return_value=mock_result)
+                mock_get_client.return_value = mock_client
+
+                req = ChatCompletionRequest(
+                    model="Qwen/Qwen3.8-27B",
+                    messages=[{"role": "user", "content": "2+2"}],
+                )
+
+                resp, _ = await ChatService.generate_completion(req)
+                choice = resp.choices[0]
+                self.assertEqual(choice.message.reasoning_content, "I need to calculate 2+2.")
+                self.assertEqual(choice.message.content, "<think>\nI need to calculate 2+2.\n</think>\n\n4")
+
+        asyncio.run(run_test())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -212,8 +212,12 @@ class ChatService:
                     for choice in cached_data["choices"]:
                         msg = choice.get("message", {})
                         raw_content = msg.get("content")
-                        raw_reasoning = msg.get("reasoning_content")
-                        if not raw_reasoning and raw_content and isinstance(raw_content, str):
+                        raw_reasoning = msg.get("reasoning_content") or msg.get("reasoning")
+                        if raw_reasoning:
+                            msg["reasoning_content"] = raw_reasoning
+                            if not re.search(r"<\s*think\s*>", raw_content or "", re.IGNORECASE):
+                                msg["content"] = f"<think>\n{raw_reasoning}\n</think>\n\n{raw_content or ''}".strip()
+                        elif raw_content and isinstance(raw_content, str):
                             formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
                             msg["content"] = formatted_content
                             if reasoning and not msg.get("reasoning_content"):
@@ -231,8 +235,12 @@ class ChatService:
                 for choice in result["choices"]:
                     msg = choice.get("message", {})
                     raw_content = msg.get("content")
-                    raw_reasoning = msg.get("reasoning_content")
-                    if not raw_reasoning and raw_content and isinstance(raw_content, str):
+                    raw_reasoning = msg.get("reasoning_content") or msg.get("reasoning")
+                    if raw_reasoning:
+                        msg["reasoning_content"] = raw_reasoning
+                        if not re.search(r"<\s*think\s*>", raw_content or "", re.IGNORECASE):
+                            msg["content"] = f"<think>\n{raw_reasoning}\n</think>\n\n{raw_content or ''}".strip()
+                    elif raw_content and isinstance(raw_content, str):
                         formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
                         msg["content"] = formatted_content
                         if reasoning and not msg.get("reasoning_content"):
@@ -333,15 +341,23 @@ class ChatService:
                                 if choices:
                                     delta = choices[0].get("delta", {})
                                     raw_c = delta.get("content")
-                                    raw_r = delta.get("reasoning_content")
+                                    raw_r = delta.get("reasoning_content") or delta.get("reasoning")
 
                                     if raw_r:
-                                        # vLLM is natively streaming reasoning tokens
-                                        emitted_open_think = True
-                                        closed_think = True
-
-                                    elif raw_c and isinstance(raw_c, str):
+                                        # vLLM is streaming reasoning tokens with native reasoning parser
+                                        delta["reasoning_content"] = raw_r
                                         if not emitted_open_think:
+                                            delta["content"] = f"<think>\n{raw_r}"
+                                            emitted_open_think = True
+                                            closed_think = False
+                                        else:
+                                            delta["content"] = raw_r
+                                    elif raw_c and isinstance(raw_c, str):
+                                        if emitted_open_think and not closed_think:
+                                            # Transition from reasoning phase to final answer
+                                            delta["content"] = f"\n</think>\n\n{raw_c}"
+                                            closed_think = True
+                                        elif not emitted_open_think:
                                             if raw_c.lstrip().startswith("<think>"):
                                                 emitted_open_think = True
                                             elif is_reasoning or "</think>" in raw_c.lower() or "</thought>" in raw_c.lower():
@@ -349,7 +365,7 @@ class ChatService:
                                                 delta["content"] = raw_c
                                                 emitted_open_think = True
 
-                                        # Populate delta.reasoning_content so agents checking it never get null
+                                        # Fallback: populate delta.reasoning_content if vLLM emitted think inside content
                                         if not closed_think:
                                             if "</think>" in raw_c.lower() or "</thought>" in raw_c.lower() or "</reasoning>" in raw_c.lower():
                                                 parts = re.split(r"<\s*/\s*(?:think|thought|reasoning)\s*>", raw_c, maxsplit=1, flags=re.IGNORECASE)
