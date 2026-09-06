@@ -212,7 +212,8 @@ class ChatService:
                     for choice in cached_data["choices"]:
                         msg = choice.get("message", {})
                         raw_content = msg.get("content")
-                        if raw_content and isinstance(raw_content, str):
+                        raw_reasoning = msg.get("reasoning_content")
+                        if not raw_reasoning and raw_content and isinstance(raw_content, str):
                             formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
                             msg["content"] = formatted_content
                             if reasoning and not msg.get("reasoning_content"):
@@ -230,7 +231,8 @@ class ChatService:
                 for choice in result["choices"]:
                     msg = choice.get("message", {})
                     raw_content = msg.get("content")
-                    if raw_content and isinstance(raw_content, str):
+                    raw_reasoning = msg.get("reasoning_content")
+                    if not raw_reasoning and raw_content and isinstance(raw_content, str):
                         formatted_content, reasoning = cls._format_reasoning_content(raw_content, model_name=model_name)
                         msg["content"] = formatted_content
                         if reasoning and not msg.get("reasoning_content"):
@@ -331,8 +333,14 @@ class ChatService:
                                 if choices:
                                     delta = choices[0].get("delta", {})
                                     raw_c = delta.get("content")
+                                    raw_r = delta.get("reasoning_content")
 
-                                    if raw_c and isinstance(raw_c, str):
+                                    if raw_r:
+                                        # vLLM is natively streaming reasoning tokens
+                                        emitted_open_think = True
+                                        closed_think = True
+
+                                    elif raw_c and isinstance(raw_c, str):
                                         if not emitted_open_think:
                                             if raw_c.lstrip().startswith("<think>"):
                                                 emitted_open_think = True
