@@ -349,8 +349,18 @@ class ChatService:
                                                 delta["content"] = raw_c
                                                 emitted_open_think = True
 
-                                        if "</think>" in raw_c.lower() or "</thought>" in raw_c.lower() or "</reasoning>" in raw_c.lower():
-                                            closed_think = True
+                                        # Populate delta.reasoning_content so agents checking it never get null
+                                        if not closed_think:
+                                            if "</think>" in raw_c.lower() or "</thought>" in raw_c.lower() or "</reasoning>" in raw_c.lower():
+                                                parts = re.split(r"<\s*/\s*(?:think|thought|reasoning)\s*>", raw_c, maxsplit=1, flags=re.IGNORECASE)
+                                                think_part = re.sub(r"<\s*(?:think|thought|reasoning)\s*>", "", parts[0], flags=re.IGNORECASE).strip()
+                                                if think_part:
+                                                    delta["reasoning_content"] = think_part
+                                                closed_think = True
+                                            else:
+                                                clean_think = re.sub(r"<\s*(?:think|thought|reasoning)\s*>", "", raw_c, flags=re.IGNORECASE).lstrip("\r\n")
+                                                if clean_think:
+                                                    delta["reasoning_content"] = clean_think
 
                                     content = delta.get("content")
                                     if content:

@@ -178,8 +178,9 @@ class TestChatService(unittest.TestCase):
                     chunks.append(chunk)
 
                 parsed_chunks = [json.loads(c[6:].strip()) for c in chunks if c.startswith("data: ") and c.strip() != "data: [DONE]"]
-                # Chunk 1 must be prepended with <think>\n
+                # Chunk 1 must be prepended with <think>\n and have reasoning_content populated
                 self.assertEqual(parsed_chunks[0]["choices"][0]["delta"]["content"], "<think>\nthe user wants to read an image file.")
+                self.assertEqual(parsed_chunks[0]["choices"][0]["delta"]["reasoning_content"], "the user wants to read an image file.")
                 # Chunk 2 contains </think>
                 self.assertIn("</think>", parsed_chunks[1]["choices"][0]["delta"]["content"])
 
