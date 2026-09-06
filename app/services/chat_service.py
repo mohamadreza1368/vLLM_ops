@@ -313,10 +313,12 @@ class ChatService:
                 if on_complete and not on_complete_called:
                     p_tokens = prompt_tokens_logged
                     c_tokens = completion_tokens_logged
-                    # Fallback only if model didn't return usage
-                    if c_tokens == 0 and total_chars_generated > 0:
-                        c_tokens = max(1, total_chars_generated // 3)
-                    t_tokens = total_tokens_logged or (p_tokens + c_tokens)
+                    if total_tokens_logged > 0:
+                        t_tokens = total_tokens_logged
+                    else:
+                        if c_tokens == 0 and total_chars_generated > 0:
+                            c_tokens = max(1, total_chars_generated // 3)
+                        t_tokens = p_tokens + c_tokens
                     on_complete(t_tokens, p_tokens, c_tokens)
                     on_complete_called = True
 
@@ -334,7 +336,7 @@ class ChatService:
                 if on_complete and not on_complete_called and (prompt_tokens_logged > 0 or total_chars_generated > 0):
                     p_tokens = prompt_tokens_logged
                     c_tokens = completion_tokens_logged or max(1, total_chars_generated // 3)
-                    t_tokens = total_tokens_logged or (p_tokens + c_tokens)
+                    t_tokens = total_tokens_logged if total_tokens_logged > 0 else (p_tokens + c_tokens)
                     on_complete(t_tokens, p_tokens, c_tokens)
                     on_complete_called = True
 
