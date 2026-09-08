@@ -48,9 +48,14 @@ async def create_chat_completion(
         # Set cache status header
         response.headers["X-Cache"] = "HIT" if is_cached else "MISS"
 
-        total_tokens = comp_response.usage.total_tokens if comp_response.usage else 0
-        prompt_tokens = comp_response.usage.prompt_tokens if comp_response.usage else 0
-        completion_tokens = comp_response.usage.completion_tokens if comp_response.usage else 0
+        if is_cached:
+            total_tokens = 0
+            prompt_tokens = 0
+            completion_tokens = 0
+        else:
+            total_tokens = comp_response.usage.total_tokens if comp_response.usage else 0
+            prompt_tokens = comp_response.usage.prompt_tokens if comp_response.usage else 0
+            completion_tokens = comp_response.usage.completion_tokens if comp_response.usage else 0
 
         # Enqueue non-blocking logging and quota tracking in background
         background_tasks.add_task(
@@ -68,8 +73,12 @@ async def create_chat_completion(
         return comp_response
 
     # 4. Handle Streaming Request (Server-Sent Events)
+    from fastapi.concurrency import run_in_threadpool
+    
     def handle_stream_complete(total_tokens: int, prompt_tokens: int, completion_tokens: int):
-        log_api_request(
+        # Run log_api_request in threadpool to prevent blocking the async event loop
+        background_tasks.add_task(
+            log_api_request,
             api_key_id=int(key_id),
             endpoint="/v1/chat/completions",
             model=body.model,
@@ -94,6 +103,7 @@ async def create_chat_completion(
     return StreamingResponse(
         stream_generator(),
         media_type="text/event-stream",
+        background=background_tasks,
         headers={
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",

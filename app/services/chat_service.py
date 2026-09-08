@@ -8,6 +8,7 @@ from typing import Any, AsyncGenerator, Awaitable, Callable, Dict, List, Optiona
 from ..config import settings
 from ..core.cache import prompt_cache
 from ..core.request_queue import request_queue
+from ..core.exceptions import OpenAIException
 from ..schemas.openai import (
     ChatCompletionRequest,
     ChatCompletionResponse,
@@ -317,10 +318,17 @@ class ChatService:
                         t_tokens = total_tokens_logged
                     else:
                         if c_tokens == 0 and total_chars_generated > 0:
-                            c_tokens = max(1, total_chars_generated // 3)
+                            import logging
+                            logging.warning("No usage data received from vLLM for streaming request")
                         t_tokens = p_tokens + c_tokens
-                    on_complete(t_tokens, p_tokens, c_tokens)
-                    on_complete_called = True
+                    
+                    try:
+                        on_complete(t_tokens, p_tokens, c_tokens)
+                    except Exception as e:
+                        import logging
+                        logging.error(f"Error in on_complete: {e}")
+                    finally:
+                        on_complete_called = True
 
             except OpenAIException as exc:
                 err_dict = exc.to_dict()
@@ -335,10 +343,16 @@ class ChatService:
             finally:
                 if on_complete and not on_complete_called and (prompt_tokens_logged > 0 or total_chars_generated > 0):
                     p_tokens = prompt_tokens_logged
-                    c_tokens = completion_tokens_logged or max(1, total_chars_generated // 3)
+                    c_tokens = completion_tokens_logged
                     t_tokens = total_tokens_logged if total_tokens_logged > 0 else (p_tokens + c_tokens)
-                    on_complete(t_tokens, p_tokens, c_tokens)
-                    on_complete_called = True
+                    
+                    try:
+                        on_complete(t_tokens, p_tokens, c_tokens)
+                    except Exception as e:
+                        import logging
+                        logging.error(f"Error in on_complete finally: {e}")
+                    finally:
+                        on_complete_called = True
 
                 await request_queue._release_slot()
 

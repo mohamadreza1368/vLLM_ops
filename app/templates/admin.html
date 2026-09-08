@@ -576,7 +576,7 @@
                         {% endif %}
                     </td>
                     <td>
-                        <button class="btn btn-outline btn-sm font-mono" onclick="openRpmModal({{ key.id }}, '{{ key.user_name }}', {{ key.rpm_limit }});" title="ویرایش محدودیت نرخ">
+                        <button class="btn btn-outline btn-sm font-mono" onclick='openRpmModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.rpm_limit }});' title="ویرایش محدودیت نرخ">
                             ⚡ {{ key.rpm_limit }} RPM
                         </button>
                     </td>
@@ -634,16 +634,16 @@
                             <a href="/admin/keys/{{ key.id }}" class="btn btn-outline btn-sm" title="مشاهده لاگ‌های این کلید">
                                 📜 لاگ‌ها
                             </a>
-                            <button class="btn btn-outline btn-sm" onclick="openQuotaModal({{ key.id }}, '{{ key.user_name }}', '{{ key.expires_at or '' }}', {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});" title="ویرایش سهمیه و انقضا">
+                            <button class="btn btn-outline btn-sm" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="ویرایش سهمیه و انقضا">
                                 ⚙️
                             </button>
-                            <form action="/admin/keys/{{ key.id }}/rotate" method="post" style="display: inline;" onsubmit="return confirm('آیا از باطل‌کردن و تولید مجدد کلید برای کاربر «{{ key.user_name }}» مطمئن هستید؟');">
+                            <form action="/admin/keys/{{ key.id }}/rotate" method="post" style="display: inline;" onsubmit='return confirm("آیا از باطل‌کردن و تولید مجدد کلید برای کاربر " + {{ key.user_name | tojson }} + " مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="btn btn-outline btn-sm" style="color: #d29922;" title="تولید مجدد کلید (Rotate)">
                                     🔄
                                 </button>
                             </form>
-                            <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit="return confirm('آیا از حذف کامل کلید «{{ key.user_name }}» مطمئن هستید؟');">
+                            <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل کلید " + {{ key.user_name | tojson }} + " مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72;" title="حذف کلید">
                                     🗑️

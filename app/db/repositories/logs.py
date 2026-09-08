@@ -187,3 +187,16 @@ class LogRepository:
     @staticmethod
     def get_model_usage_distribution(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
         return LogRepository.get_model_distribution(db_path)
+
+    @staticmethod
+    def reconcile_token_counts(db_path: Optional[str] = None) -> None:
+        """Sync api_keys.tokens_used with actual SUM from request_logs."""
+        with get_db_connection(db_path) as db:
+            db.execute(
+                """
+                UPDATE api_keys SET tokens_used = (
+                    SELECT COALESCE(SUM(total_tokens), 0)
+                    FROM request_logs WHERE api_key_id = api_keys.id
+                )
+                """
+            )

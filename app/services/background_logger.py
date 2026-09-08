@@ -1,7 +1,6 @@
 from typing import Optional
-from ..db.repositories.api_keys import ApiKeyRepository
-from ..db.repositories.logs import LogRepository
-
+from ..db.session import get_db_connection
+from ..core.security import utcnow_iso
 
 def log_api_request(
     api_key_id: int,
@@ -13,24 +12,49 @@ def log_api_request(
     completion_tokens: int = 0,
     cached: int = 0,
 ) -> None:
-    """Non-blocking background logging for API requests and quota consumption."""
+    """Non-blocking background logging for API requests and quota consumption using an atomic transaction."""
     try:
-        # 1. Update API Key usage counters
-        ApiKeyRepository.record_usage(
-            key_id=api_key_id,
-            tokens_spent=total_tokens,
-        )
+        truncated_prompt = prompt[:50000] if prompt else None
+        now = utcnow_iso()
+        today = now[:10]
 
-        # 2. Record individual request log
-        LogRepository.create_log(
-            api_key_id=api_key_id,
-            endpoint=endpoint,
-            model=model,
-            prompt=prompt,
-            total_tokens=total_tokens,
-            prompt_tokens=prompt_tokens,
-            completion_tokens=completion_tokens,
-            cached=cached,
-        )
+        with get_db_connection() as db:
+            # 1. Update API Key usage counters atomically
+            db.execute(
+                """
+                UPDATE api_keys
+                SET tokens_used = tokens_used + ?,
+                    daily_tokens_used = CASE 
+                        WHEN daily_reset_date = ? THEN daily_tokens_used + ? 
+                        ELSE ? 
+                    END,
+                    daily_reset_date = ?,
+                    last_used_at = ?
+                WHERE id = ?
+                """,
+                (total_tokens, today, total_tokens, total_tokens, today, now, api_key_id),
+            )
+
+            # 2. Record individual request log
+            db.execute(
+                """
+                INSERT INTO request_logs (
+                    api_key_id, endpoint, model, prompt,
+                    total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    api_key_id,
+                    endpoint,
+                    model,
+                    truncated_prompt,
+                    total_tokens,
+                    prompt_tokens,
+                    completion_tokens,
+                    cached,
+                    now,
+                ),
+            )
     except Exception as exc:
         print(f"[Convertot vLLM] Background logging error: {exc}")

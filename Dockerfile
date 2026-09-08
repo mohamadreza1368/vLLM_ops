@@ -50,8 +50,13 @@ RUN if [ -n "$PIP_INDEX_URL" ]; then \
 COPY app/ ./app/
 COPY run.py .
 
-# 5. Create persistent data directory for SQLite database
-RUN mkdir -p /app/data
+# 5. Create persistent data directory for SQLite database and set up non-root user
+RUN mkdir -p /app/data && \
+    addgroup --system --gid 1000 convertot && \
+    adduser --system --uid 1000 --ingroup convertot convertot && \
+    chown -R convertot:convertot /app
+
+USER 1000
 
 EXPOSE 8080
 

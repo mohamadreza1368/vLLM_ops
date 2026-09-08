@@ -135,6 +135,7 @@ def record_failed_login(ip: str) -> None:
     history = [t for t in history if now - t < LOCKOUT_WINDOW_SECONDS]
     history.append(now)
     _login_failures[ip] = history
+    _lazy_cleanup_login_failures(now)
 
 
 def reset_failed_login(ip: str) -> None:
@@ -145,5 +146,18 @@ def is_ip_locked(ip: str) -> bool:
     now = time.time()
     history = _login_failures.get(ip, [])
     history = [t for t in history if now - t < LOCKOUT_WINDOW_SECONDS]
-    _login_failures[ip] = history
+    if not history:
+        _login_failures.pop(ip, None)
+    else:
+        _login_failures[ip] = history
     return len(history) >= MAX_LOGIN_FAILURES
+
+
+def _lazy_cleanup_login_failures(now: float) -> None:
+    if len(_login_failures) > 1000:
+        for k, hist in list(_login_failures.items()):
+            valid = [t for t in hist if now - t < LOCKOUT_WINDOW_SECONDS]
+            if not valid:
+                _login_failures.pop(k, None)
+            else:
+                _login_failures[k] = valid

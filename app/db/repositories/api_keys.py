@@ -184,30 +184,17 @@ class ApiKeyRepository:
         today = now[:10]
 
         with get_db_connection(db_path) as db:
-            row = db.execute(
-                "SELECT daily_reset_date, daily_tokens_used, tokens_used FROM api_keys WHERE id = ?",
-                (key_id,),
-            ).fetchone()
-
-            if not row:
-                return
-
-            last_reset = row["daily_reset_date"]
-            daily_used = row["daily_tokens_used"]
-
-            if last_reset != today:
-                new_daily_used = tokens_spent
-            else:
-                new_daily_used = daily_used + tokens_spent
-
             db.execute(
                 """
                 UPDATE api_keys
                 SET tokens_used = tokens_used + ?,
-                    daily_tokens_used = ?,
+                    daily_tokens_used = CASE 
+                        WHEN daily_reset_date = ? THEN daily_tokens_used + ? 
+                        ELSE ? 
+                    END,
                     daily_reset_date = ?,
                     last_used_at = ?
                 WHERE id = ?
                 """,
-                (tokens_spent, new_daily_used, today, now, key_id),
+                (tokens_spent, today, tokens_spent, tokens_spent, today, now, key_id),
             )

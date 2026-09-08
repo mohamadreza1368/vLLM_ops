@@ -65,7 +65,7 @@ async def login_submit(
 
     # 2. CSRF Verification (graceful HTML fallback)
     session_csrf = str(request.session.get("csrf_token", ""))
-    csrf_valid = verify_csrf_token(csrf_token, session_csrf) if session_csrf else True
+    csrf_valid = verify_csrf_token(csrf_token, session_csrf) if session_csrf else False
 
     if not csrf_valid:
         new_token = generate_csrf_token()
@@ -87,6 +87,7 @@ async def login_submit(
 
     if valid_user and valid_pass:
         reset_failed_login(client_ip)
+        request.session.clear()
         request.session["admin"] = True
         request.session["csrf_token"] = generate_csrf_token()
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -107,7 +108,6 @@ async def login_submit(
 
 
 @router.post("/logout")
-@router.get("/logout")
 async def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/admin/login", status_code=status.HTTP_303_SEE_OTHER)

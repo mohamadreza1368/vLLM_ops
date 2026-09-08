@@ -198,9 +198,10 @@ async def create_key(
 ):
     await verify_csrf_token_form(request)
 
+    import re
     user_name = user_name.strip()
-    if not user_name:
-        request.session["flash_error"] = "User name cannot be empty."
+    if not user_name or not re.match(r"^[\w\s\-\.]+$", user_name):
+        request.session["flash_error"] = "Invalid user name. Only letters, numbers, spaces, dots, and hyphens are allowed."
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
     exp_val = expires_at.strip() if expires_at and expires_at.strip() else None
@@ -215,7 +216,10 @@ async def create_key(
     )
 
     if record and model_ids:
-        ModelRepository.set_key_models(record["id"], model_ids)
+        valid_models = ModelRepository.list_all()
+        valid_model_ids = {m["id"] for m in valid_models}
+        validated_model_ids = [mid for mid in model_ids if mid in valid_model_ids]
+        ModelRepository.set_key_models(record["id"], validated_model_ids)
 
     request.session["newly_created_key"] = {
         "raw_key": raw_key,
@@ -308,7 +312,10 @@ async def update_key_models(
     model_ids: List[int] = Form(default=[]),
 ):
     await verify_csrf_token_form(request)
-    ModelRepository.set_key_models(key_id, model_ids)
+    valid_models = ModelRepository.list_all()
+    valid_model_ids = {m["id"] for m in valid_models}
+    validated_model_ids = [mid for mid in model_ids if mid in valid_model_ids]
+    ModelRepository.set_key_models(key_id, validated_model_ids)
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
