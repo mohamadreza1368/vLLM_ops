@@ -17,25 +17,27 @@ class LogRepository:
         total_tokens: int = 0,
         prompt_tokens: int = 0,
         completion_tokens: int = 0,
-        cached: int = 0,
+        completion: Optional[str] = None,
         db_path: Optional[str] = None,
     ) -> None:
-        truncated_prompt = prompt[:50000] if prompt else None
+        truncated_prompt = prompt[:2000000] if prompt else None
+        truncated_completion = completion[:2000000] if completion else None
         now = utcnow_iso()
         with get_db_connection(db_path) as db:
             db.execute(
                 """
                 INSERT INTO request_logs (
-                    api_key_id, endpoint, model, prompt,
+                    api_key_id, endpoint, model, prompt, completion,
                     total_tokens, prompt_tokens, completion_tokens, cached, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     api_key_id,
                     endpoint,
                     model,
                     truncated_prompt,
+                    truncated_completion,
                     total_tokens,
                     prompt_tokens,
                     completion_tokens,
@@ -53,25 +55,27 @@ class LogRepository:
         total_tokens: int = 0,
         prompt_tokens: int = 0,
         completion_tokens: int = 0,
-        cached: int = 0,
+        completion: Optional[str] = None,
         db_path: Optional[str] = None,
     ) -> int:
-        truncated_prompt = prompt[:50000] if prompt else None
+        truncated_prompt = prompt[:2000000] if prompt else None
+        truncated_completion = completion[:2000000] if completion else None
         now = utcnow_iso()
         with get_db_connection(db_path) as db:
             cur = db.execute(
                 """
                 INSERT INTO request_logs (
-                    api_key_id, endpoint, model, prompt,
+                    api_key_id, endpoint, model, prompt, completion,
                     total_tokens, prompt_tokens, completion_tokens, cached, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     api_key_id,
                     endpoint,
                     model,
                     truncated_prompt,
+                    truncated_completion,
                     total_tokens,
                     prompt_tokens,
                     completion_tokens,

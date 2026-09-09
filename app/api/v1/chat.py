@@ -45,8 +45,10 @@ async def create_chat_completion(
     if not body.stream:
         comp_response, is_cached = await ChatService.generate_completion(body, priority=priority)
 
-        # Set cache status header
+        # Set cache status header and token usage headers
         response.headers["X-Cache"] = "HIT" if is_cached else "MISS"
+        response.headers["X-Convertot-Total-Tokens-Used"] = str(getattr(key_id, "tokens_used", 0))
+        response.headers["X-Convertot-Daily-Tokens-Used"] = str(getattr(key_id, "daily_tokens_used", 0))
 
         if is_cached:
             total_tokens = 0
@@ -57,6 +59,8 @@ async def create_chat_completion(
             prompt_tokens = comp_response.usage.prompt_tokens if comp_response.usage else 0
             completion_tokens = comp_response.usage.completion_tokens if comp_response.usage else 0
 
+        completion_text = comp_response.choices[0].message.content if comp_response.choices and comp_response.choices[0].message else None
+        
         # Enqueue non-blocking logging and quota tracking in background
         background_tasks.add_task(
             log_api_request,
@@ -64,6 +68,7 @@ async def create_chat_completion(
             endpoint="/v1/chat/completions",
             model=body.model,
             prompt=prompt_str,
+            completion=completion_text,
             total_tokens=total_tokens,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
@@ -75,7 +80,7 @@ async def create_chat_completion(
     # 4. Handle Streaming Request (Server-Sent Events)
     from fastapi.concurrency import run_in_threadpool
     
-    def handle_stream_complete(total_tokens: int, prompt_tokens: int, completion_tokens: int):
+    def handle_stream_complete(total_tokens: int, prompt_tokens: int, completion_tokens: int, completion: str = None):
         # Run log_api_request in threadpool to prevent blocking the async event loop
         background_tasks.add_task(
             log_api_request,
@@ -108,5 +113,7 @@ async def create_chat_completion(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
+            "X-Convertot-Total-Tokens-Used": str(getattr(key_id, "tokens_used", 0)),
+            "X-Convertot-Daily-Tokens-Used": str(getattr(key_id, "daily_tokens_used", 0)),
         },
     )

@@ -228,6 +228,7 @@ class ChatService:
         total_tokens_logged = 0
         total_chars_generated = 0
         on_complete_called = False
+        completion_text_list: List[str] = []
 
         try:
             # 1. Wait for queue slot while emitting periodic SSE keep-alive comments
@@ -280,14 +281,23 @@ class ChatService:
                                 choices = chunk_dict.get("choices", [])
                                 if choices:
                                     delta = choices[0].get("delta", {})
+                                    
+                                    # Collect generated content for logging
+                                    if "content" in delta and delta["content"]:
+                                        completion_text_list.append(delta["content"])
+                                    elif "reasoning_content" in delta and delta["reasoning_content"]:
+                                        completion_text_list.append(delta["reasoning_content"])
+                                    elif "reasoning" in delta and delta["reasoning"]:
+                                        completion_text_list.append(delta["reasoning"])
+
                                     raw_r = delta.get("reasoning") or delta.get("reasoning_content")
                                     if raw_r:
                                         delta["reasoning"] = raw_r
                                         delta["reasoning_content"] = raw_r
+                                        total_chars_generated += len(raw_r)
 
-                                    content = delta.get("content")
-                                    if content:
-                                        total_chars_generated += len(content)
+                                    if delta.get("content"):
+                                        total_chars_generated += len(delta["content"])
                                     reasoning = delta.get("reasoning_content") or delta.get("reasoning")
                                     if reasoning:
                                         total_chars_generated += len(reasoning)
@@ -323,7 +333,8 @@ class ChatService:
                         t_tokens = p_tokens + c_tokens
                     
                     try:
-                        on_complete(t_tokens, p_tokens, c_tokens)
+                        full_completion = "".join(completion_text_list)
+                        on_complete(t_tokens, p_tokens, c_tokens, full_completion)
                     except Exception as e:
                         import logging
                         logging.error(f"Error in on_complete: {e}")
@@ -347,7 +358,8 @@ class ChatService:
                     t_tokens = total_tokens_logged if total_tokens_logged > 0 else (p_tokens + c_tokens)
                     
                     try:
-                        on_complete(t_tokens, p_tokens, c_tokens)
+                        full_completion = "".join(completion_text_list)
+                        on_complete(t_tokens, p_tokens, c_tokens, full_completion)
                     except Exception as e:
                         import logging
                         logging.error(f"Error in on_complete finally: {e}")

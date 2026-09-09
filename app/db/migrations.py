@@ -109,3 +109,7 @@ def init_db(db_path: str | None = None) -> None:
         db.execute(
             "CREATE INDEX IF NOT EXISTS idx_request_logs_created_at ON request_logs(created_at)"
         )
+
+        cols = _column_names(db, "request_logs")
+        if "completion" not in cols:
+            db.execute("ALTER TABLE request_logs ADD COLUMN completion TEXT")

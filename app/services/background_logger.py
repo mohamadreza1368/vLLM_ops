@@ -11,10 +11,12 @@ def log_api_request(
     prompt_tokens: int = 0,
     completion_tokens: int = 0,
     cached: int = 0,
+    completion: Optional[str] = None,
 ) -> None:
     """Non-blocking background logging for API requests and quota consumption using an atomic transaction."""
     try:
-        truncated_prompt = prompt[:50000] if prompt else None
+        truncated_prompt = prompt[:2000000] if prompt else None
+        truncated_completion = completion[:2000000] if completion else None
         now = utcnow_iso()
         today = now[:10]
 
@@ -39,16 +41,17 @@ def log_api_request(
             db.execute(
                 """
                 INSERT INTO request_logs (
-                    api_key_id, endpoint, model, prompt,
+                    api_key_id, endpoint, model, prompt, completion,
                     total_tokens, prompt_tokens, completion_tokens, cached, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     api_key_id,
                     endpoint,
                     model,
                     truncated_prompt,
+                    truncated_completion,
                     total_tokens,
                     prompt_tokens,
                     completion_tokens,

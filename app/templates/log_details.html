@@ -308,15 +308,28 @@
                 {% endfor %}
             {% else %}
                 <div class="chat-bubble user" style="width: 100%; max-width: 100%;">
-                    <div class="bubble-role-header">📝 متن پرامپت</div>
-                    <div style="white-space: pre-wrap; word-break: break-word;">{{ log.prompt or 'محتوایی ثبت نشده است.' }}</div>
+                    <div class="bubble-role-header">📝 متن پرامپت ارسالی کاربر (در صورت وجود، تا سقف ۲ میلیون کاراکتر نمایش داده می‌شود)</div>
+                    <div style="white-space: pre-wrap; word-break: break-word;">{{ log.prompt or 'پرامپتی ثبت نشده است.' }}</div>
+                </div>
+            {% endif %}
+            
+            {% if log.completion %}
+                <div class="chat-bubble assistant" style="width: 100%; max-width: 100%; margin-top: 16px;">
+                    <div class="bubble-role-header">🤖 پاسخ سرور (Completion)</div>
+                    <div style="white-space: pre-wrap; word-break: break-word; font-family: inherit;">{{ log.completion }}</div>
                 </div>
             {% endif %}
         </div>
 
         <!-- Tab 2: JSON Code View -->
         <div id="jsonView" style="display: none;">
-            <pre class="json-code-box" id="rawPromptBox">{{ prompt_json_str or log.prompt or '{}' }}</pre>
+            <pre class="json-code-box" id="rawPromptBox">
+=== ساختار درخواست (پرامپت) ===
+{{ prompt_json_str or log.prompt or '{}' }}
+
+=== ساختار خروجی (پاسخ) ===
+{{ log.completion or 'پاسخی ثبت نشده است.' }}
+            </pre>
         </div>
     </div>
 </div>

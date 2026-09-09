@@ -24,12 +24,16 @@ class AuthKey(int):
     key_id: int
     user_name: str
     priority: int
+    tokens_used: int
+    daily_tokens_used: int
 
-    def __new__(cls, key_id: int, user_name: str = "", priority: int = 2):
+    def __new__(cls, key_id: int, user_name: str = "", priority: int = 2, tokens_used: int = 0, daily_tokens_used: int = 0):
         obj = super().__new__(cls, key_id)
         obj.key_id = key_id
         obj.user_name = user_name
         obj.priority = 1 if priority == 1 else 2
+        obj.tokens_used = tokens_used
+        obj.daily_tokens_used = daily_tokens_used
         return obj
 
 
@@ -88,7 +92,13 @@ def require_api_key(authorization: str | None = Header(default=None)) -> AuthKey
     if not allowed:
         raise RateLimitExceededException(rpm_limit=rpm_limit, retry_after=retry_after)
 
-    return AuthKey(key_id=key_id, user_name=user_name, priority=priority)
+    return AuthKey(
+        key_id=key_id, 
+        user_name=user_name, 
+        priority=priority,
+        tokens_used=tokens_used,
+        daily_tokens_used=effective_daily_used
+    )
 
 
 def admin_required(request: Request) -> None:
