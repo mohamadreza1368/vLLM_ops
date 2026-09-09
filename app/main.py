@@ -183,9 +183,12 @@ def create_app() -> FastAPI:
     application.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
     # 5. Mount Route Controllers
+    from .api.user_dashboard import router as user_dashboard_router
+    
     application.include_router(health_router)
     application.include_router(v1_router)
     application.include_router(admin_router)
+    application.include_router(user_dashboard_router)
 
     return application
 
