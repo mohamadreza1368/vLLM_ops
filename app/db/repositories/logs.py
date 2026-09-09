@@ -150,6 +150,25 @@ class LogRepository:
             }
 
     @staticmethod
+    def get_key_token_stats(api_key_id: int, db_path: Optional[str] = None) -> Dict[str, Any]:
+        with get_db_connection(db_path) as db:
+            row = db.execute(
+                """
+                SELECT
+                    COALESCE(SUM(total_tokens), 0) AS total_tokens,
+                    COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+                    COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
+                    COALESCE(SUM(CASE WHEN cached = 1 THEN prompt_tokens ELSE 0 END), 0) AS cached_tokens
+                FROM request_logs
+                WHERE api_key_id = ?
+                """,
+                (api_key_id,)
+            ).fetchone()
+            return dict(row) if row else {
+                "total_tokens": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0
+            }
+
+    @staticmethod
     def get_daily_stats(days: int = 7, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
         with get_db_connection(db_path) as db:
             rows = db.execute(
