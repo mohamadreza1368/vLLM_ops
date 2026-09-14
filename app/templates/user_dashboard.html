@@ -196,6 +196,215 @@
                 document.getElementById('chartsContainer').style.display = 'none';
             }
 
+            // Show refresh badge briefly
+            refreshBadge.classList.add("show");
+            setTimeout(() => {
+                refreshBadge.classList.remove("show");
+            }, 2000);
+
+        } catch (error) {
+            jsonOutput.textContent = "{\n  \"error\": \"خطا در برقراری ارتباط با سرور.\"\n}";
+        }
+    }
+
+    // Auto-refresh every 1 hour (3,600,000 milliseconds)
+    setInterval(() => {
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        if (apiKey) {
+            fetchUsage();
+        }
+    }, 3600000);
+</script>
+    <style>
+        :root {
+            --bg-main: #0d1117;
+            --bg-card: #161b22;
+            --text-main: #c9d1d9;
+            --border-color: #30363d;
+            --primary: #58a6ff;
+            --success: #3fb950;
+            --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+        }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+        }
+        .container-box {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 24px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        }
+        .json-box {
+            background: #0d1117;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            color: #79c0ff;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            line-height: 1.6;
+            direction: ltr;
+            text-align: left;
+            overflow-x: auto;
+        }
+        .input-key {
+            width: 100%;
+            background: #0d1117;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            direction: ltr;
+            margin-bottom: 20px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .input-key:focus {
+            border-color: var(--primary);
+        }
+        .refresh-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--success);
+            margin-bottom: 12px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .refresh-badge.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-box">
+    <h1 class="text-2xl font-bold mb-2 text-white">📊 داشبورد کاربری مانیتورینگ مصرف</h1>
+    <p class="mb-6 text-gray-400 text-sm">برای مشاهده لحظه‌ای مصرف توکن‌های خود، کلید API (API Key) خود را وارد کنید.</p>
+    
+    <div style="margin-bottom: 20px;">
+        <label class="block text-sm font-medium mb-2 text-gray-300">کلید API شما (شروع با sk-)</label>
+        <div style="display: flex; gap: 10px;">
+            <input type="password" id="apiKeyInput" class="input-key" style="margin-bottom: 0;" placeholder="sk-..." onkeydown="if(event.key === 'Enter') fetchUsage()" />
+            <button onclick="fetchUsage()" style="background-color: var(--primary); color: #0d1117; font-weight: bold; border: none; padding: 0 24px; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; white-space: nowrap;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                دریافت آمار
+            </button>
+        </div>
+    </div>
+
+    
+    <div id="chartsContainer" style="display: none; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; margin-bottom: 30px;">
+        <div class="json-box" style="display: flex; flex-direction: column; align-items: center;">
+            <h3 style="color: white; margin-bottom: 15px;">مصرف کل</h3>
+            <div id="pieTotalUsage" style="width: 150px; height: 150px; border-radius: 50%; background: #21262d; margin-bottom: 15px;"></div>
+            <div id="pieTotalUsageLegend" style="font-size: 13px; width: 100%;"></div>
+        </div>
+        <div class="json-box" style="display: flex; flex-direction: column; align-items: center;">
+            <h3 style="color: white; margin-bottom: 15px;">مصرف روزانه</h3>
+            <div id="pieDailyUsage" style="width: 150px; height: 150px; border-radius: 50%; background: #21262d; margin-bottom: 15px;"></div>
+            <div id="pieDailyUsageLegend" style="font-size: 13px; width: 100%;"></div>
+        </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+        <h2 class="text-lg font-bold text-white">خروجی مصرف لحظه‌ای</h2>
+        <div id="refreshBadge" class="refresh-badge">
+            <span class="relative flex h-3 w-3">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+            </span>
+            بروزرسانی شد
+        </div>
+    </div>
+
+    <div class="mt-2">
+        <pre id="jsonOutput" class="json-box">{
+  "پیام": "لطفاً کلید API خود را در کادر بالا وارد کنید..."
+}</pre>
+    </div>
+
+    
+</div>
+
+<script>
+    async function fetchUsage() {
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        const jsonOutput = document.getElementById("jsonOutput");
+        const refreshBadge = document.getElementById("refreshBadge");
+
+        if (!apiKey) {
+            jsonOutput.textContent = "{\n  \"پیام\": \"لطفاً کلید API خود را در کادر بالا وارد کنید...\"\n}";
+            return;
+        }
+
+        try {
+            const response = await fetch("/v1/usage", {
+                method: "GET",
+                headers: {
+                    "Authorization": "Bearer " + apiKey,
+                    "Content-Type": "application/json"
+                }
+            });
+
+            if (response.status === 401 || response.status === 403) {
+                jsonOutput.textContent = "{\n  \"error\": \"کلید API نامعتبر است یا منقضی شده است.\"\n}";
+                return;
+            }
+
+            const data = await response.json();
+            jsonOutput.textContent = JSON.stringify(data, null, 2);
+
+            // Render new Usage Pie Charts
+            if (data.limits) {
+                document.getElementById('chartsContainer').style.display = 'grid';
+                
+                // Chart 1: Total Usage
+                let tUsed = data.limits.total_tokens_used || 0;
+                let tLimit = data.limits.total_tokens_limit || 0;
+                if (tLimit > 0) {
+                    let pct = Math.min((tUsed / tLimit) * 100, 100);
+                    document.getElementById('pieTotalUsage').style.background = `conic-gradient(#ff7b72 0% ${pct}%, #2ea043 ${pct}% 100%)`;
+                    document.getElementById('pieTotalUsageLegend').innerHTML = `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#ff7b72">مصرف شده:</span> <span class="font-mono">${tUsed.toLocaleString()} (${pct.toFixed(1)}%)</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#2ea043">سقف مجاز:</span> <span class="font-mono">${tLimit.toLocaleString()}</span></div>
+                    `;
+                } else {
+                    document.getElementById('pieTotalUsage').style.background = `conic-gradient(#58a6ff 0% 100%)`;
+                    document.getElementById('pieTotalUsageLegend').innerHTML = `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#58a6ff">مصرف شده:</span> <span class="font-mono">${tUsed.toLocaleString()}</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#8b949e">سقف مجاز:</span> <span>نامحدود</span></div>
+                    `;
+                }
+                
+                // Chart 2: Daily Usage
+                let dUsed = data.limits.daily_tokens_used || 0;
+                let dLimit = data.limits.daily_tokens_limit || 0;
+                if (dLimit > 0) {
+                    let pct = Math.min((dUsed / dLimit) * 100, 100);
+                    document.getElementById('pieDailyUsage').style.background = `conic-gradient(#d29922 0% ${pct}%, #3fb950 ${pct}% 100%)`;
+                    document.getElementById('pieDailyUsageLegend').innerHTML = `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#d29922">مصرف شده (امروز):</span> <span class="font-mono">${dUsed.toLocaleString()} (${pct.toFixed(1)}%)</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#3fb950">سقف مجاز روزانه:</span> <span class="font-mono">${dLimit.toLocaleString()}</span></div>
+                    `;
+                } else {
+                    document.getElementById('pieDailyUsage').style.background = `conic-gradient(#1f6feb 0% 100%)`;
+                    document.getElementById('pieDailyUsageLegend').innerHTML = `
+                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#1f6feb">مصرف شده (امروز):</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:#8b949e">سقف مجاز روزانه:</span> <span>نامحدود</span></div>
+                    `;
+                }
+            } else {
+                document.getElementById('chartsContainer').style.display = 'none';
+            }
+
 
             // Show refresh badge briefly
             refreshBadge.classList.add("show");
