@@ -12,6 +12,7 @@ async def get_usage(key_id: int = Depends(require_api_key)) -> Dict[str, Any]:
     formatted as an OpenAI-compatible usage object.
     """
     stats = LogRepository.get_key_token_stats(int(key_id))
+    model_stats = LogRepository.get_model_distribution_for_key(int(key_id))
     
     return {
         "usage": {
@@ -24,5 +25,6 @@ async def get_usage(key_id: int = Depends(require_api_key)) -> Dict[str, Any]:
             "completion_tokens_details": {
                 "reasoning_tokens": 0
             }
-        }
+        },
+        "model_stats": model_stats
     }

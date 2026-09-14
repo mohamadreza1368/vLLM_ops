@@ -223,3 +223,21 @@ class LogRepository:
                 )
                 """
             )
+
+    @staticmethod
+    def get_model_distribution_for_key(api_key_id: int, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        with get_db_connection(db_path) as db:
+            rows = db.execute(
+                '''
+                SELECT
+                    COALESCE(model, 'Unknown') AS model_name,
+                    COUNT(*) AS count,
+                    COALESCE(SUM(total_tokens), 0) AS tokens
+                FROM request_logs
+                WHERE api_key_id = ?
+                GROUP BY model_name
+                ORDER BY count DESC
+                ''',
+                (api_key_id,)
+            ).fetchall()
+            return [dict(r) for r in rows]
