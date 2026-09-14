@@ -1,18 +1,22 @@
 from fastapi import APIRouter, Depends
 from typing import Dict, Any
 from ...db.repositories.logs import LogRepository
+from ...db.repositories.api_keys import ApiKeyRepository
+from ...core.security import utcnow_iso
 from ..deps import require_api_key
 
 router = APIRouter()
 
 @router.get("/usage", summary="Get API Key Token Usage")
 async def get_usage(key_id: int = Depends(require_api_key)) -> Dict[str, Any]:
-    """
-    Returns the total cumulative token usage for the authenticated API key,
-    formatted as an OpenAI-compatible usage object.
-    """
     stats = LogRepository.get_key_token_stats(int(key_id))
-    model_stats = LogRepository.get_model_distribution_for_key(int(key_id))
+    key_row = ApiKeyRepository.get_by_id(int(key_id))
+    key_info = dict(key_row) if key_row else {}
+    
+    now = utcnow_iso()
+    today = now[:10]
+    if key_info.get("daily_reset_date") != today:
+        key_info["daily_tokens_used"] = 0
     
     return {
         "usage": {
@@ -26,5 +30,10 @@ async def get_usage(key_id: int = Depends(require_api_key)) -> Dict[str, Any]:
                 "reasoning_tokens": 0
             }
         },
-        "model_stats": model_stats
+        "limits": {
+            "daily_tokens_used": key_info.get("daily_tokens_used", 0),
+            "daily_tokens_limit": key_info.get("daily_tokens_limit", 0),
+            "total_tokens_used": key_info.get("tokens_used", 0),
+            "total_tokens_limit": key_info.get("total_tokens_limit", 0)
+        }
     }
