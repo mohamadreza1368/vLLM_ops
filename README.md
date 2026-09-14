@@ -22,6 +22,7 @@
 ### 🎯 100% Native OpenAI API Compatibility
 - **`POST /v1/chat/completions`**: Standard blocking and Server-Sent Events (SSE) streaming with `data: [DONE]`.
 - **`GET /v1/models`**: Model discovery filtered by granular API key permissions.
+- **`GET /v1/usage`**: Token consumption telemetry endpoint returning prompt, completion, total, cached tokens, and quota limits for the authenticated key.
 - **Native Tool Calling / Function Calling**: Fully compliant with OpenAI specification for complex multi-step coding agents.
 
 ### 🛡️ Enterprise Security & Token Governance
@@ -31,10 +32,17 @@
 - **Model Whitelisting**: Restrict keys to specific served models or grant global access.
 - **Brute-Force & CSRF Protection**: IP rate limiting on admin login and double-submit CSRF tokens.
 
-### 💎 Real-Time Observability & Dashboard
-- **Live vLLM Prometheus Metrics**: Real-time KV Cache utilization %, request queue counts, and generation throughput (tokens/sec).
-- **Interactive Analytics**: 7-day usage trends and model distribution charts powered by Chart.js.
-- **Smart Prompt Inspector**: Formatted Chat view, deeply unescaped syntax-colored JSON tree, and raw prompt inspection.
+### 💎 Real-Time Observability & Dashboards
+- **Admin Management Dashboard (`/admin`)**:
+  - Live vLLM Prometheus metrics: real-time KV cache utilization %, waiting/running request queues, and generation throughput (tokens/sec).
+  - 7-day request analytics & interactive charts.
+  - Complete API key lifecycle management (creation, rotation, RPM limits, quota enforcement).
+  - Smart prompt inspector with formatted chat view, unescaped syntax-colored JSON tree, and raw prompt/completion logs.
+- **User Token Usage Dashboard (`/dashboard`)**:
+  - Self-service usage monitoring portal for end-users and client applications.
+  - Offline, pure CSS conic-gradient pie charts for **Lifetime Total Token Usage** and **Daily Token Usage** against allocated quotas.
+  - On-demand manual refresh ("دریافت آمار") and automatic 1-hour background refresh for open browser sessions.
+  - Real-time OpenAI-compatible raw JSON usage inspector.
 
 ---
 
@@ -50,7 +58,7 @@ convertot-vllm/
 ├── requirements.txt                   # Python dependencies
 ├── run.py                             # Local entrypoint (without Docker)
 ├── app/
-│   ├── main.py                        # FastAPI lifespan, security middlewares & router
+│   ├── main.py                        # FastAPI lifespan, security middlewares & router mounts
 │   ├── config.py                      # Dynamic environment settings
 │   ├── core/                          # Caching, rate limiting, queues, and security
 │   │   ├── cache.py                   # In-memory prompt cache with TTL
@@ -71,8 +79,18 @@ convertot-vllm/
 │   │   ├── chat_service.py            # Chat execution, streaming, and caching
 │   │   ├── model_service.py           # Model discovery & permission checks
 │   │   └── background_logger.py       # Asynchronous token logging task
-│   ├── api/                           # Endpoints (/health, /v1, /admin)
+│   ├── api/                           # Endpoints (/health, /v1, /admin, /dashboard)
+│   │   ├── admin/                     # Admin control panel routes & templates
+│   │   ├── v1/                        # Chat, models, and usage endpoints
+│   │   │   ├── chat.py
+│   │   │   ├── models.py
+│   │   │   └── usage.py               # Token usage & quota limits endpoint
+│   │   ├── health.py                  # Health check probes
+│   │   └── user_dashboard.py          # User self-service usage dashboard route
 │   └── templates/                     # Jinja2 dashboard & prompt inspector templates
+│       ├── admin.html                 # Admin portal UI
+│       ├── user_dashboard.html        # User usage portal with offline pie charts
+│       └── ...
 └── tests/                             # Automated test suite (Pytest)
 ```
 
@@ -101,6 +119,7 @@ docker compose logs -f gateway
 ```
 
 Once loaded, access:
+- **User Usage Dashboard**: [http://localhost:8080/dashboard](http://localhost:8080/dashboard) (Public token usage self-service)
 - **Admin Dashboard**: [http://localhost:8080/admin](http://localhost:8080/admin)
   - Default Username: `admin`
   - Default Password: `admin123456` (Change in `.env`)
@@ -156,6 +175,40 @@ for chunk in response:
     if chunk.choices[0].delta.content:
         print(chunk.choices[0].delta.content, end="", flush=True)
 ```
+
+### 3. Checking Token Usage & Quotas (CLI / API)
+
+Each API key can query its cumulative token usage and active quota limits via the OpenAI-style telemetry endpoint:
+
+```bash
+curl -X GET "http://localhost:8080/v1/usage" \
+  -H "Authorization: Bearer sk-vllm-your-key-here"
+```
+
+**Response Format:**
+```json
+{
+  "usage": {
+    "prompt_tokens": 1420,
+    "completion_tokens": 580,
+    "total_tokens": 2000,
+    "prompt_tokens_details": {
+      "cached_tokens": 850
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "limits": {
+    "daily_tokens_used": 1250,
+    "daily_tokens_limit": 50000,
+    "total_tokens_used": 2000,
+    "total_tokens_limit": 500000
+  }
+}
+```
+
+Users can also visit `http://localhost:8080/dashboard` in any web browser, enter their API key, and view interactive offline pie charts for both **Total Usage** and **Daily Usage** against their quota.
 
 ---
 
