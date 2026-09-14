@@ -81,9 +81,14 @@
     <h1 class="text-2xl font-bold mb-2 text-white">📊 داشبورد کاربری مانیتورینگ مصرف</h1>
     <p class="mb-6 text-gray-400 text-sm">برای مشاهده لحظه‌ای مصرف توکن‌های خود، کلید API (API Key) خود را وارد کنید.</p>
     
-    <div>
+    <div style="margin-bottom: 20px;">
         <label class="block text-sm font-medium mb-2 text-gray-300">کلید API شما (شروع با sk-)</label>
-        <input type="password" id="apiKeyInput" class="input-key" placeholder="sk-..." oninput="triggerFetch()" />
+        <div style="display: flex; gap: 10px;">
+            <input type="password" id="apiKeyInput" class="input-key" style="margin-bottom: 0;" placeholder="sk-..." onkeydown="if(event.key === 'Enter') fetchUsage()" />
+            <button onclick="fetchUsage()" style="background-color: var(--primary); color: #0d1117; font-weight: bold; border: none; padding: 0 24px; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; white-space: nowrap;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                دریافت آمار
+            </button>
+        </div>
     </div>
 
     
@@ -121,8 +126,6 @@
 </div>
 
 <script>
-    let fetchInterval = null;
-
     async function fetchUsage() {
         const apiKey = document.getElementById("apiKeyInput").value.trim();
         const jsonOutput = document.getElementById("jsonOutput");
@@ -205,14 +208,6 @@
         }
     }
 
-    function triggerFetch() {
-        const apiKey = document.getElementById("apiKeyInput").value.trim();
-        
-        // Clear existing interval
-        if (fetchInterval) {
-            clearInterval(fetchInterval);
-            fetchInterval = null;
-        }
 
         // Fetch immediately
         fetchUsage();
