@@ -198,3 +198,36 @@ class ApiKeyRepository:
                 """,
                 (tokens_spent, today, tokens_spent, tokens_spent, today, now, key_id),
             )
+
+    @staticmethod
+    def reset_daily_usage(key_id: int, db_path: Optional[str] = None) -> bool:
+        """Explicitly reset daily tokens used to 0 for a specific API key."""
+        now = utcnow_iso()
+        today = now[:10]
+        with get_db_connection(db_path) as db:
+            cur = db.execute(
+                """
+                UPDATE api_keys
+                SET daily_tokens_used = 0,
+                    daily_reset_date = ?
+                WHERE id = ?
+                """,
+                (today, key_id),
+            )
+            return cur.rowcount > 0
+
+    @staticmethod
+    def reset_all_daily_usage(db_path: Optional[str] = None) -> int:
+        """Reset daily tokens used to 0 for all active API keys."""
+        now = utcnow_iso()
+        today = now[:10]
+        with get_db_connection(db_path) as db:
+            cur = db.execute(
+                """
+                UPDATE api_keys
+                SET daily_tokens_used = 0,
+                    daily_reset_date = ?
+                """,
+                (today,),
+            )
+            return cur.rowcount

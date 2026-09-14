@@ -334,6 +334,24 @@ async def rotate_key(request: Request, key_id: int):
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
+@router.post("/keys/{key_id}/reset-daily")
+async def reset_key_daily_usage(request: Request, key_id: int):
+    await verify_csrf_token_form(request)
+    key = ApiKeyRepository.get_by_id(key_id)
+    if key:
+        ApiKeyRepository.reset_daily_usage(key_id)
+        request.session["flash_success"] = f"مصرف روزانه کاربر «{key.get('user_name', '')}» صفر شد."
+    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/keys/reset-all-daily")
+async def reset_all_keys_daily_usage(request: Request):
+    await verify_csrf_token_form(request)
+    count = ApiKeyRepository.reset_all_daily_usage()
+    request.session["flash_success"] = f"مصرف روزانه {count} کاربر با موفقیت صفر شد."
+    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
 @router.post("/keys/{key_id}/delete")
 async def delete_key(request: Request, key_id: int):
     await verify_csrf_token_form(request)
@@ -366,6 +384,41 @@ async def key_details(request: Request, key_id: int, page: int = 1):
     )
 
 
+def deep_parse_json(val: Any) -> Any:
+    """
+    Recursively unwraps and parses JSON data whether it is:
+    - a JSON string
+    - a double/triple escaped JSON string (e.g. '"[{\\"role\\": ...}]"')
+    - a list containing stringified JSON elements or dicts
+    - a dictionary with stringified JSON values (like msg['content'])
+    - or already parsed objects.
+    """
+    if isinstance(val, str):
+        trimmed = val.strip()
+        if (
+            (trimmed.startswith("{") and trimmed.endswith("}"))
+            or (trimmed.startswith("[") and trimmed.endswith("]"))
+            or (trimmed.startswith('"') and trimmed.endswith('"') and len(trimmed) > 1)
+        ):
+            try:
+                parsed = json.loads(trimmed)
+                return deep_parse_json(parsed)
+            except Exception:
+                pass
+        return val
+
+    if isinstance(val, list):
+        return [deep_parse_json(item) for item in val]
+
+    if isinstance(val, dict):
+        new_dict = {}
+        for k, v in val.items():
+            new_dict[k] = deep_parse_json(v)
+        return new_dict
+
+    return val
+
+
 @router.get("/logs/{log_id}", response_class=HTMLResponse)
 async def log_details(request: Request, log_id: int):
     log = LogRepository.get_log_by_id(log_id)
@@ -376,10 +429,15 @@ async def log_details(request: Request, log_id: int):
 
     prompt_data = None
     if log.get("prompt"):
+        prompt_data = deep_parse_json(log["prompt"])
+
+    if prompt_data is not None:
         try:
-            prompt_data = json.loads(log["prompt"])
+            prompt_json_str = json.dumps(prompt_data, ensure_ascii=False, indent=2)
         except Exception:
-            prompt_data = log["prompt"]
+            prompt_json_str = str(prompt_data)
+    else:
+        prompt_json_str = "{}"
 
     return templates.TemplateResponse(
         request=request,
@@ -389,6 +447,6 @@ async def log_details(request: Request, log_id: int):
             "csrf_token": csrf_token,
             "log": log,
             "prompt_data": prompt_data,
-            "prompt_json_str": json.dumps(prompt_data, ensure_ascii=False, indent=2) if prompt_data else "",
+            "prompt_json_str": prompt_json_str,
         },
     )
