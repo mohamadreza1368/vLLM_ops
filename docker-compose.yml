@@ -1,14 +1,17 @@
 services:
   # -------------------------------------------------------------------------
-  # 1. vLLM Engine (GPU Accelerated Inference Server)
+  # 1. vLLM Engine with LMCache (GPU Accelerated Inference Server)
   # -------------------------------------------------------------------------
   vllm:
-    image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:latest}
+    image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/lmcache/vllm-openai:latest-nightly}
     container_name: convertot-vllm-backend
     restart: unless-stopped
     runtime: nvidia
     ipc: host
     environment:
+      # LMCache & Long Context Optimization
+      - VLLM_ALLOW_LONG_MAX_MODEL_LEN=${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
+      - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-1}
       # Force HuggingFace & Transformers to use local cache without internet lookups
       - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
       - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
@@ -18,7 +21,7 @@ services:
       - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-INFO}
     volumes:
       # Hugging Face cache mount to persist downloaded weights
-      - ${HF_CACHE_DIR:-/home/ai/.cache/huggingface}:/root/.cache/huggingface
+      - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
       # Optional local custom models directory
       - ${MODELS_LOCAL_DIR:-./models}:/models:ro
     ports:
@@ -32,14 +35,16 @@ services:
               count: all
               capabilities: [gpu]
     command: >
-      ${MODEL_NAME:-Qwen/Qwen3.8-27B}
+      ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
       --port ${VLLM_INTERNAL_PORT:-8000}
-      --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.85}
-      --trust-remote-code
-      --enable-prefix-caching
+      --tensor-parallel-size ${TENSOR_PARALLEL_SIZE:-1}
       --enable-auto-tool-choice
-      --tool-call-parser ${TOOL_CALL_PARSER:-qwen3_coder}
+      --tool-call-parser ${TOOL_CALL_PARSER:-qwen3_xml}
       --reasoning-parser ${REASONING_PARSER:-qwen3}
+      --mm-encoder-tp-mode data
+      --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}'
+      --max-model-len ${MAX_MODEL_LEN:-1000000}
+      --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_INTERNAL_PORT:-8000}/health || exit 1"]
@@ -70,7 +75,7 @@ services:
     environment:
       - VLLM_BASE_URL=${VLLM_BASE_URL:-http://vllm:8000}
       - VLLM_API_KEY=${VLLM_API_KEY:-}
-      - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B}
+      - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123456}
       - SESSION_SECRET=${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}
