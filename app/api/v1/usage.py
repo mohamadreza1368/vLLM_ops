@@ -3,12 +3,12 @@ from typing import Dict, Any
 from ...db.repositories.logs import LogRepository
 from ...db.repositories.api_keys import ApiKeyRepository
 from ...core.security import utcnow_iso
-from ..deps import require_api_key
+from ..deps import require_api_key_for_usage
 
 router = APIRouter()
 
 @router.get("/usage", summary="Get API Key Token Usage")
-async def get_usage(key_id: int = Depends(require_api_key)) -> Dict[str, Any]:
+async def get_usage(key_id: int = Depends(require_api_key_for_usage)) -> Dict[str, Any]:
     stats = LogRepository.get_key_token_stats(int(key_id))
     key_row = ApiKeyRepository.get_by_id(int(key_id))
     key_info = dict(key_row) if key_row else {}

@@ -14,6 +14,7 @@ from ...core.request_queue import request_queue
 from ...db.repositories.api_keys import ApiKeyRepository
 from ...db.repositories.logs import LogRepository
 from ...db.repositories.models import ModelRepository
+from ...services.gpu_service import get_gpu_temperature
 from ...services.model_service import ModelService
 from ...services.vllm_client import get_vllm_client
 from ..deps import (
@@ -25,6 +26,34 @@ from ..deps import (
 router = APIRouter(dependencies=[Depends(admin_required)])
 templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
 templates = Jinja2Templates(directory=str(templates_dir))
+
+
+def format_compact(val: Any) -> str:
+    """Format large numbers into compact human-readable strings like 1K, 1.5M, 2.1B."""
+    if val is None or val == "":
+        return "0"
+    try:
+        n = float(val)
+    except (ValueError, TypeError):
+        return str(val)
+
+    abs_n = abs(n)
+    if abs_n < 1000:
+        return str(int(n)) if n.is_integer() else f"{n:.1f}"
+    if abs_n < 1_000_000:
+        v = n / 1000.0
+        formatted = f"{v:.1f}".rstrip("0").rstrip(".") if v < 100 else f"{int(round(v))}"
+        return formatted + "K"
+    if abs_n < 1_000_000_000:
+        v = n / 1_000_000.0
+        formatted = f"{v:.1f}".rstrip("0").rstrip(".") if v < 100 else f"{int(round(v))}"
+        return formatted + "M"
+    v = n / 1_000_000_000.0
+    formatted = f"{v:.2f}".rstrip("0").rstrip(".") if v < 100 else f"{v:.1f}".rstrip("0").rstrip(".")
+    return formatted + "B"
+
+
+templates.env.filters["compact"] = format_compact
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -89,6 +118,8 @@ async def dashboard(request: Request):
     rotated_key = request.session.pop("newly_rotated_key", None)
     error_msg = request.session.pop("flash_error", None)
     flash = request.session.pop("flash", None)
+    flash_success = request.session.pop("flash_success", None)
+    gpu_metrics = get_gpu_temperature()
 
     return templates.TemplateResponse(
         request=request,
@@ -103,11 +134,13 @@ async def dashboard(request: Request):
             "model_stats": model_stats,
             "vllm_healthy": vllm_healthy,
             "vllm_metrics": vllm_metrics,
+            "gpu_metrics": gpu_metrics,
             "queue_stats": queue_stats,
             "new_key": new_key,
             "rotated_key": rotated_key,
             "error_msg": error_msg,
             "flash": flash,
+            "flash_success": flash_success,
             "default_model": settings.default_model,
             "vllm_base_url": settings.vllm_base_url,
         },
@@ -171,10 +204,13 @@ async def live_stats():
         "max_concurrent": queue_stats.get("max_concurrent", 20),
     }
 
+    gpu_metrics = get_gpu_temperature()
+
     return {
         "stats": stats,
         "vllm_healthy": vllm_healthy,
         "vllm_metrics": vllm_metrics,
+        "gpu_metrics": gpu_metrics,
         "vllm_base_url": settings.vllm_base_url,
         "daily_stats": daily_stats,
         "model_stats": model_stats,
@@ -194,6 +230,7 @@ async def create_key(
     total_tokens_limit: int = Form(0),
     daily_tokens_limit: int = Form(0),
     priority: int = Form(2),
+    log_requests: int = Form(1),
     model_ids: List[int] = Form(default=[]),
 ):
     await verify_csrf_token_form(request)
@@ -213,6 +250,7 @@ async def create_key(
         total_tokens_limit=max(0, total_tokens_limit),
         daily_tokens_limit=max(0, daily_tokens_limit),
         priority=1 if priority == 1 else 2,
+        log_requests=1 if log_requests else 0,
     )
 
     if record and model_ids:
@@ -352,6 +390,36 @@ async def reset_all_keys_daily_usage(request: Request):
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
+@router.post("/keys/{key_id}/reset-total")
+async def reset_key_total_usage(request: Request, key_id: int):
+    await verify_csrf_token_form(request)
+    key = ApiKeyRepository.get_by_id(key_id)
+    if key:
+        ApiKeyRepository.reset_total_usage(key_id)
+        request.session["flash_success"] = f"مصرف کل کاربر «{key.get('user_name', '')}» صفر شد."
+    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/keys/reset-all-total")
+async def reset_all_keys_total_usage(request: Request):
+    await verify_csrf_token_form(request)
+    count = ApiKeyRepository.reset_all_total_usage()
+    request.session["flash_success"] = f"مصرف کل {count} کاربر با موفقیت صفر شد."
+    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/keys/{key_id}/toggle-logging")
+async def toggle_key_logging(request: Request, key_id: int):
+    await verify_csrf_token_form(request)
+    key = ApiKeyRepository.get_by_id(key_id)
+    if key:
+        current = bool(key["log_requests"]) if "log_requests" in key.keys() else True
+        ApiKeyRepository.update_logging_status(key_id, not current)
+        status_label = "غیرفعال" if current else "فعال"
+        request.session["flash_success"] = f"ثبت لاگ برای کاربر «{key.get('user_name', '')}» {status_label} شد."
+    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
 @router.post("/keys/{key_id}/delete")
 async def delete_key(request: Request, key_id: int):
     await verify_csrf_token_form(request)
@@ -370,6 +438,8 @@ async def key_details(request: Request, key_id: int, page: int = 1):
     limit = 50
     offset = (page - 1) * limit
     logs = LogRepository.list_for_key(key_id, limit=limit, offset=offset)
+    flash_success = request.session.pop("flash_success", None)
+    flash_error = request.session.pop("flash_error", None)
 
     return templates.TemplateResponse(
         request=request,
@@ -380,6 +450,8 @@ async def key_details(request: Request, key_id: int, page: int = 1):
             "key": key,
             "logs": logs,
             "page": page,
+            "flash_success": flash_success,
+            "flash_error": flash_error,
         },
     )
 
@@ -426,6 +498,8 @@ async def log_details(request: Request, log_id: int):
         raise HTTPException(status_code=404, detail="Log entry not found")
 
     csrf_token = get_or_create_csrf_token(request)
+    flash_success = request.session.pop("flash_success", None)
+    flash_error = request.session.pop("flash_error", None)
 
     prompt_data = None
     if log.get("prompt"):
@@ -448,5 +522,27 @@ async def log_details(request: Request, log_id: int):
             "log": log,
             "prompt_data": prompt_data,
             "prompt_json_str": prompt_json_str,
+            "flash_success": flash_success,
+            "flash_error": flash_error,
         },
     )
+
+
+@router.post("/logs/{log_id}/delete")
+async def delete_log_entry(request: Request, log_id: int):
+    await verify_csrf_token_form(request)
+    log = LogRepository.get_by_id(log_id)
+    key_id = log.get("api_key_id") if log else None
+    LogRepository.delete_by_id(log_id)
+    request.session["flash_success"] = f"لاگ شماره #{log_id} با موفقیت حذف شد."
+    if key_id:
+        return RedirectResponse(url=f"/admin/keys/{key_id}", status_code=status.HTTP_303_SEE_OTHER)
+    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/keys/{key_id}/logs/clear")
+async def clear_key_logs(request: Request, key_id: int):
+    await verify_csrf_token_form(request)
+    count = LogRepository.delete_for_key(key_id)
+    request.session["flash_success"] = f"{count} لاگ با موفقیت برای این کلید حذف شدند."
+    return RedirectResponse(url=f"/admin/keys/{key_id}", status_code=status.HTTP_303_SEE_OTHER)

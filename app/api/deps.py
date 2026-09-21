@@ -37,10 +37,10 @@ class AuthKey(int):
         return obj
 
 
-def require_api_key(authorization: str | None = Header(default=None)) -> AuthKey:
+def authenticate_api_key(authorization: str | None = None, check_quota: bool = True) -> AuthKey:
     """
     Authenticate incoming API requests using Bearer token,
-    verify active status, expiration date, token quota, and enforce rate limiting.
+    verify active status, expiration date, token quota (if check_quota=True), and enforce rate limiting.
     """
     if not authorization or not authorization.startswith("Bearer "):
         raise AuthenticationException("Missing or malformed Bearer API key in Authorization header.")
@@ -60,26 +60,28 @@ def require_api_key(authorization: str | None = Header(default=None)) -> AuthKey
     if expires_at and str(expires_at) < utcnow_iso():
         raise AuthenticationException("API key has expired.")
 
-    # 2. Verify Token Quotas (Daily & Total)
+    # 2. Verify Token Quotas (Daily & Total) if requested
     now_iso = utcnow_iso()
     today_utc = now_iso[:10]
 
-    # Daily Token Quota Check
     daily_tokens_limit = row["daily_tokens_limit"]
     daily_reset_date = row["daily_reset_date"]
     effective_daily_used = 0 if daily_reset_date != today_utc else row["daily_tokens_used"]
-    if daily_tokens_limit and daily_tokens_limit > 0 and effective_daily_used >= daily_tokens_limit:
-        raise QuotaExceededException(
-            f"Daily token quota exceeded ({effective_daily_used:,} / {daily_tokens_limit:,} tokens used today)."
-        )
-
-    # Total Token Quota Check
-    total_tokens_limit = row["total_tokens_limit"]
     tokens_used = row["tokens_used"]
-    if total_tokens_limit and total_tokens_limit > 0 and tokens_used >= total_tokens_limit:
-        raise QuotaExceededException(
-            f"Total token quota exceeded ({tokens_used:,} / {total_tokens_limit:,} tokens used)."
-        )
+    total_tokens_limit = row["total_tokens_limit"]
+
+    if check_quota:
+        # Daily Token Quota Check
+        if daily_tokens_limit and daily_tokens_limit > 0 and effective_daily_used >= daily_tokens_limit:
+            raise QuotaExceededException(
+                f"Daily token quota exceeded ({effective_daily_used:,} / {daily_tokens_limit:,} tokens used today)."
+            )
+
+        # Total Token Quota Check
+        if total_tokens_limit and total_tokens_limit > 0 and tokens_used >= total_tokens_limit:
+            raise QuotaExceededException(
+                f"Total token quota exceeded ({tokens_used:,} / {total_tokens_limit:,} tokens used)."
+            )
 
     key_id = row["id"]
     user_name = row["user_name"]
@@ -99,6 +101,16 @@ def require_api_key(authorization: str | None = Header(default=None)) -> AuthKey
         tokens_used=tokens_used,
         daily_tokens_used=effective_daily_used
     )
+
+
+def require_api_key(authorization: str | None = Header(default=None)) -> AuthKey:
+    """Standard API authentication with quota checks (for chat completions)."""
+    return authenticate_api_key(authorization=authorization, check_quota=True)
+
+
+def require_api_key_for_usage(authorization: str | None = Header(default=None)) -> AuthKey:
+    """API authentication for usage checks without quota blocking (allows checking stats even when quota is exhausted)."""
+    return authenticate_api_key(authorization=authorization, check_quota=False)
 
 
 def admin_required(request: Request) -> None:

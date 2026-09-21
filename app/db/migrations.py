@@ -30,6 +30,7 @@ def init_db(db_path: str | None = None) -> None:
                 daily_tokens_used INTEGER NOT NULL DEFAULT 0,
                 daily_reset_date TEXT,
                 priority INTEGER NOT NULL DEFAULT 2,
+                log_requests INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 last_used_at TEXT
             )
@@ -113,3 +114,7 @@ def init_db(db_path: str | None = None) -> None:
         cols = _column_names(db, "request_logs")
         if "completion" not in cols:
             db.execute("ALTER TABLE request_logs ADD COLUMN completion TEXT")
+
+        key_cols = _column_names(db, "api_keys")
+        if "log_requests" not in key_cols:
+            db.execute("ALTER TABLE api_keys ADD COLUMN log_requests INTEGER NOT NULL DEFAULT 1")

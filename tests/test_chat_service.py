@@ -71,7 +71,7 @@ class TestChatService(unittest.TestCase):
 
         callback_data = {}
 
-        def mock_callback(total: int, prompt: int, completion: int):
+        def mock_callback(total: int, prompt: int, completion: int, completion_text: str = ""):
             callback_data["total"] = total
             callback_data["prompt"] = prompt
             callback_data["completion"] = completion

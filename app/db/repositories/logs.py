@@ -17,6 +17,7 @@ class LogRepository:
         total_tokens: int = 0,
         prompt_tokens: int = 0,
         completion_tokens: int = 0,
+        cached: int = 0,
         completion: Optional[str] = None,
         db_path: Optional[str] = None,
     ) -> None:
@@ -55,6 +56,7 @@ class LogRepository:
         total_tokens: int = 0,
         prompt_tokens: int = 0,
         completion_tokens: int = 0,
+        cached: int = 0,
         completion: Optional[str] = None,
         db_path: Optional[str] = None,
     ) -> int:
@@ -241,3 +243,17 @@ class LogRepository:
                 (api_key_id,)
             ).fetchall()
             return [dict(r) for r in rows]
+
+    @staticmethod
+    def delete_by_id(log_id: int, db_path: Optional[str] = None) -> bool:
+        """Delete a single request log entry by ID."""
+        with get_db_connection(db_path) as db:
+            cur = db.execute("DELETE FROM request_logs WHERE id = ?", (log_id,))
+            return cur.rowcount > 0
+
+    @staticmethod
+    def delete_for_key(api_key_id: int, db_path: Optional[str] = None) -> int:
+        """Delete all request logs associated with a specific API key."""
+        with get_db_connection(db_path) as db:
+            cur = db.execute("DELETE FROM request_logs WHERE api_key_id = ?", (api_key_id,))
+            return cur.rowcount

@@ -210,6 +210,17 @@
 {% endblock %}
 
 {% block content %}
+{% if flash_success %}
+<div class="alert alert-success" style="background: rgba(63, 185, 80, 0.15); border: 1px solid #3fb950; color: #3fb950; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 8px;">
+    <span>✅ {{ flash_success }}</span>
+</div>
+{% endif %}
+{% if flash_error %}
+<div class="alert alert-danger" style="margin-bottom: 20px;">
+    <span>⚠️ {{ flash_error }}</span>
+</div>
+{% endif %}
+
 <div class="card">
     <div class="log-header">
         <div>
@@ -220,7 +231,13 @@
                 زمان ثبت: <span class="font-mono" dir="ltr">{{ log.created_at[:19].replace('T', ' ') if log.created_at else '-' }}</span>
             </p>
         </div>
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <form action="/admin/logs/{{ log.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف این لاگ مطمئن هستید؟ این عملیات غیرقابل بازگشت است.");'>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="حذف این لاگ">
+                    🗑️ حذف لاگ
+                </button>
+            </form>
             {% if log.api_key_id %}
             <a href="/admin/keys/{{ log.api_key_id }}" class="btn btn-secondary btn-sm">📜 تاریخچه این کاربر</a>
             {% endif %}

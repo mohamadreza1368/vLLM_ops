@@ -38,11 +38,19 @@
         flex-shrink: 0;
     }
 
+    .stat-info {
+        min-width: 0;
+        overflow: hidden;
+    }
+
     .stat-info .stat-value {
         font-size: 22px;
         font-weight: 800;
         color: var(--text-main);
         font-family: var(--font-mono);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .stat-info .stat-label {
@@ -294,6 +302,12 @@
 {% block content %}
 
 <!-- Flash Notifications -->
+{% if flash_success %}
+<div class="alert alert-success" style="background: rgba(63, 185, 80, 0.15); border: 1px solid #3fb950; color: #3fb950; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 8px;">
+    <span>✅ {{ flash_success }}</span>
+</div>
+{% endif %}
+
 {% if flash %}
 <div class="alert alert-danger">
     <span>⚠️ {{ flash }}</span>
@@ -350,6 +364,11 @@
         &nbsp;|&nbsp;
         <span class="text-muted">مدل فعال:</span>
         <span class="badge badge-accent font-mono">{{ default_model }}</span>
+        &nbsp;|&nbsp;
+        <span class="text-muted">دمای GPU:</span>
+        <span class="badge font-mono" id="headerGpuBadge" style="background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};" title="{{ gpu_metrics.label }}">
+            🌡️ <span id="headerGpuTemp">{% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}</span>
+        </span>
     </div>
 
     <div style="display: flex; align-items: center; gap: 10px;">
@@ -365,7 +384,7 @@
     </div>
 </div>
 
-<!-- 8 Top Metric Stat Cards -->
+<!-- 9 Top Metric Stat Cards -->
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-icon" style="background: rgba(31, 111, 235, 0.15); color: #58a6ff;">🔑</div>
@@ -394,7 +413,7 @@
     <div class="stat-card">
         <div class="stat-icon" style="background: rgba(210, 153, 34, 0.15); color: #e3b341;">📨</div>
         <div class="stat-info">
-            <div class="stat-value" id="cardTotalRequests">{{ stats.total_requests }}</div>
+            <div class="stat-value" id="cardTotalRequests" title="{{ '{:,}'.format(stats.total_requests) }}">{{ stats.total_requests | compact }}</div>
             <div class="stat-label">کل درخواست‌های ثبت‌شده</div>
         </div>
     </div>
@@ -402,8 +421,18 @@
     <div class="stat-card">
         <div class="stat-icon" style="background: rgba(63, 185, 80, 0.15); color: #7ee787;">🪙</div>
         <div class="stat-info">
-            <div class="stat-value" id="cardTotalTokens">{{ "{:,}".format(stats.total_tokens) }}</div>
+            <div class="stat-value" id="cardTotalTokens" title="{{ '{:,}'.format(stats.total_tokens) }}">{{ stats.total_tokens | compact }}</div>
             <div class="stat-label">مجموع توکن‌های مصرفی</div>
+        </div>
+    </div>
+
+    <div class="stat-card" id="cardGpuTempCard" style="border-color: {{ gpu_metrics.color }}40;">
+        <div class="stat-icon" id="cardGpuTempIcon" style="background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }};">🌡️</div>
+        <div class="stat-info">
+            <div class="stat-value" id="cardGpuTemp" style="color: {{ gpu_metrics.color }};" title="وضعیت دمای کارت گرافیک: {{ gpu_metrics.label }}">
+                {% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}
+            </div>
+            <div class="stat-label" id="cardGpuTempLabel">دمای کارت گرافیک (GPU)</div>
         </div>
     </div>
 
@@ -440,9 +469,23 @@
             <h3>⚡ مانیتورینگ زنده vLLM & GPU</h3>
             <span class="badge badge-accent font-mono">Prometheus Metrics</span>
         </div>
-        <p class="text-muted" style="font-size: 13px;">اطلاعات زنده مصرف کش حافظه کارت گرافیک، سرعت تولید توکن و وضعیت صف موتور استنتاج vLLM:</p>
+        <p class="text-muted" style="font-size: 13px;">اطلاعات زنده مصرف کش حافظه کارت گرافیک، سرعت تولید توکن، دمای GPU و وضعیت صف استنتاج:</p>
 
         <div class="vllm-metrics-grid">
+            <div class="vllm-metric-box">
+                <span class="vllm-metric-label">دمای کارت گرافیک (GPU)</span>
+                <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px;">
+                    <span class="vllm-metric-val" id="metricGpuTemp" style="color: {{ gpu_metrics.color }};">
+                        {% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}
+                    </span>
+                    <span class="badge font-mono" id="metricGpuTempStatus" style="font-size: 10px; background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};">
+                        {{ gpu_metrics.label }}
+                    </span>
+                </div>
+                <div class="progress-bar-bg" style="margin-top: 6px; height: 5px;" title="سبز: زیر ۶۰°C | زرد: بین ۶۰ تا ۸۰°C | قرمز: بالای ۸۰°C">
+                    <div id="metricGpuTempBar" class="progress-bar-fill" style="width: {{ [((gpu_metrics.temperature or 0) / 100 * 100) | int, 100] | min }}%; background-color: {{ gpu_metrics.color }};"></div>
+                </div>
+            </div>
             <div class="vllm-metric-box">
                 <span class="vllm-metric-label">مصرف KV Cache رم گرافیک</span>
                 <span class="vllm-metric-val text-accent" id="metricGpuCache">{{ vllm_metrics.gpu_cache_usage_percent }}%</span>
@@ -554,6 +597,7 @@
                     <th>کل مصرف توکن</th>
                     <th>انقضا</th>
                     <th>وضعیت</th>
+                    <th>ثبت لاگ</th>
                     <th style="width: 140px; text-align: center;">عملیات</th>
                 </tr>
             </thead>
@@ -563,7 +607,7 @@
                     <td class="font-mono">#{{ key.id }}</td>
                     <td>
                         <strong style="color: var(--text-main);">{{ key.user_name }}</strong>
-                        <div style="font-size: 11px; color: var(--text-muted);">{{ key.request_count or 0 }} درخواست ثبت‌شده</div>
+                        <div style="font-size: 11px; color: var(--text-muted);" title="{{ '{:,}'.format(key.request_count or 0) }} درخواست">{{ (key.request_count or 0) | compact }} درخواست</div>
                     </td>
                     <td>
                         <span class="font-mono text-accent" style="font-weight: 600;">{{ key.key_prefix }}...</span>
@@ -581,32 +625,44 @@
                         </button>
                     </td>
                     <td>
-                        <div class="font-mono" style="font-size: 13px;">
-                            {{ "{:,}".format(key.daily_tokens_used) }}
+                        <div class="font-mono" style="font-size: 13px;" title="مصرف روزانه: {{ '{:,}'.format(key.daily_tokens_used) }}{% if key.daily_tokens_limit > 0 %} از {{ '{:,}'.format(key.daily_tokens_limit) }}{% endif %}">
+                            {{ key.daily_tokens_used | compact }}
                             {% if key.daily_tokens_limit > 0 %}
-                            <span class="text-muted">/ {{ "{:,}".format(key.daily_tokens_limit) }}</span>
+                            <span class="text-muted">/ {{ key.daily_tokens_limit | compact }}</span>
                             {% endif %}
                         </div>
                         {% if key.daily_tokens_limit > 0 %}
                         {% set daily_pct = (key.daily_tokens_used / key.daily_tokens_limit * 100) | int %}
-                        <div class="progress-bar-bg" title="{{ daily_pct }}% مصرف روزانه">
+                        <div class="progress-bar-bg" title="{{ daily_pct }}% مصرف روزانه ({{ '{:,}'.format(key.daily_tokens_used) }} / {{ '{:,}'.format(key.daily_tokens_limit) }})">
                             <div class="progress-bar-fill {% if daily_pct > 90 %}danger{% elif daily_pct > 70 %}warning{% endif %}" style="width: {{ [daily_pct, 100] | min }}%;"></div>
                         </div>
                         {% endif %}
+                        <form action="/admin/keys/{{ key.id }}/reset-daily" method="post" style="display: block; margin-top: 5px;" onsubmit='return confirm("آیا از صفر کردن مصرف روزانه کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-outline btn-sm" style="font-size: 10px; padding: 2px 6px; color: #d29922; border-color: rgba(210,153,34,0.4);" title="صفر کردن مصرف روزانه این کلید">
+                                🔄 ریست روزانه
+                            </button>
+                        </form>
                     </td>
                     <td>
-                        <div class="font-mono text-success" style="font-size: 13px;">
-                            {{ "{:,}".format(key.tokens_used) }}
+                        <div class="font-mono text-success" style="font-size: 13px;" title="کل مصرف: {{ '{:,}'.format(key.tokens_used) }}{% if key.total_tokens_limit > 0 %} از {{ '{:,}'.format(key.total_tokens_limit) }}{% endif %}">
+                            {{ key.tokens_used | compact }}
                             {% if key.total_tokens_limit > 0 %}
-                            <span class="text-muted">/ {{ "{:,}".format(key.total_tokens_limit) }}</span>
+                            <span class="text-muted">/ {{ key.total_tokens_limit | compact }}</span>
                             {% endif %}
                         </div>
                         {% if key.total_tokens_limit > 0 %}
                         {% set total_pct = (key.tokens_used / key.total_tokens_limit * 100) | int %}
-                        <div class="progress-bar-bg" title="{{ total_pct }}% کل سهمیه">
+                        <div class="progress-bar-bg" title="{{ total_pct }}% کل سهمیه ({{ '{:,}'.format(key.tokens_used) }} / {{ '{:,}'.format(key.total_tokens_limit) }})">
                             <div class="progress-bar-fill {% if total_pct > 90 %}danger{% elif total_pct > 70 %}warning{% endif %}" style="width: {{ [total_pct, 100] | min }}%;"></div>
                         </div>
                         {% endif %}
+                        <form action="/admin/keys/{{ key.id }}/reset-total" method="post" style="display: block; margin-top: 5px;" onsubmit='return confirm("آیا از صفر کردن کل توکن‌های مصرف‌شده کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-outline btn-sm" style="font-size: 10px; padding: 2px 6px; color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="صفر کردن کل توکن‌های مصرف‌شده این کلید">
+                                🔄 ریست کل
+                            </button>
+                        </form>
                     </td>
                     <td style="font-size: 12px;">
                         {% if key.expires_at %}
@@ -625,6 +681,20 @@
                             {% else %}
                             <button type="submit" class="badge badge-danger" style="cursor: pointer; border: none;" title="برای فعال‌سازی کلیک کنید">
                                 🔴 غیرفعال
+                            </button>
+                            {% endif %}
+                        </form>
+                    </td>
+                    <td>
+                        <form action="/admin/keys/{{ key.id }}/toggle-logging" method="post" style="display: inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            {% if key.log_requests %}
+                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: none; font-size: 11px;" title="لاگ‌گیری فعال است. برای غیرفعال‌سازی کلیک کنید">
+                                📝 فعال
+                            </button>
+                            {% else %}
+                            <button type="submit" class="badge" style="background: rgba(139, 148, 158, 0.2); color: #8b949e; border: 1px dashed var(--border-color); cursor: pointer; font-size: 11px;" title="لاگ‌گیری خاموش است. برای فعال‌سازی کلیک کنید">
+                                🚫 غیرفعال
                             </button>
                             {% endif %}
                         </form>
@@ -723,6 +793,14 @@
             </div>
             {% endif %}
 
+            <div style="margin-bottom: 20px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
+                    <input type="checkbox" name="log_requests" value="1" checked style="width: auto;">
+                    <span>📝 ثبت لاگ درخواست‌ها (ذخیره متن پرامپت و پاسخ در تاریخچه)</span>
+                </label>
+                <span class="text-muted" style="font-size: 11px; display: block; margin-top: 4px; margin-right: 22px;">در صورت غیرفعال بودن، توکن‌های مصرفی محاسبه می‌شوند ولی متن درخواست‌ها در دیتابیس ذخیره نخواهد شد.</span>
+            </div>
+
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('createKeyModal');">انصراف</button>
                 <button type="submit" class="btn btn-primary">ایجاد کلید</button>
@@ -795,6 +873,24 @@
     // Format large numbers with commas
     function formatNumber(num) {
         return (num || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    // Format large numbers in compact human-readable form (e.g. 1K, 1.5M, 2B)
+    function formatCompactNumber(n) {
+        if (n === null || n === undefined || isNaN(n)) return '0';
+        var num = Number(n);
+        var abs = Math.abs(num);
+        if (abs < 1000) return num.toString();
+        if (abs < 1000000) {
+            var v = num / 1000;
+            return (v < 100 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)) + 'K';
+        }
+        if (abs < 1000000000) {
+            var v = num / 1000000;
+            return (v < 100 ? v.toFixed(1).replace(/\.0$/, '') : Math.round(v)) + 'M';
+        }
+        var v = num / 1000000000;
+        return (v < 100 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(1).replace(/\.0$/, '')) + 'B';
     }
 
     // Modal helpers
@@ -882,11 +978,76 @@
                     if (document.getElementById('cardTotalKeys')) document.getElementById('cardTotalKeys').innerText = s.total_keys;
                     if (document.getElementById('cardActiveKeys')) document.getElementById('cardActiveKeys').innerText = s.active_keys;
                     if (document.getElementById('cardTotalModels')) document.getElementById('cardTotalModels').innerText = s.total_models;
-                    if (document.getElementById('cardTotalRequests')) document.getElementById('cardTotalRequests').innerText = formatNumber(s.total_requests);
-                    if (document.getElementById('cardTotalTokens')) document.getElementById('cardTotalTokens').innerText = formatNumber(s.total_tokens);
+                    if (document.getElementById('cardTotalRequests')) {
+                        var el = document.getElementById('cardTotalRequests');
+                        el.innerText = formatCompactNumber(s.total_requests);
+                        el.title = formatNumber(s.total_requests);
+                    }
+                    if (document.getElementById('cardTotalTokens')) {
+                        var el = document.getElementById('cardTotalTokens');
+                        el.innerText = formatCompactNumber(s.total_tokens);
+                        el.title = formatNumber(s.total_tokens);
+                    }
                     if (document.getElementById('cardCacheHitRate')) document.getElementById('cardCacheHitRate').innerText = s.cache_hit_rate + '%';
                     if (document.getElementById('cardQueueActive')) document.getElementById('cardQueueActive').innerText = s.active_requests + '/' + s.max_concurrent;
                     if (document.getElementById('cardQueuedRequests')) document.getElementById('cardQueuedRequests').innerText = s.queued_requests;
+                }
+
+                // Update GPU Temperature & Metrics
+                if (data.gpu_metrics) {
+                    var gm = data.gpu_metrics;
+                    var tempStr = gm.temperature !== null ? gm.temperature + '°C' : 'N/A';
+                    var color = gm.color || '#8b949e';
+                    var bgColor = gm.bg_color || 'rgba(139, 148, 158, 0.15)';
+                    var label = gm.label || 'در دسترس نیست';
+
+                    // Header badge
+                    var hBadge = document.getElementById('headerGpuBadge');
+                    var hTemp = document.getElementById('headerGpuTemp');
+                    if (hBadge && hTemp) {
+                        hTemp.innerText = tempStr;
+                        hBadge.style.color = color;
+                        hBadge.style.backgroundColor = bgColor;
+                        hBadge.style.borderColor = color;
+                        hBadge.title = label;
+                    }
+
+                    // Top Stat Card
+                    var cCard = document.getElementById('cardGpuTempCard');
+                    var cTemp = document.getElementById('cardGpuTemp');
+                    var cIcon = document.getElementById('cardGpuTempIcon');
+                    if (cTemp) {
+                        cTemp.innerText = tempStr;
+                        cTemp.style.color = color;
+                        cTemp.title = 'وضعیت دمای کارت گرافیک: ' + label;
+                    }
+                    if (cIcon) {
+                        cIcon.style.color = color;
+                        cIcon.style.backgroundColor = bgColor;
+                    }
+                    if (cCard) {
+                        cCard.style.borderColor = color + '40';
+                    }
+
+                    // vLLM telemetry metric box
+                    var mTemp = document.getElementById('metricGpuTemp');
+                    var mStatus = document.getElementById('metricGpuTempStatus');
+                    var mBar = document.getElementById('metricGpuTempBar');
+                    if (mTemp) {
+                        mTemp.innerText = tempStr;
+                        mTemp.style.color = color;
+                    }
+                    if (mStatus) {
+                        mStatus.innerText = label;
+                        mStatus.style.color = color;
+                        mStatus.style.backgroundColor = bgColor;
+                        mStatus.style.borderColor = color;
+                    }
+                    if (mBar) {
+                        var pct = gm.temperature !== null ? Math.min(100, Math.max(0, gm.temperature)) : 0;
+                        mBar.style.width = pct + '%';
+                        mBar.style.backgroundColor = color;
+                    }
                 }
 
                 // Update vLLM Telemetry Metrics

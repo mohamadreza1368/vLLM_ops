@@ -34,12 +34,16 @@
 
 ### 💎 Real-Time Observability & Dashboards
 - **Admin Management Dashboard (`/admin`)**:
-  - Live vLLM Prometheus metrics: real-time KV cache utilization %, waiting/running request queues, and generation throughput (tokens/sec).
-  - 7-day request analytics & interactive charts.
-  - Complete API key lifecycle management (creation, rotation, RPM limits, quota enforcement).
-  - Smart prompt inspector with formatted chat view, unescaped syntax-colored JSON tree, and raw prompt/completion logs.
+  - **Live GPU Temperature Telemetry**: Direct `nvidia-smi` polling with 3-tier status colors (`< 60°C` Green, `60°C - 80°C` Yellow, `> 80°C` Red) displayed across header badges, top stat cards, and progress meters.
+  - **Compact Number Formatting**: Automatic human-readable scaling (`1K`, `1M`, `2B`) for large request and token metrics with exact full counts on hover tooltips.
+  - **Live vLLM Prometheus Metrics**: Real-time KV cache utilization %, waiting/running request queues, generation & prompt throughput (tokens/sec).
+  - **7-Day Request Analytics**: Pure CSS bar charts with cached response breakdown.
+  - **Complete API Key Lifecycle**: Creation, instant secret generation, key rotation, RPM editing, and quota controls.
+  - **Granular Usage & Log Governance**: Reset daily or lifetime token usage, selectively purge request audit logs, and toggle request logging per key (`log_requests`) to save database disk space without affecting token counters.
+  - **Smart Prompt Inspector**: Formatted chat messages view, unescaped syntax-colored JSON tree, and raw prompt/completion payloads.
 - **User Token Usage Dashboard (`/dashboard`)**:
   - Self-service usage monitoring portal for end-users and client applications.
+  - Works reliably even if quotas are completely exhausted (no 429 errors breaking usage statistics).
   - Offline, pure CSS conic-gradient pie charts for **Lifetime Total Token Usage** and **Daily Token Usage** against allocated quotas.
   - On-demand manual refresh ("دریافت آمار") and automatic 1-hour background refresh for open browser sessions.
   - Real-time OpenAI-compatible raw JSON usage inspector.

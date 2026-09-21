@@ -21,7 +21,11 @@ def log_api_request(
         today = now[:10]
 
         with get_db_connection() as db:
-            # 1. Update API Key usage counters atomically
+            # Check if request payload logging is enabled for this API key
+            key_row = db.execute("SELECT log_requests FROM api_keys WHERE id = ?", (api_key_id,)).fetchone()
+            log_enabled = bool(key_row["log_requests"]) if key_row and "log_requests" in key_row.keys() else True
+
+            # 1. Update API Key usage counters atomically (always updated for quota tracking)
             db.execute(
                 """
                 UPDATE api_keys
@@ -37,15 +41,16 @@ def log_api_request(
                 (total_tokens, today, total_tokens, total_tokens, today, now, api_key_id),
             )
 
-            # 2. Record individual request log
-            db.execute(
-                """
-                INSERT INTO request_logs (
-                    api_key_id, endpoint, model, prompt, completion,
-                    total_tokens, prompt_tokens, completion_tokens, cached, created_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+            # 2. Record individual request log if logging is enabled
+            if log_enabled:
+                db.execute(
+                    """
+                    INSERT INTO request_logs (
+                        api_key_id, endpoint, model, prompt, completion,
+                        total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
                 (
                     api_key_id,
                     endpoint,

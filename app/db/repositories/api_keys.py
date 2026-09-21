@@ -16,6 +16,7 @@ class ApiKeyRepository:
         total_tokens_limit: int = 0,
         daily_tokens_limit: int = 0,
         priority: int = 2,
+        log_requests: int = 1,
         db_path: Optional[str] = None,
     ) -> Tuple[str, Dict[str, Any]]:
         """Generate and store a new API Key."""
@@ -29,9 +30,9 @@ class ApiKeyRepository:
                 INSERT INTO api_keys (
                     user_name, key_prefix, key_hash, is_active, rpm_limit,
                     total_tokens_limit, tokens_used, daily_tokens_limit, daily_tokens_used,
-                    daily_reset_date, expires_at, priority, created_at
+                    daily_reset_date, expires_at, priority, log_requests, created_at
                 )
-                VALUES (?, ?, ?, 1, ?, ?, 0, ?, 0, ?, ?, ?, ?)
+                VALUES (?, ?, ?, 1, ?, ?, 0, ?, 0, ?, ?, ?, ?, ?)
                 """,
                 (
                     user_name,
@@ -43,6 +44,7 @@ class ApiKeyRepository:
                     today,
                     expires_at,
                     priority,
+                    1 if log_requests else 0,
                     now,
                 ),
             )
@@ -85,6 +87,7 @@ class ApiKeyRepository:
                     k.daily_reset_date,
                     k.expires_at,
                     k.priority,
+                    COALESCE(k.log_requests, 1) AS log_requests,
                     k.created_at,
                     k.last_used_at,
                     COUNT(r.id) AS request_count
@@ -231,3 +234,34 @@ class ApiKeyRepository:
                 (today,),
             )
             return cur.rowcount
+
+    @staticmethod
+    def reset_total_usage(key_id: int, db_path: Optional[str] = None) -> bool:
+        """Explicitly reset total lifetime tokens used to 0 for a specific API key."""
+        with get_db_connection(db_path) as db:
+            cur = db.execute(
+                """
+                UPDATE api_keys
+                SET tokens_used = 0
+                WHERE id = ?
+                """,
+                (key_id,),
+            )
+            return cur.rowcount > 0
+
+    @staticmethod
+    def reset_all_total_usage(db_path: Optional[str] = None) -> int:
+        """Reset total lifetime tokens used to 0 for all active API keys."""
+        with get_db_connection(db_path) as db:
+            cur = db.execute("UPDATE api_keys SET tokens_used = 0")
+            return cur.rowcount
+
+    @staticmethod
+    def update_logging_status(key_id: int, log_requests: bool, db_path: Optional[str] = None) -> bool:
+        """Enable or disable request payload logging for a specific API key."""
+        with get_db_connection(db_path) as db:
+            cur = db.execute(
+                "UPDATE api_keys SET log_requests = ? WHERE id = ?",
+                (1 if log_requests else 0, key_id),
+            )
+            return cur.rowcount > 0
