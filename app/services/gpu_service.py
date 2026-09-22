@@ -1,3 +1,5 @@
+import ctypes
+import json
 import os
 import shutil
 import subprocess
@@ -8,6 +10,88 @@ _gpu_temp_cache: Dict[str, Any] = {
     "data": None,
     "timestamp": 0.0,
 }
+
+
+def _query_nvml() -> Optional[List[Dict[str, Any]]]:
+    """
+    Directly query NVIDIA NVML (libnvidia-ml.so.1 / nvml.dll) using ctypes.
+    This works inside Docker containers when NVIDIA_DRIVER_CAPABILITIES=utility is set,
+    even if the nvidia-smi CLI binary is not present in PATH.
+    """
+    lib_candidates = [
+        "libnvidia-ml.so.1",
+        "libnvidia-ml.so",
+        "/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1",
+        "/usr/lib/x86_64-linux-gnu/libnvidia-ml.so",
+        "/usr/local/nvidia/lib64/libnvidia-ml.so.1",
+        "/usr/local/cuda/lib64/stubs/libnvidia-ml.so",
+        "nvml.dll",
+        r"C:\Windows\System32\nvml.dll",
+        r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll",
+    ]
+
+    nvml = None
+    for lib_path in lib_candidates:
+        try:
+            nvml = ctypes.CDLL(lib_path)
+            if nvml:
+                break
+        except Exception:
+            continue
+
+    if not nvml:
+        return None
+
+    try:
+        init_fn = getattr(nvml, "nvmlInit_v2", getattr(nvml, "nvmlInit", None))
+        if not init_fn or init_fn() != 0:
+            return None
+
+        device_count = ctypes.c_uint()
+        get_count = getattr(nvml, "nvmlDeviceGetCount_v2", getattr(nvml, "nvmlDeviceGetCount", None))
+        if not get_count or get_count(ctypes.byref(device_count)) != 0:
+            if hasattr(nvml, "nvmlShutdown"):
+                nvml.nvmlShutdown()
+            return None
+
+        gpus: List[Dict[str, Any]] = []
+        get_handle = getattr(
+            nvml, "nvmlDeviceGetHandleByIndex_v2", getattr(nvml, "nvmlDeviceGetHandleByIndex", None)
+        )
+        get_temp = getattr(nvml, "nvmlDeviceGetTemperature", None)
+        get_name = getattr(nvml, "nvmlDeviceGetName", None)
+
+        if not get_handle or not get_temp:
+            if hasattr(nvml, "nvmlShutdown"):
+                nvml.nvmlShutdown()
+            return None
+
+        for i in range(device_count.value):
+            handle = ctypes.c_void_p()
+            if get_handle(ctypes.c_uint(i), ctypes.byref(handle)) == 0:
+                name = f"GPU {i}"
+                if get_name:
+                    buf = ctypes.create_string_buffer(96)
+                    if get_name(handle, buf, ctypes.c_uint(96)) == 0:
+                        decoded = buf.value.decode("utf-8", errors="ignore").strip()
+                        if decoded:
+                            name = decoded
+
+                temp = ctypes.c_uint()
+                # 0 = NVML_TEMPERATURE_GPU
+                if get_temp(handle, ctypes.c_uint(0), ctypes.byref(temp)) == 0:
+                    gpus.append({
+                        "index": i,
+                        "name": name,
+                        "temperature": int(temp.value),
+                    })
+
+        if hasattr(nvml, "nvmlShutdown"):
+            nvml.nvmlShutdown()
+
+        return gpus if gpus else None
+    except Exception:
+        return None
 
 
 def _find_nvidia_smi() -> Optional[str]:
@@ -29,9 +113,75 @@ def _find_nvidia_smi() -> Optional[str]:
     return None
 
 
+def _query_nvidia_smi() -> Optional[List[Dict[str, Any]]]:
+    """Execute nvidia-smi command-line tool if present."""
+    smi_path = _find_nvidia_smi()
+    if not smi_path:
+        return None
+
+    try:
+        cmd = [
+            smi_path,
+            "--query-gpu=index,name,temperature.gpu",
+            "--format=csv,noheader,nounits",
+        ]
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+            check=False,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            lines = result.stdout.strip().splitlines()
+            gpus: List[Dict[str, Any]] = []
+            for line in lines:
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 3:
+                    try:
+                        idx = int(parts[0])
+                        name = parts[1]
+                        temp_val = int(parts[2])
+                        gpus.append({"index": idx, "name": name, "temperature": temp_val})
+                    except ValueError:
+                        continue
+            return gpus if gpus else None
+    except Exception:
+        pass
+    return None
+
+
+def _query_file_cache() -> Optional[List[Dict[str, Any]]]:
+    """Check if an external monitoring agent or sidecar wrote GPU metrics to a shared file."""
+    paths = [
+        "/app/data/gpu_temp.json",
+        "/tmp/gpu_temp.json",
+    ]
+    for p in paths:
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    if isinstance(data, list):
+                        return data
+                    elif isinstance(data, dict) and "temperature" in data:
+                        return [{
+                            "index": data.get("index", 0),
+                            "name": data.get("name", "GPU 0"),
+                            "temperature": int(data["temperature"]),
+                        }]
+            except Exception:
+                continue
+    return None
+
+
 def get_gpu_temperature() -> Dict[str, Any]:
     """
-    Fetch live GPU temperature in Celsius.
+    Fetch live GPU temperature in Celsius using multiple discovery strategies:
+      1. Direct NVML (libnvidia-ml.so.1 via ctypes)
+      2. nvidia-smi CLI execution
+      3. Shared JSON file cache
+
     Categorizes temperature into 3 tiers:
       - Under 60°C: Normal (Green: #3fb950)
       - 60°C to 80°C: Warning/Warm (Yellow: #d29922)
@@ -43,40 +193,22 @@ def get_gpu_temperature() -> Dict[str, Any]:
     if _gpu_temp_cache["data"] is not None and (now - _gpu_temp_cache["timestamp"]) < 3.0:
         return _gpu_temp_cache["data"]
 
-    smi_path = _find_nvidia_smi()
-    gpus: List[Dict[str, Any]] = []
-    max_temp: Optional[int] = None
+    # 1. Try Direct NVML (fastest & works directly in Docker with GPU capabilities)
+    gpus = _query_nvml()
 
-    if smi_path:
-        try:
-            cmd = [
-                smi_path,
-                "--query-gpu=index,name,temperature.gpu",
-                "--format=csv,noheader,nounits",
-            ]
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=2.0,
-                check=False,
-            )
-            if result.returncode == 0 and result.stdout.strip():
-                lines = result.stdout.strip().splitlines()
-                for line in lines:
-                    parts = [p.strip() for p in line.split(",")]
-                    if len(parts) >= 3:
-                        try:
-                            idx = int(parts[0])
-                            name = parts[1]
-                            temp_val = int(parts[2])
-                            gpus.append({"index": idx, "name": name, "temperature": temp_val})
-                            if max_temp is None or temp_val > max_temp:
-                                max_temp = temp_val
-                        except ValueError:
-                            continue
-        except Exception:
-            pass
+    # 2. Fallback to nvidia-smi executable
+    if not gpus:
+        gpus = _query_nvidia_smi()
+
+    # 3. Fallback to shared file cache
+    if not gpus:
+        gpus = _query_file_cache()
+
+    max_temp: Optional[int] = None
+    if gpus:
+        temps = [g["temperature"] for g in gpus if "temperature" in g and g["temperature"] is not None]
+        if temps:
+            max_temp = max(temps)
 
     # Determine status and color based on exact user specification
     if max_temp is not None:
@@ -112,7 +244,7 @@ def get_gpu_temperature() -> Dict[str, Any]:
         "bg_color": bg_color,
         "label": label,
         "label_en": label_en,
-        "gpus": gpus,
+        "gpus": gpus or [],
         "available": max_temp is not None,
     }
 
