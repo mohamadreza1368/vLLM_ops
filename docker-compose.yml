@@ -9,9 +9,10 @@ services:
     runtime: nvidia
     ipc: host
     environment:
-      # LMCache & Long Context Optimization
+      # LMCache & Long Context Optimization (V0 engine is required for LMCache MPConnector)
       - VLLM_ALLOW_LONG_MAX_MODEL_LEN=${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
-      - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-1}
+      - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-0}
+      - VLLM_USE_V1=${VLLM_USE_V1:-0}
       # Force HuggingFace & Transformers to use local cache without internet lookups
       - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
       - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
