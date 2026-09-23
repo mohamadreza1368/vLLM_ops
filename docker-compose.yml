@@ -1,19 +1,45 @@
 services:
   # -------------------------------------------------------------------------
-  # 1. vLLM Engine with LMCache (GPU Accelerated Inference Server)
+  # 1. LMCache Standalone Server (Dedicated KV Cache Store)
+  # -------------------------------------------------------------------------
+  lmcache:
+    image: ${LMCACHE_IMAGE:-dockerhub.ime.co.ir/lmcache/standalone:nightly}
+    container_name: convertot-lmcache-server
+    restart: unless-stopped
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: >
+      /opt/venv/bin/lmcache server
+      --l1-size-gb ${LMCACHE_L1_SIZE_GB:-60}
+      --eviction-policy ${LMCACHE_EVICTION_POLICY:-LRU}
+      --max-workers ${LMCACHE_MAX_WORKERS:-4}
+      --port ${LMCACHE_PORT:-5555}
+      --chunk-size ${LMCACHE_CHUNK_SIZE:-1568}
+      --separate-object-groups
+
+  # -------------------------------------------------------------------------
+  # 2. vLLM Engine (GPU Accelerated Inference Server with LMCache)
   # -------------------------------------------------------------------------
   vllm:
     image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/lmcache/vllm-openai:latest-nightly}
     container_name: convertot-vllm-backend
     restart: unless-stopped
     runtime: nvidia
+    network_mode: host
     ipc: host
+    depends_on:
+      - lmcache
     environment:
-      # LMCache & Long Context Optimization (V0 engine is required for LMCache MPConnector)
       - VLLM_ALLOW_LONG_MAX_MODEL_LEN=${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
       - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-0}
-      - VLLM_USE_V1=${VLLM_USE_V1:-0}
-      # Force HuggingFace & Transformers to use local cache without internet lookups
       - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
       - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
       - HF_ENDPOINT=${HF_ENDPOINT:-}
@@ -25,9 +51,6 @@ services:
       - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
       # Optional local custom models directory
       - ${MODELS_LOCAL_DIR:-./models}:/models:ro
-    ports:
-      # Direct access to raw vLLM (mapped to host port)
-      - "${VLLM_PORT:-8081}:${VLLM_INTERNAL_PORT:-8000}"
     deploy:
       resources:
         reservations:
@@ -37,27 +60,30 @@ services:
               capabilities: [gpu]
     command: >
       ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
-      --port ${VLLM_INTERNAL_PORT:-8000}
+      --port ${VLLM_PORT:-8005}
       --tensor-parallel-size ${TENSOR_PARALLEL_SIZE:-1}
       --enable-auto-tool-choice
-      --tool-call-parser ${TOOL_CALL_PARSER:-qwen3_xml}
+      --tool-call-parser ${TOOL_CALL_PARSER:-qwen3_coder}
       --reasoning-parser ${REASONING_PARSER:-qwen3}
       --mm-encoder-tp-mode data
-      --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}'
-      --max-model-len ${MAX_MODEL_LEN:-1000000}
-      --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
+      --enable-prefix-caching
+      --mamba-cache-mode align
+      --max-num-batched-tokens ${MAX_NUM_BATCHED_TOKENS:-1568}
+      --max-num-seqs ${MAX_NUM_SEQS:-512}
+      --max-model-len ${MAX_MODEL_LEN:-262144}
+      --kv-cache-dtype ${KV_CACHE_DTYPE:-fp8}
+      --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.5}
+      --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_connector_module_path":"lmcache.integration.vllm.lmcache_mp_connector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://localhost","lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_INTERNAL_PORT:-8000}/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || exit 1"]
       interval: 15s
       timeout: 10s
       retries: 30
       start_period: 120s
-    networks:
-      - convertot_net
 
   # -------------------------------------------------------------------------
-  # 2. Convertot Gateway (FastAPI API Gateway & Management Dashboard)
+  # 3. Convertot Gateway (FastAPI API Gateway & Management Dashboard)
   # -------------------------------------------------------------------------
   gateway:
     build:
@@ -70,6 +96,8 @@ services:
         PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
     container_name: convertot-vllm-gateway
     restart: unless-stopped
+    network_mode: host
+    ipc: host
     depends_on:
       vllm:
         condition: service_healthy
@@ -77,7 +105,7 @@ services:
       # NVIDIA GPU Telemetry access
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=utility,compute
-      - VLLM_BASE_URL=${VLLM_BASE_URL:-http://vllm:8000}
+      - VLLM_BASE_URL=${VLLM_BASE_URL:-http://127.0.0.1:8005}
       - VLLM_API_KEY=${VLLM_API_KEY:-}
       - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
@@ -91,8 +119,7 @@ services:
       - MAX_CONCURRENT_REQUESTS=${MAX_CONCURRENT_REQUESTS:-20}
       - QUEUE_TYPE=${QUEUE_TYPE:-priority}
       - SSE_KEEP_ALIVE_INTERVAL=${SSE_KEEP_ALIVE_INTERVAL:-3.0}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - PORT=${GATEWAY_PORT:-8080}
     volumes:
       # Persistent SQLite DB and request logs
       - ./data:/app/data
@@ -103,11 +130,3 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu, utility]
-    ports:
-      - "${GATEWAY_PORT:-8080}:8080"
-    networks:
-      - convertot_net
-
-networks:
-  convertot_net:
-    driver: bridge
