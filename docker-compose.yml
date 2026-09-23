@@ -7,9 +7,8 @@ services:
     container_name: convertot-lmcache-server
     restart: unless-stopped
     runtime: nvidia
+    network_mode: host
     ipc: host
-    ports:
-      - "${LMCACHE_PORT:-5555}:5555"
     deploy:
       resources:
         reservations:
@@ -41,7 +40,6 @@ services:
     environment:
       - VLLM_ALLOW_LONG_MAX_MODEL_LEN=${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
       - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-0}
-      - VLLM_USE_V1=${VLLM_USE_V1:-0}
       - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
       - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
       - HF_ENDPOINT=${HF_ENDPOINT:-}
@@ -67,13 +65,15 @@ services:
       --enable-auto-tool-choice
       --tool-call-parser ${TOOL_CALL_PARSER:-qwen3_coder}
       --reasoning-parser ${REASONING_PARSER:-qwen3}
+      --mm-encoder-tp-mode ${MM_ENCODER_TP_MODE:-data}
       --enable-prefix-caching
+      --mamba-cache-mode ${MAMBA_CACHE_MODE:-align}
       --max-num-batched-tokens ${MAX_NUM_BATCHED_TOKENS:-1568}
       --max-num-seqs ${MAX_NUM_SEQS:-512}
       --max-model-len ${MAX_MODEL_LEN:-262144}
       --kv-cache-dtype ${KV_CACHE_DTYPE:-fp8}
       --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.5}
-      --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://127.0.0.1","lmcache.mp.port":5555}}'
+      --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_connector_module_path":"lmcache.integration.vllm.lmcache_mp_connector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://localhost","lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')\" || exit 1"]
