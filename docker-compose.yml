@@ -7,8 +7,9 @@ services:
     container_name: convertot-lmcache-server
     restart: unless-stopped
     runtime: nvidia
-    network_mode: host
     ipc: host
+    ports:
+      - "${LMCACHE_PORT:-5555}:5555"
     deploy:
       resources:
         reservations:
