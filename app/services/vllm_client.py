@@ -79,12 +79,28 @@ class VLLMClient:
 
     async def check_health(self) -> bool:
         """Check if vLLM backend server is healthy and reachable."""
+        status = await self.get_health_status()
+        return status == "healthy"
+
+    async def get_health_status(self) -> str:
+        """
+        Check vLLM backend server detailed health:
+          - 'healthy': HTTP 200 on /health
+          - 'loading': Connection refused or 503 while port or GPU is active
+          - 'offline': Unreachable or timeout
+        """
         try:
             client = self._get_client()
             response = await client.get("/health", timeout=3.0)
-            return response.status_code == 200
+            if response.status_code == 200:
+                return "healthy"
+            elif response.status_code == 503:
+                return "loading"
+            return "offline"
+        except httpx.ConnectError:
+            return "loading"
         except Exception:
-            return False
+            return "offline"
 
     async def list_models(self) -> List[Dict[str, Any]]:
         """Fetch active models from vLLM standard GET /v1/models."""

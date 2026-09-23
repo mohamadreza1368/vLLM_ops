@@ -114,6 +114,11 @@
         box-shadow: 0 0 10px #3fb950;
     }
 
+    .pulse-loading {
+        background: #d29922;
+        box-shadow: 0 0 10px #d29922;
+    }
+
     .pulse-offline {
         background: #f85149;
         box-shadow: 0 0 10px #f85149;
@@ -1062,12 +1067,15 @@
                 }
 
                 // Update vLLM Engine status dot & text
-                if (data.vllm_healthy !== undefined) {
+                if (data.vllm_healthy !== undefined || data.vllm_status !== undefined) {
                     var statusDot = document.getElementById('statusDot');
                     var statusText = document.getElementById('statusText');
-                    if (data.vllm_healthy) {
+                    if (data.vllm_healthy || data.vllm_status === 'healthy') {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-online'; }
                         if (statusText) { statusText.className = 'text-success'; statusText.innerText = 'آنلاین و آماده'; }
+                    } else if (data.vllm_status === 'loading') {
+                        if (statusDot) { statusDot.className = 'pulse-dot pulse-loading'; }
+                        if (statusText) { statusText.className = 'text-warning'; statusText.innerText = 'در حال راه‌اندازی و لود مدل...'; }
                     } else {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-offline'; }
                         if (statusText) { statusText.className = 'text-danger'; statusText.innerText = 'آفلاین / در دسترس نیست'; }

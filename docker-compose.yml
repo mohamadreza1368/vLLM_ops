@@ -77,10 +77,10 @@ services:
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')\" || exit 1"]
-      interval: 15s
-      timeout: 10s
-      retries: 40
-      start_period: 300s
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 600s
 
   # -------------------------------------------------------------------------
   # 3. Convertot Gateway (FastAPI API Gateway & Management Dashboard)

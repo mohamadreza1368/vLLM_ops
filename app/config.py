@@ -26,7 +26,7 @@ class Settings:
 
     @property
     def vllm_base_url(self) -> str:
-        return os.getenv("VLLM_BASE_URL", "http://vllm:8000").rstrip("/")
+        return os.getenv("VLLM_BASE_URL", "http://127.0.0.1:8005").rstrip("/")
 
     @property
     def vllm_api_key(self) -> str:

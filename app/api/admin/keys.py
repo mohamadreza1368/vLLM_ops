@@ -161,6 +161,7 @@ async def live_stats():
 
     vllm_client = get_vllm_client()
     vllm_healthy = False
+    vllm_status = "offline"
     vllm_metrics: Dict[str, Any] = {
         "gpu_cache_usage_percent": 0.0,
         "num_requests_running": 0,
@@ -171,14 +172,15 @@ async def live_stats():
     }
 
     try:
-        health_task = vllm_client.check_health()
+        status_task = vllm_client.get_health_status()
         metrics_task = vllm_client.get_metrics()
         results = await asyncio.wait_for(
-            asyncio.gather(health_task, metrics_task, return_exceptions=True),
+            asyncio.gather(status_task, metrics_task, return_exceptions=True),
             timeout=2.0,
         )
-        if isinstance(results[0], bool):
-            vllm_healthy = results[0]
+        if isinstance(results[0], str):
+            vllm_status = results[0]
+            vllm_healthy = (vllm_status == "healthy")
         if isinstance(results[1], dict):
             vllm_metrics = results[1]
     except Exception:
@@ -209,6 +211,7 @@ async def live_stats():
     return {
         "stats": stats,
         "vllm_healthy": vllm_healthy,
+        "vllm_status": vllm_status,
         "vllm_metrics": vllm_metrics,
         "gpu_metrics": gpu_metrics,
         "vllm_base_url": settings.vllm_base_url,
