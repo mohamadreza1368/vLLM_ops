@@ -22,7 +22,6 @@ services:
       --eviction-policy ${LMCACHE_EVICTION_POLICY:-LRU}
       --max-workers ${LMCACHE_MAX_WORKERS:-4}
       --port ${LMCACHE_PORT:-5555}
-      --web-port ${LMCACHE_WEB_PORT:-5556}
       --chunk-size ${LMCACHE_CHUNK_SIZE:-1568}
       --separate-object-groups
 

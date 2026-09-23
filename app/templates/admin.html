@@ -601,9 +601,10 @@
                     <th>مصرف روزانه</th>
                     <th>کل مصرف توکن</th>
                     <th>انقضا</th>
+                    <th>مدل‌های مجاز</th>
                     <th>وضعیت</th>
                     <th>ثبت لاگ</th>
-                    <th style="width: 140px; text-align: center;">عملیات</th>
+                    <th style="width: 170px; text-align: center;">عملیات</th>
                 </tr>
             </thead>
             <tbody id="keysTableBody">
@@ -677,6 +678,15 @@
                         {% endif %}
                     </td>
                     <td>
+                        <div style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ key.assigned_model_names | join(', ') }}">
+                            {% if key.assigned_model_ids %}
+                            <span class="badge badge-accent font-mono" style="font-size: 11px;">{{ key.assigned_model_ids | length }} مدل</span>
+                            {% else %}
+                            <span class="badge badge-neutral" style="font-size: 11px;">همه مدل‌ها</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
                         <form action="/admin/keys/{{ key.id }}/toggle" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             {% if key.is_active %}
@@ -706,8 +716,11 @@
                     </td>
                     <td style="text-align: center;">
                         <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});' title="تخصیص مدل‌های مجاز برای این کاربر" style="color: #58a6ff; border-color: rgba(88, 166, 255, 0.4);">
+                                🤖 مدل‌ها
+                            </button>
                             <a href="/admin/keys/{{ key.id }}" class="btn btn-outline btn-sm" title="مشاهده لاگ‌های این کلید">
-                                📜 لاگ‌ها
+                                📜
                             </a>
                             <button class="btn btn-outline btn-sm" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="ویرایش سهمیه و انقضا">
                                 ⚙️
@@ -729,7 +742,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="10" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    <td colspan="11" style="text-align: center; padding: 40px; color: var(--text-muted);">
                         هنوز هیچ کلید API ایجاد نشده است. روی دکمه «ایجاد کلید جدید» کلیک کنید.
                     </td>
                 </tr>
@@ -871,6 +884,54 @@
     </div>
 </div>
 
+<!-- Modal: Edit Key Allowed Models -->
+<div class="modal-backdrop" id="editKeyModelsModal">
+    <div class="modal-box" style="max-width: 550px;">
+        <div class="modal-header">
+            <h3>🤖 تخصیص مدل‌های مجاز</h3>
+            <button class="modal-close" onclick="closeModal('editKeyModelsModal');">&times;</button>
+        </div>
+        <form id="editKeyModelsForm" method="post" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <p style="margin-bottom: 12px;">انتخاب مدل‌های مجاز برای کاربر: <strong id="editKeyModelsUserName" class="text-accent"></strong></p>
+            <div style="background: rgba(88, 166, 255, 0.1); border: 1px solid rgba(88, 166, 255, 0.25); border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #79c0ff; margin-bottom: 16px;">
+                💡 <strong>نکته:</strong> در صورتی که هیچ مدلی را تیک نزنید، این کاربر به <strong>همه مدل‌های فعال</strong> دسترسی خواهد داشت. با تیک زدن یک یا چند مدل، دسترسی کاربر دقیقاً به همان مدل‌ها محدود می‌شود.
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span class="text-muted" style="font-size: 12px;">فهرست مدل‌ها:</span>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="toggleAllModalModels(true);">انتخاب همه</button>
+                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="toggleAllModalModels(false);">لغو همه</button>
+                </div>
+            </div>
+
+            <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 14px; background: #0d1117; margin-bottom: 20px;">
+                {% for m in all_models %}
+                <label style="display: flex; align-items: center; justify-content: space-between; padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" name="model_ids" value="{{ m.id }}" class="modal-model-checkbox" style="width: auto;">
+                        <span class="font-mono text-accent" style="font-size: 13px; font-weight: 600;">{{ m.name }}</span>
+                    </div>
+                    {% if m.is_enabled %}
+                    <span class="badge badge-success" style="font-size: 10px;">فعال</span>
+                    {% else %}
+                    <span class="badge badge-danger" style="font-size: 10px;">غیرفعال سرور</span>
+                    {% endif %}
+                </label>
+                {% else %}
+                <div class="text-muted" style="text-align: center; padding: 20px; font-size: 13px;">مدلی در سیستم ثبت نشده است. ابتدا همگام‌سازی مدل‌ها را انجام دهید.</div>
+                {% endfor %}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editKeyModelsModal');">انصراف</button>
+                <button type="submit" class="btn btn-primary">ذخیره دسترسی‌ها</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block extra_scripts %}
@@ -923,6 +984,26 @@
         document.getElementById('editTotalQuota').value = totalQuota || 0;
         document.getElementById('editExpiresAt').value = expiresAt ? expiresAt.substring(0, 16) : '';
         openModal('editQuotaModal');
+    }
+
+    function openKeyModelsModal(keyId, userName, assignedModelIds) {
+        document.getElementById('editKeyModelsForm').action = '/admin/keys/' + keyId + '/models';
+        document.getElementById('editKeyModelsUserName').innerText = userName;
+        
+        var assignedSet = new Set((assignedModelIds || []).map(Number));
+        var checkboxes = document.querySelectorAll('.modal-model-checkbox');
+        checkboxes.forEach(function(cb) {
+            cb.checked = assignedSet.has(Number(cb.value));
+        });
+        
+        openModal('editKeyModelsModal');
+    }
+
+    function toggleAllModalModels(check) {
+        var checkboxes = document.querySelectorAll('.modal-model-checkbox');
+        checkboxes.forEach(function(cb) {
+            cb.checked = check;
+        });
     }
 
     // Filter, Search, and Sort API Keys Table

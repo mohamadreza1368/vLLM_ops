@@ -62,8 +62,22 @@ async def dashboard(request: Request):
     csrf_token = get_or_create_csrf_token(request)
 
     # 1. Fast SQLite database queries (< 2ms)
-    keys = ApiKeyRepository.list_all_with_stats()
+    raw_keys = ApiKeyRepository.list_all_with_stats()
     models = ModelRepository.list_all()
+
+    keys = []
+    for k in raw_keys:
+        k_dict = dict(k)
+        assigned_ids = list(ModelRepository.get_assigned_model_ids_for_key(k_dict["id"]))
+        k_dict["assigned_model_ids"] = assigned_ids
+        # If assigned_ids is empty, user has access to all models
+        if assigned_ids:
+            assigned_names = [m["name"] for m in models if m["id"] in assigned_ids]
+            k_dict["assigned_model_names"] = assigned_names
+        else:
+            k_dict["assigned_model_names"] = ["همه مدل‌ها"]
+        keys.append(k_dict)
+
     total_logs = LogRepository.count_total()
     tokens_stats = LogRepository.get_tokens_stats()
     daily_stats = LogRepository.get_daily_stats(days=7)
