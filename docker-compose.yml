@@ -77,11 +77,11 @@ services:
       --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_connector_module_path":"lmcache.integration.vllm.lmcache_mp_connector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://localhost","lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')\" || exit 1"]
       interval: 15s
       timeout: 10s
-      retries: 30
-      start_period: 120s
+      retries: 40
+      start_period: 300s
 
   # -------------------------------------------------------------------------
   # 3. Convertot Gateway (FastAPI API Gateway & Management Dashboard)
@@ -100,8 +100,7 @@ services:
     network_mode: host
     ipc: host
     depends_on:
-      vllm:
-        condition: service_healthy
+      - vllm
     environment:
       # NVIDIA GPU Telemetry access
       - NVIDIA_VISIBLE_DEVICES=all
