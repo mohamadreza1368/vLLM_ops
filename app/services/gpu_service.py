@@ -1,15 +1,46 @@
 import ctypes
+import ctypes.util
+import glob
 import json
+import logging
 import os
 import shutil
 import subprocess
 import time
 from typing import Any, Dict, List, Optional
 
+logger = logging.getLogger(__name__)
+
 _gpu_temp_cache: Dict[str, Any] = {
     "data": None,
     "timestamp": 0.0,
 }
+
+_nvml_initialized = False
+
+
+def _query_pynvml() -> Optional[List[Dict[str, Any]]]:
+    """Query GPU metrics using pynvml (nvidia-ml-py) if installed."""
+    try:
+        import pynvml
+        pynvml.nvmlInit()
+        count = pynvml.nvmlDeviceGetCount()
+        gpus: List[Dict[str, Any]] = []
+        for i in range(count):
+            handle = pynvml.nvmlDeviceGetHandleByIndex(i)
+            name = pynvml.nvmlDeviceGetName(handle)
+            if isinstance(name, bytes):
+                name = name.decode("utf-8", errors="ignore")
+            temp = pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU)
+            gpus.append({
+                "index": i,
+                "name": str(name),
+                "temperature": int(temp),
+            })
+        return gpus if gpus else None
+    except Exception as exc:
+        logger.debug(f"pynvml query not available: {exc}")
+        return None
 
 
 def _query_nvml() -> Optional[List[Dict[str, Any]]]:
@@ -18,17 +49,34 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
     This works inside Docker containers when NVIDIA_DRIVER_CAPABILITIES=utility is set,
     even if the nvidia-smi CLI binary is not present in PATH.
     """
+    global _nvml_initialized
+
     lib_candidates = [
         "libnvidia-ml.so.1",
         "libnvidia-ml.so",
         "/usr/lib/x86_64-linux-gnu/libnvidia-ml.so.1",
         "/usr/lib/x86_64-linux-gnu/libnvidia-ml.so",
+        "/usr/lib/x86_64-linux-gnu/nvidia/current/libnvidia-ml.so.1",
+        "/usr/lib64/libnvidia-ml.so.1",
+        "/usr/lib64/libnvidia-ml.so",
+        "/usr/lib/libnvidia-ml.so.1",
+        "/usr/lib/libnvidia-ml.so",
         "/usr/local/nvidia/lib64/libnvidia-ml.so.1",
+        "/usr/local/nvidia/lib/libnvidia-ml.so.1",
         "/usr/local/cuda/lib64/stubs/libnvidia-ml.so",
+        "/usr/lib/wsl/lib/libnvidia-ml.so.1",
         "nvml.dll",
         r"C:\Windows\System32\nvml.dll",
         r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll",
     ]
+
+    for name in ("nvidia-ml", "nvml"):
+        try:
+            found = ctypes.util.find_library(name)
+            if found and found not in lib_candidates:
+                lib_candidates.insert(0, found)
+        except Exception:
+            pass
 
     nvml = None
     for lib_path in lib_candidates:
@@ -44,14 +92,30 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
 
     try:
         init_fn = getattr(nvml, "nvmlInit_v2", getattr(nvml, "nvmlInit", None))
-        if not init_fn or init_fn() != 0:
+        if not init_fn:
             return None
+
+        init_fn.restype = ctypes.c_int
+        init_fn.argtypes = []
+
+        if not _nvml_initialized:
+            ret = init_fn()
+            # 0 = NVML_SUCCESS, 5 = NVML_ERROR_ALREADY_INITIALIZED
+            if ret == 0 or ret == 5:
+                _nvml_initialized = True
+            else:
+                logger.debug(f"nvmlInit failed with return code {ret}")
+                return None
 
         device_count = ctypes.c_uint()
         get_count = getattr(nvml, "nvmlDeviceGetCount_v2", getattr(nvml, "nvmlDeviceGetCount", None))
-        if not get_count or get_count(ctypes.byref(device_count)) != 0:
-            if hasattr(nvml, "nvmlShutdown"):
-                nvml.nvmlShutdown()
+        if not get_count:
+            return None
+
+        get_count.restype = ctypes.c_int
+        get_count.argtypes = [ctypes.POINTER(ctypes.c_uint)]
+
+        if get_count(ctypes.byref(device_count)) != 0:
             return None
 
         gpus: List[Dict[str, Any]] = []
@@ -62,13 +126,21 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
         get_name = getattr(nvml, "nvmlDeviceGetName", None)
 
         if not get_handle or not get_temp:
-            if hasattr(nvml, "nvmlShutdown"):
-                nvml.nvmlShutdown()
             return None
+
+        get_handle.restype = ctypes.c_int
+        get_handle.argtypes = [ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)]
+
+        get_temp.restype = ctypes.c_int
+        get_temp.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_uint)]
+
+        if get_name:
+            get_name.restype = ctypes.c_int
+            get_name.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint]
 
         for i in range(device_count.value):
             handle = ctypes.c_void_p()
-            if get_handle(ctypes.c_uint(i), ctypes.byref(handle)) == 0:
+            if get_handle(ctypes.c_uint(i), ctypes.byref(handle)) == 0 and handle.value:
                 name = f"GPU {i}"
                 if get_name:
                     buf = ctypes.create_string_buffer(96)
@@ -86,11 +158,9 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
                         "temperature": int(temp.value),
                     })
 
-        if hasattr(nvml, "nvmlShutdown"):
-            nvml.nvmlShutdown()
-
         return gpus if gpus else None
-    except Exception:
+    except Exception as exc:
+        logger.debug(f"Exception during NVML ctypes query: {exc}")
         return None
 
 
@@ -104,6 +174,7 @@ def _find_nvidia_smi() -> Optional[str]:
         "/usr/bin/nvidia-smi",
         "/usr/local/nvidia/bin/nvidia-smi",
         "/usr/local/cuda/bin/nvidia-smi",
+        "/usr/lib/wsl/lib/nvidia-smi",
         r"C:\Windows\System32\nvidia-smi.exe",
         r"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe",
     ]
@@ -146,6 +217,28 @@ def _query_nvidia_smi() -> Optional[List[Dict[str, Any]]]:
                     except ValueError:
                         continue
             return gpus if gpus else None
+    except Exception as exc:
+        logger.debug(f"nvidia-smi execution error: {exc}")
+    return None
+
+
+def _query_sysfs() -> Optional[List[Dict[str, Any]]]:
+    """Fallback: read GPU temperature from /sys/class/hwmon if available."""
+    try:
+        for name_path in glob.glob("/sys/class/hwmon/hwmon*/name"):
+            try:
+                with open(name_path, "r", encoding="utf-8") as f:
+                    dev_name = f.read().strip()
+                if "nvidia" in dev_name.lower() or "nouveau" in dev_name.lower():
+                    dir_path = os.path.dirname(name_path)
+                    temp_path = os.path.join(dir_path, "temp1_input")
+                    if os.path.exists(temp_path):
+                        with open(temp_path, "r", encoding="utf-8") as tf:
+                            val = int(tf.read().strip())
+                            temp_c = val // 1000 if val > 1000 else val
+                            return [{"index": 0, "name": dev_name, "temperature": temp_c}]
+            except Exception:
+                continue
     except Exception:
         pass
     return None
@@ -178,9 +271,11 @@ def _query_file_cache() -> Optional[List[Dict[str, Any]]]:
 def get_gpu_temperature() -> Dict[str, Any]:
     """
     Fetch live GPU temperature in Celsius using multiple discovery strategies:
-      1. Direct NVML (libnvidia-ml.so.1 via ctypes)
-      2. nvidia-smi CLI execution
-      3. Shared JSON file cache
+      1. pynvml (nvidia-ml-py) if installed
+      2. Direct NVML (libnvidia-ml.so.1 via ctypes)
+      3. nvidia-smi CLI execution
+      4. Linux sysfs / hwmon
+      5. Shared JSON file cache
 
     Categorizes temperature into 3 tiers:
       - Under 60°C: Normal (Green: #3fb950)
@@ -193,14 +288,22 @@ def get_gpu_temperature() -> Dict[str, Any]:
     if _gpu_temp_cache["data"] is not None and (now - _gpu_temp_cache["timestamp"]) < 3.0:
         return _gpu_temp_cache["data"]
 
-    # 1. Try Direct NVML (fastest & works directly in Docker with GPU capabilities)
-    gpus = _query_nvml()
+    # 1. Try pynvml (if installed)
+    gpus = _query_pynvml()
 
-    # 2. Fallback to nvidia-smi executable
+    # 2. Try Direct NVML (fastest & works directly in Docker with runtime: nvidia)
+    if not gpus:
+        gpus = _query_nvml()
+
+    # 3. Fallback to nvidia-smi executable
     if not gpus:
         gpus = _query_nvidia_smi()
 
-    # 3. Fallback to shared file cache
+    # 4. Fallback to sysfs hwmon
+    if not gpus:
+        gpus = _query_sysfs()
+
+    # 5. Fallback to shared file cache
     if not gpus:
         gpus = _query_file_cache()
 

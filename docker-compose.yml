@@ -96,6 +96,7 @@ services:
         PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
     container_name: convertot-vllm-gateway
     restart: unless-stopped
+    runtime: nvidia
     network_mode: host
     ipc: host
     depends_on:

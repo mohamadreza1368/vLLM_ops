@@ -144,6 +144,16 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         print(f"[Convertot vLLM] Initial model sync note: {exc}")
 
+    try:
+        from .services.gpu_service import get_gpu_temperature
+        gpu_init = get_gpu_temperature()
+        if gpu_init.get("available"):
+            print(f"[Convertot vLLM] GPU Telemetry initialized: {gpu_init.get('temperature')}°C ({gpu_init.get('gpus')})")
+        else:
+            print(f"[Convertot vLLM] GPU Telemetry note: Direct GPU telemetry not yet detected ({gpu_init.get('label_en')})")
+    except Exception as exc:
+        print(f"[Convertot vLLM] GPU Telemetry startup note: {exc}")
+
     yield
 
     await vllm_client.close()

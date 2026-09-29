@@ -24,14 +24,16 @@ def test_gpu_temperature_fallback():
     _gpu_temp_cache["data"] = None
     _gpu_temp_cache["timestamp"] = 0.0
 
-    with patch("app.services.gpu_service._query_nvml", return_value=None):
-        with patch("app.services.gpu_service._find_nvidia_smi", return_value=None):
-            with patch("app.services.gpu_service._query_file_cache", return_value=None):
-                res = get_gpu_temperature()
-                assert res["temperature"] is None
-                assert res["status"] == "unknown"
-                assert res["available"] is False
-                assert res["color"] == "#8b949e"
+    with patch("app.services.gpu_service._query_pynvml", return_value=None):
+        with patch("app.services.gpu_service._query_nvml", return_value=None):
+            with patch("app.services.gpu_service._find_nvidia_smi", return_value=None):
+                with patch("app.services.gpu_service._query_sysfs", return_value=None):
+                    with patch("app.services.gpu_service._query_file_cache", return_value=None):
+                        res = get_gpu_temperature()
+                        assert res["temperature"] is None
+                        assert res["status"] == "unknown"
+                        assert res["available"] is False
+                        assert res["color"] == "#8b949e"
 
 
 def test_gpu_temperature_nvml():
@@ -39,12 +41,13 @@ def test_gpu_temperature_nvml():
     _gpu_temp_cache["timestamp"] = 0.0
 
     mock_gpus = [{"index": 0, "name": "NVIDIA RTX 4090", "temperature": 52}]
-    with patch("app.services.gpu_service._query_nvml", return_value=mock_gpus):
-        res = get_gpu_temperature()
-        assert res["temperature"] == 52
-        assert res["status"] == "normal"
-        assert res["color"] == "#3fb950"
-        assert res["available"] is True
+    with patch("app.services.gpu_service._query_pynvml", return_value=None):
+        with patch("app.services.gpu_service._query_nvml", return_value=mock_gpus):
+            res = get_gpu_temperature()
+            assert res["temperature"] == 52
+            assert res["status"] == "normal"
+            assert res["color"] == "#3fb950"
+            assert res["available"] is True
 
 
 def test_gpu_temperature_tiers():
@@ -66,11 +69,12 @@ def test_gpu_temperature_tiers():
         mock_proc.returncode = 0
         mock_proc.stdout = f"0, NVIDIA RTX 4090, {temp}\n"
 
-        with patch("app.services.gpu_service._query_nvml", return_value=None):
-            with patch("app.services.gpu_service._find_nvidia_smi", return_value="/usr/bin/nvidia-smi"):
-                with patch("subprocess.run", return_value=mock_proc):
-                    res = get_gpu_temperature()
-                    assert res["temperature"] == temp
-                    assert res["status"] == expected_status
-                    assert res["color"] == expected_color
-                    assert res["available"] is True
+        with patch("app.services.gpu_service._query_pynvml", return_value=None):
+            with patch("app.services.gpu_service._query_nvml", return_value=None):
+                with patch("app.services.gpu_service._find_nvidia_smi", return_value="/usr/bin/nvidia-smi"):
+                    with patch("subprocess.run", return_value=mock_proc):
+                        res = get_gpu_temperature()
+                        assert res["temperature"] == temp
+                        assert res["status"] == expected_status
+                        assert res["color"] == expected_color
+                        assert res["available"] is True

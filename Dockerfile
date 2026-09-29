@@ -54,6 +54,8 @@ COPY run.py .
 RUN mkdir -p /app/data && \
     addgroup --system --gid 1000 convertot && \
     adduser --system --uid 1000 --ingroup convertot convertot && \
+    (adduser convertot video 2>/dev/null || true) && \
+    (getent group render >/dev/null && adduser convertot render 2>/dev/null || true) && \
     chown -R convertot:convertot /app
 
 USER 1000
