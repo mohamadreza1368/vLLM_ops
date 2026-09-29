@@ -131,6 +131,22 @@ class LogRepository:
         return LogRepository.list_for_key(api_key_id, limit, 0, db_path)
 
     @staticmethod
+    def get_latest_for_key(api_key_id: int, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Fetch the single latest request log for an API key."""
+        with get_db_connection(db_path) as db:
+            row = db.execute(
+                """
+                SELECT id, endpoint, model, prompt, completion, total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                FROM request_logs
+                WHERE api_key_id = ?
+                ORDER BY id DESC
+                LIMIT 1
+                """,
+                (api_key_id,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    @staticmethod
     def count_total(db_path: Optional[str] = None) -> int:
         with get_db_connection(db_path) as db:
             return db.execute("SELECT COUNT(*) FROM request_logs").fetchone()[0]

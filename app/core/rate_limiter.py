@@ -81,3 +81,4 @@ class SlidingWindowRateLimiter:
 
 
 rate_limiter = SlidingWindowRateLimiter()
+dashboard_rate_limiter = SlidingWindowRateLimiter(window_seconds=60)

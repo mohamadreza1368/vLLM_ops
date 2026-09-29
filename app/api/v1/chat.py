@@ -88,6 +88,7 @@ async def create_chat_completion(
             endpoint="/v1/chat/completions",
             model=body.model,
             prompt=prompt_str,
+            completion=completion,
             total_tokens=total_tokens,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,

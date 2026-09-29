@@ -18,6 +18,8 @@ async def get_usage(key_id: int = Depends(require_api_key_for_usage)) -> Dict[st
     if key_info.get("daily_reset_date") != today:
         key_info["daily_tokens_used"] = 0
     
+    latest_log = LogRepository.get_latest_for_key(int(key_id))
+
     return {
         "usage": {
             "prompt_tokens": stats.get("prompt_tokens", 0),
@@ -35,5 +37,6 @@ async def get_usage(key_id: int = Depends(require_api_key_for_usage)) -> Dict[st
             "daily_tokens_limit": key_info.get("daily_tokens_limit", 0),
             "total_tokens_used": key_info.get("tokens_used", 0),
             "total_tokens_limit": key_info.get("total_tokens_limit", 0)
-        }
+        },
+        "last_request": latest_log
     }

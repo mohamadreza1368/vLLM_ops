@@ -5,7 +5,7 @@ from ..core.exceptions import (
     QuotaExceededException,
     RateLimitExceededException,
 )
-from ..core.rate_limiter import rate_limiter
+from ..core.rate_limiter import dashboard_rate_limiter, rate_limiter
 from ..core.security import (
     generate_csrf_token,
     hash_key,
@@ -37,10 +37,14 @@ class AuthKey(int):
         return obj
 
 
-def authenticate_api_key(authorization: str | None = None, check_quota: bool = True) -> AuthKey:
+def authenticate_api_key(
+    authorization: str | None = None,
+    check_quota: bool = True,
+    check_rate_limit: bool = True,
+) -> AuthKey:
     """
     Authenticate incoming API requests using Bearer token,
-    verify active status, expiration date, token quota (if check_quota=True), and enforce rate limiting.
+    verify active status, expiration date, token quota (if check_quota=True), and enforce rate limiting (if check_rate_limit=True).
     """
     if not authorization or not authorization.startswith("Bearer "):
         raise AuthenticationException("Missing or malformed Bearer API key in Authorization header.")
@@ -89,10 +93,11 @@ def authenticate_api_key(authorization: str | None = None, check_quota: bool = T
     priority = 1 if raw_p == 1 else 2
     rpm_limit = row["rpm_limit"]
 
-    # 3. High-speed in-memory rate limit verification (RPM)
-    allowed, remaining, retry_after = rate_limiter.check_and_consume(key_id, rpm_limit)
-    if not allowed:
-        raise RateLimitExceededException(rpm_limit=rpm_limit, retry_after=retry_after)
+    # 3. High-speed in-memory rate limit verification (RPM) - Only for inference calls
+    if check_rate_limit:
+        allowed, remaining, retry_after = rate_limiter.check_and_consume(key_id, rpm_limit)
+        if not allowed:
+            raise RateLimitExceededException(rpm_limit=rpm_limit, retry_after=retry_after)
 
     return AuthKey(
         key_id=key_id, 
@@ -104,13 +109,22 @@ def authenticate_api_key(authorization: str | None = None, check_quota: bool = T
 
 
 def require_api_key(authorization: str | None = Header(default=None)) -> AuthKey:
-    """Standard API authentication with quota checks (for chat completions)."""
-    return authenticate_api_key(authorization=authorization, check_quota=True)
+    """Standard API authentication with quota and rate limit checks (for chat completions)."""
+    return authenticate_api_key(authorization=authorization, check_quota=True, check_rate_limit=True)
 
 
 def require_api_key_for_usage(authorization: str | None = Header(default=None)) -> AuthKey:
-    """API authentication for usage checks without quota blocking (allows checking stats even when quota is exhausted)."""
-    return authenticate_api_key(authorization=authorization, check_quota=False)
+    """
+    API authentication for usage and dashboard checks:
+    - Never blocks on exhausted token quotas (allows inspecting usage anytime).
+    - Completely isolated from inference rate limiting (never consumes inference RPM).
+    - Protected by a dedicated, generous dashboard rate limiter (120 RPM).
+    """
+    auth_key = authenticate_api_key(authorization=authorization, check_quota=False, check_rate_limit=False)
+    allowed, remaining, retry_after = dashboard_rate_limiter.check_and_consume(auth_key.key_id, rpm_limit=120)
+    if not allowed:
+        raise RateLimitExceededException(rpm_limit=120, retry_after=retry_after)
+    return auth_key
 
 
 def admin_required(request: Request) -> None:
