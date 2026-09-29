@@ -1,32 +1,6 @@
 services:
   # -------------------------------------------------------------------------
-  # 1. LMCache Standalone Server (Dedicated KV Cache Store)
-  # -------------------------------------------------------------------------
-  lmcache:
-    image: ${LMCACHE_IMAGE:-dockerhub.ime.co.ir/lmcache/standalone:nightly}
-    container_name: convertot-lmcache-server
-    restart: unless-stopped
-    runtime: nvidia
-    network_mode: host
-    ipc: host
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    command: >
-      /opt/venv/bin/lmcache server
-      --l1-size-gb ${LMCACHE_L1_SIZE_GB:-60}
-      --eviction-policy ${LMCACHE_EVICTION_POLICY:-LRU}
-      --max-workers ${LMCACHE_MAX_WORKERS:-4}
-      --port ${LMCACHE_PORT:-5555}
-      --chunk-size ${LMCACHE_CHUNK_SIZE:-1568}
-      --separate-object-groups
-
-  # -------------------------------------------------------------------------
-  # 2. vLLM Engine (GPU Accelerated Inference Server with LMCache)
+  # 1. Primary vLLM Engine - Qwen (Heavy Reasoning, Coding & General Inference)
   # -------------------------------------------------------------------------
   vllm:
     image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/lmcache/vllm-openai:latest-nightly}
@@ -35,8 +9,6 @@ services:
     runtime: nvidia
     network_mode: host
     ipc: host
-    depends_on:
-      - lmcache
     environment:
       - VLLM_ALLOW_LONG_MAX_MODEL_LEN=${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
       - VLLM_USE_RUST_FRONTEND=${VLLM_USE_RUST_FRONTEND:-0}
@@ -72,8 +44,7 @@ services:
       --max-num-seqs ${MAX_NUM_SEQS:-512}
       --max-model-len ${MAX_MODEL_LEN:-262144}
       --kv-cache-dtype ${KV_CACHE_DTYPE:-fp8}
-      --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.5}
-      --kv-transfer-config '{"kv_connector":"LMCacheMPConnector","kv_connector_module_path":"lmcache.integration.vllm.lmcache_mp_connector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.host":"tcp://localhost","lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
+      --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.40}
       ${EXTRA_VLLM_ARGS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')\" || exit 1"]
@@ -83,7 +54,55 @@ services:
       start_period: 600s
 
   # -------------------------------------------------------------------------
-  # 3. Convertot Gateway (FastAPI API Gateway & Management Dashboard)
+  # 2. Secondary vLLM Engine - Gemma 4 (Lightweight Tools & Fast Inference)
+  # -------------------------------------------------------------------------
+  vllm-gemma:
+    image: ${GEMMA_IMAGE:-vllm/vllm-openai:gemma4-unified}
+    container_name: convertot-vllm-gemma
+    restart: unless-stopped
+    privileged: true
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    environment:
+      - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
+      - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
+      - HF_ENDPOINT=${HF_ENDPOINT:-}
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
+      - HF_TOKEN=${HF_TOKEN:-}
+      - VLLM_LOGGING_LEVEL=${VLLM_LOGGING_LEVEL:-INFO}
+    volumes:
+      # Hugging Face cache mount to persist downloaded weights
+      - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
+      # Optional local custom models directory
+      - ${MODELS_LOCAL_DIR:-./models}:/models:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: >
+      ${GEMMA_MODEL_NAME:-RedHatAI/gemma-4-12B-it-NVFP4}
+      --port ${GEMMA_PORT:-8006}
+      --kv-cache-dtype fp8
+      --tensor-parallel-size 1
+      --gpu-memory-utilization ${GEMMA_GPU_MEMORY_UTILIZATION:-0.20}
+      --enable-auto-tool-choice
+      --tool-call-parser gemma4
+      --chat-template examples/tool_chat_template_gemma4.jinja
+      --reasoning-parser gemma4
+      ${EXTRA_GEMMA_ARGS:-}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:${GEMMA_PORT:-8006}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${GEMMA_PORT:-8006}/health')\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 300s
+
+  # -------------------------------------------------------------------------
+  # 3. Convertot Gateway (FastAPI API Gateway, Multi-Model Router & Dashboard)
   # -------------------------------------------------------------------------
   gateway:
     build:
@@ -101,13 +120,17 @@ services:
     ipc: host
     depends_on:
       - vllm
+      - vllm-gemma
     environment:
       # NVIDIA GPU Telemetry access
       - NVIDIA_VISIBLE_DEVICES=all
       - NVIDIA_DRIVER_CAPABILITIES=utility,compute
+      # Backends
       - VLLM_BASE_URL=${VLLM_BASE_URL:-http://127.0.0.1:8005}
+      - VLLM_GEMMA_URL=${VLLM_GEMMA_URL:-http://127.0.0.1:8006}
       - VLLM_API_KEY=${VLLM_API_KEY:-}
       - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
+      - GEMMA_MODEL_NAME=${GEMMA_MODEL_NAME:-RedHatAI/gemma-4-12B-it-NVFP4}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123456}
       - SESSION_SECRET=${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}

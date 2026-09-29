@@ -13,7 +13,7 @@ from ..schemas.openai import (
     ChatCompletionRequest,
     ChatCompletionResponse,
 )
-from .vllm_client import get_vllm_client
+from .vllm_client import get_client_for_model, get_vllm_client
 
 
 class ChatService:
@@ -132,6 +132,7 @@ class ChatService:
             "deepseek",
             "qwq",
             "r1",
+            "gemma",
             "reasoning",
             "thinking",
             "thought",
@@ -178,7 +179,7 @@ class ChatService:
 
         # 2. Query vLLM backend via Request Queue
         async with request_queue.acquire(priority=priority):
-            client = get_vllm_client()
+            client = get_client_for_model(model_name)
             payload = cls._prepare_payload(req, stream=False)
             result = await client.chat_completion(payload)
 
@@ -248,7 +249,7 @@ class ChatService:
 
             # 2. Stream chunks from vLLM backend
             try:
-                client = get_vllm_client()
+                client = get_client_for_model(req.model)
                 payload = cls._prepare_payload(req, stream=True)
                 source = client.chat_completion_stream(payload)
 

@@ -14,6 +14,7 @@ class VLLMClient:
     """
 
     def __init__(self, base_url: Optional[str] = None, timeout: Optional[float] = None):
+        self._custom_base_url = base_url
         self.base_url = (base_url or settings.vllm_base_url).rstrip("/")
         self.timeout = timeout or settings.vllm_timeout
         self._client: Optional[httpx.AsyncClient] = None
@@ -56,7 +57,7 @@ class VLLMClient:
             self._client = None
 
     def _get_client(self) -> httpx.AsyncClient:
-        current_base = settings.vllm_base_url.rstrip("/")
+        current_base = (self._custom_base_url or settings.vllm_base_url).rstrip("/")
         if self._client is not None and not self._client.is_closed:
             if str(self._client.base_url).rstrip("/") != current_base:
                 self._client = None
@@ -238,11 +239,56 @@ class VLLMClient:
             return metrics
 
 
-_vllm_client_instance: Optional[VLLMClient] = None
+_qwen_client_instance: Optional[VLLMClient] = None
+_gemma_client_instance: Optional[VLLMClient] = None
 
 
 def get_vllm_client() -> VLLMClient:
-    global _vllm_client_instance
-    if _vllm_client_instance is None:
-        _vllm_client_instance = VLLMClient()
-    return _vllm_client_instance
+    """Primary vLLM client (Qwen on port 8005)."""
+    global _qwen_client_instance
+    if _qwen_client_instance is None:
+        _qwen_client_instance = VLLMClient(base_url=settings.vllm_base_url)
+    return _qwen_client_instance
+
+
+def get_gemma_client() -> VLLMClient:
+    """Secondary vLLM client (Gemma on port 8006)."""
+    global _gemma_client_instance
+    if _gemma_client_instance is None:
+        _gemma_client_instance = VLLMClient(base_url=settings.vllm_gemma_url)
+    return _gemma_client_instance
+
+
+def get_client_for_model(model_name: Optional[str] = None) -> VLLMClient:
+    """
+    Intelligently routes request to appropriate vLLM backend:
+    - If model_name targets Gemma (e.g. contains 'gemma' or matches gemma_model_name): routes to Gemma (port 8006).
+    - Otherwise (Qwen or default): routes to Qwen (port 8005).
+    """
+    if not model_name:
+        return get_vllm_client()
+
+    m = model_name.strip().lower()
+    if "gemma" in m or m == settings.gemma_model_name.lower():
+        return get_gemma_client()
+
+    return get_vllm_client()
+
+
+async def start_all_vllm_clients() -> None:
+    """Initialize connection pools for both vLLM backends."""
+    await asyncio.gather(
+        get_vllm_client().start(),
+        get_gemma_client().start(),
+        return_exceptions=True,
+    )
+
+
+async def close_all_vllm_clients() -> None:
+    """Gracefully close connection pools for both vLLM backends."""
+    await asyncio.gather(
+        get_vllm_client().close(),
+        get_gemma_client().close(),
+        return_exceptions=True,
+    )
+

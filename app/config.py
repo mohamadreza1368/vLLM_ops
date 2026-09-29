@@ -29,6 +29,14 @@ class Settings:
         return os.getenv("VLLM_BASE_URL", "http://127.0.0.1:8005").rstrip("/")
 
     @property
+    def vllm_gemma_url(self) -> str:
+        return os.getenv("VLLM_GEMMA_URL", "http://127.0.0.1:8006").rstrip("/")
+
+    @property
+    def gemma_model_name(self) -> str:
+        return os.getenv("GEMMA_MODEL_NAME", "RedHatAI/gemma-4-12B-it-NVFP4").strip()
+
+    @property
     def vllm_api_key(self) -> str:
         return os.getenv("VLLM_API_KEY", "").strip()
 
@@ -42,7 +50,7 @@ class Settings:
 
     @property
     def default_model(self) -> str:
-        return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen2.5-Coder-7B-Instruct"
+        return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen3.8-27B-FP8"
 
     @property
     def max_output_tokens(self) -> int:

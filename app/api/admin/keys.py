@@ -16,7 +16,7 @@ from ...db.repositories.logs import LogRepository
 from ...db.repositories.models import ModelRepository
 from ...services.gpu_service import get_gpu_temperature
 from ...services.model_service import ModelService
-from ...services.vllm_client import get_vllm_client
+from ...services.vllm_client import get_gemma_client, get_vllm_client
 from ..deps import (
     admin_required,
     get_or_create_csrf_token,
@@ -174,6 +174,7 @@ async def live_stats():
     queue_stats = request_queue.stats()
 
     vllm_client = get_vllm_client()
+    gemma_client = get_gemma_client()
     vllm_healthy = False
     vllm_status = "offline"
     vllm_metrics: Dict[str, Any] = {
@@ -186,16 +187,31 @@ async def live_stats():
     }
 
     try:
-        status_task = vllm_client.get_health_status()
-        metrics_task = vllm_client.get_metrics()
+        q_status_task = vllm_client.get_health_status()
+        q_metrics_task = vllm_client.get_metrics()
+        g_status_task = gemma_client.get_health_status()
+        g_metrics_task = gemma_client.get_metrics()
         results = await asyncio.wait_for(
-            asyncio.gather(status_task, metrics_task, return_exceptions=True),
-            timeout=2.0,
+            asyncio.gather(q_status_task, q_metrics_task, g_status_task, g_metrics_task, return_exceptions=True),
+            timeout=2.5,
         )
-        if isinstance(results[0], str):
-            vllm_status = results[0]
-            vllm_healthy = (vllm_status == "healthy")
-        if isinstance(results[1], dict):
+        q_status = results[0] if isinstance(results[0], str) else "offline"
+        g_status = results[2] if isinstance(results[2], str) else "offline"
+
+        if q_status == "healthy" or g_status == "healthy":
+            vllm_healthy = True
+            vllm_status = "healthy"
+        elif q_status == "loading" or g_status == "loading":
+            vllm_status = "loading"
+        else:
+            vllm_status = "offline"
+
+        # Combine or prefer active metrics
+        if isinstance(results[1], dict) and results[1].get("gpu_cache_usage_percent", 0) > 0:
+            vllm_metrics = results[1]
+        elif isinstance(results[3], dict):
+            vllm_metrics = results[3]
+        elif isinstance(results[1], dict):
             vllm_metrics = results[1]
     except Exception:
         pass

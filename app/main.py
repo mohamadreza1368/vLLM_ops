@@ -96,7 +96,7 @@ from .db.migrations import init_db
 from .db.session import get_db_connection
 from .db.repositories.api_keys import ApiKeyRepository
 from .services.model_service import ModelService
-from .services.vllm_client import get_vllm_client
+from .services.vllm_client import close_all_vllm_clients, get_vllm_client, start_all_vllm_clients
 
 
 class RequestBodyLimitMiddleware:
@@ -136,8 +136,7 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager for database initialization and persistent clients."""
     init_db()
 
-    vllm_client = get_vllm_client()
-    await vllm_client.start()
+    await start_all_vllm_clients()
 
     try:
         await ModelService.sync_from_vllm(force=True)
@@ -156,7 +155,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await vllm_client.close()
+    await close_all_vllm_clients()
 
 
 def create_app() -> FastAPI:
