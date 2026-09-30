@@ -118,3 +118,28 @@ def init_db(db_path: str | None = None) -> None:
         key_cols = _column_names(db, "api_keys")
         if "log_requests" not in key_cols:
             db.execute("ALTER TABLE api_keys ADD COLUMN log_requests INTEGER NOT NULL DEFAULT 1")
+
+        # ============================================================
+        # 5. API KEY MODEL ALIASES (Per-user private model aliases)
+        # ============================================================
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS api_key_model_aliases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                api_key_id INTEGER NOT NULL,
+                alias_name TEXT NOT NULL,
+                target_model TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE(api_key_id, alias_name),
+                FOREIGN KEY(api_key_id) REFERENCES api_keys(id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ak_aliases_key ON api_key_model_aliases(api_key_id)"
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_ak_aliases_lookup ON api_key_model_aliases(api_key_id, alias_name)"
+        )

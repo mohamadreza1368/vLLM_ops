@@ -32,7 +32,7 @@ class TestChatService(unittest.TestCase):
         }
 
         async def run_test():
-            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
                 mock_client = MagicMock()
                 mock_client.chat_completion = AsyncMock(return_value=mock_vllm_result)
                 mock_get_client.return_value = mock_client
@@ -77,7 +77,7 @@ class TestChatService(unittest.TestCase):
             callback_data["completion"] = completion
 
         async def run_test():
-            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
                 mock_client = MagicMock()
                 mock_client.chat_completion_stream = MagicMock(side_effect=lambda payload: fake_stream_generator())
                 mock_get_client.return_value = mock_client
@@ -121,7 +121,7 @@ class TestChatService(unittest.TestCase):
         }
 
         async def run_test():
-            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
                 mock_client = MagicMock()
                 mock_client.chat_completion = AsyncMock(return_value=mock_vllm_result)
                 mock_get_client.return_value = mock_client
@@ -164,7 +164,7 @@ class TestChatService(unittest.TestCase):
             yield "data: [DONE]"
 
         async def run_test():
-            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
                 mock_client = MagicMock()
                 mock_client.chat_completion_stream = MagicMock(side_effect=lambda payload: fake_native_stream())
                 mock_get_client.return_value = mock_client
@@ -214,7 +214,7 @@ class TestChatService(unittest.TestCase):
         }
 
         async def run_test():
-            with patch("app.services.chat_service.get_vllm_client") as mock_get_client:
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
                 mock_client = MagicMock()
                 mock_client.chat_completion = AsyncMock(return_value=mock_result)
                 mock_get_client.return_value = mock_client

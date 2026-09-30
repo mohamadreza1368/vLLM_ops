@@ -116,3 +116,33 @@ class ModelObject(BaseModel):
 class ModelListResponse(BaseModel):
     object: str = "list"
     data: List[ModelObject]
+
+
+class ModelRenameRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    model: Optional[str] = None
+    target_model: Optional[str] = None
+    original_model: Optional[str] = None
+    alias: Optional[str] = None
+    new_name: Optional[str] = None
+
+
+class ModelRenameResponse(BaseModel):
+    status: str = "success"
+    alias: str
+    target_model: str
+    message: str
+
+
+class ModelAliasItem(BaseModel):
+    id: Optional[int] = None
+    alias_name: str
+    target_model: str
+    created_at: str
+    updated_at: str
+
+
+class ModelAliasListResponse(BaseModel):
+    status: str = "success"
+    aliases: List[ModelAliasItem]

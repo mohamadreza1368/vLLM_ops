@@ -211,6 +211,64 @@
         <span style="font-size: 14px;">هنوز هیچ درخواستی با این کلید API ارسال نشده است. به محض ارسال اولین درخواست، مشخصات و جزئیات آخرین ریکوئست شما در اینجا نمایش داده خواهد شد.</span>
     </div>
 
+    <!-- بخش مدیریت نام‌های مستعار مدل‌ها (Model Aliasing) -->
+    <div id="aliasesCard" style="display: none; background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 20px;">🏷️</span>
+                <h3 style="color: white; font-weight: bold; font-size: 16px; margin: 0;">مدیریت نام‌های مستعار مدل‌ها (Model Aliases)</h3>
+            </div>
+            <span style="font-size: 12px; color: #8b949e;">اختصاصی برای این کلید API</span>
+        </div>
+        <p style="font-size: 13px; color: #8b949e; margin-bottom: 16px;">
+            می‌توانید برای هر مدل مجاز، یک نام دلخواه (مثلاً <code class="font-mono" style="color: var(--primary);">google model</code> برای Gemma یا <code class="font-mono" style="color: var(--primary);">fast-model</code>) تعریف کنید. در فراخوانی‌های بعدی، می‌توانید مستقیماً از این نام در پارامتر <code class="font-mono">model</code> استفاده نمایید.
+        </p>
+
+        <!-- فرم ثبت نام مستعار جدید -->
+        <div style="background: rgba(22, 27, 34, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 20px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;">
+                <div>
+                    <label style="display: block; font-size: 12px; color: #c9d1d9; margin-bottom: 6px;">انتخاب مدل اصلی:</label>
+                    <select id="aliasTargetModelSelect" class="input-key" style="margin-bottom: 0; padding: 8px 12px; background: #0d1117; color: white;">
+                        <option value="">در حال بارگذاری مدل‌ها...</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 12px; color: #c9d1d9; margin-bottom: 6px;">نام مستعار دلخواه (Alias):</label>
+                    <input type="text" id="aliasNameInput" class="input-key" style="margin-bottom: 0; direction: ltr;" placeholder="مثال: google model" onkeydown="if(event.key === 'Enter') createModelAlias()" />
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" onclick="createModelAlias()" style="background-color: var(--primary); color: #0d1117; font-weight: bold; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; white-space: nowrap; width: 100%;">
+                        + ثبت نام مستعار
+                    </button>
+                </div>
+            </div>
+            <div id="aliasMsg" style="display: none; margin-top: 10px; font-size: 12px; padding: 6px 10px; border-radius: 6px;"></div>
+        </div>
+
+        <!-- جدول نام‌های مستعار فعال -->
+        <div>
+            <h4 style="color: #c9d1d9; font-size: 14px; margin-bottom: 10px; font-weight: 600;">فهرست نام‌های مستعار فعال شما:</h4>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: right; font-size: 13px;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid var(--border-color); color: #8b949e;">
+                            <th style="padding: 8px 12px;">نام مستعار (Alias)</th>
+                            <th style="padding: 8px 12px;">مدل هدف (Target Model)</th>
+                            <th style="padding: 8px 12px;">تاریخ ثبت</th>
+                            <th style="padding: 8px 12px; text-align: center;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="aliasesTableBody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: #8b949e; padding: 14px;">در حال بارگذاری...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <!-- مشاهده خروجی خام JSON به صورت جمع‌شونده -->
     <details style="margin-top: 10px; background: rgba(22, 27, 34, 0.5); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px;">
         <summary style="cursor: pointer; color: #8b949e; font-size: 13px; user-select: none; font-weight: 500;">
@@ -249,11 +307,14 @@
         const noReqCard = document.getElementById('noRequestCard');
         const chartsContainer = document.getElementById('chartsContainer');
 
+        const aliasesCard = document.getElementById('aliasesCard');
+
         if (!apiKey) {
             jsonOutput.textContent = "{\n  \"پیام\": \"لطفاً کلید API خود را در کادر بالا وارد کنید...\"\n}";
             chartsContainer.style.display = 'none';
             lrCard.style.display = 'none';
             noReqCard.style.display = 'none';
+            if (aliasesCard) aliasesCard.style.display = 'none';
             return;
         }
 
@@ -271,6 +332,7 @@
                 chartsContainer.style.display = 'none';
                 lrCard.style.display = 'none';
                 noReqCard.style.display = 'none';
+                if (aliasesCard) aliasesCard.style.display = 'none';
                 return;
             }
 
@@ -280,11 +342,18 @@
                 chartsContainer.style.display = 'none';
                 lrCard.style.display = 'none';
                 noReqCard.style.display = 'none';
+                if (aliasesCard) aliasesCard.style.display = 'none';
                 return;
             }
 
             const data = await response.json();
             jsonOutput.textContent = JSON.stringify(data, null, 2);
+
+            // نمایش کارت نام‌های مستعار و لود داده‌ها
+            if (aliasesCard) {
+                aliasesCard.style.display = 'block';
+                loadModelAliases(apiKey);
+            }
 
             // 1. رندر کردن دو نمودار دایره‌ای مصرف توکن‌ها
             if (data.limits) {
@@ -405,6 +474,134 @@
             chartsContainer.style.display = 'none';
             lrCard.style.display = 'none';
             noReqCard.style.display = 'none';
+            if (aliasesCard) aliasesCard.style.display = 'none';
+        }
+    }
+
+    async function loadModelAliases(apiKey) {
+        const select = document.getElementById("aliasTargetModelSelect");
+        const tbody = document.getElementById("aliasesTableBody");
+
+        try {
+            // 1. Load active models from /v1/models
+            const modelsRes = await fetch("/v1/models", {
+                headers: { "Authorization": "Bearer " + apiKey }
+            });
+            if (modelsRes.ok) {
+                const modelsData = await modelsRes.json();
+                const list = modelsData.data || [];
+                // Only canonical models (not user-alias ones)
+                const canonical = list.filter(m => m.owned_by !== "user-alias");
+                select.innerHTML = canonical.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+                if (canonical.length === 0) {
+                    select.innerHTML = '<option value="">هیچ مدلی یافت نشد</option>';
+                }
+            }
+
+            // 2. Load current aliases from /v1/models/aliases
+            const aliasesRes = await fetch("/v1/models/aliases", {
+                headers: { "Authorization": "Bearer " + apiKey }
+            });
+            if (aliasesRes.ok) {
+                const aliasesData = await aliasesRes.json();
+                const aliases = aliasesData.aliases || [];
+                if (aliases.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #8b949e; padding: 14px;">هنوز هیچ نام مستعاری برای این کلید تعریف نشده است.</td></tr>';
+                } else {
+                    tbody.innerHTML = aliases.map(a => {
+                        let dt = a.created_at;
+                        try { dt = new Date(a.created_at).toLocaleString('fa-IR'); } catch(e){}
+                        return `
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <td style="padding: 10px 12px; font-weight: 600; color: var(--primary); direction: ltr; font-family: var(--font-mono);">${a.alias_name}</td>
+                                <td style="padding: 10px 12px; direction: ltr; font-family: var(--font-mono); color: #c9d1d9;">${a.target_model}</td>
+                                <td style="padding: 10px 12px; color: #8b949e; font-size: 12px;">${dt}</td>
+                                <td style="padding: 10px 12px; text-align: center;">
+                                    <button type="button" class="copy-btn" style="color: #ff7b72; border-color: rgba(255,123,114,0.3);" onclick="deleteModelAlias('${a.alias_name.replace(/'/g, "\\'")}')">🗑️ حذف</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+        } catch (e) {
+            console.error("Error loading aliases:", e);
+        }
+    }
+
+    async function createModelAlias() {
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        const targetModel = document.getElementById("aliasTargetModelSelect").value;
+        const aliasName = document.getElementById("aliasNameInput").value.trim();
+        const msgDiv = document.getElementById("aliasMsg");
+
+        if (!apiKey) {
+            alert("لطفاً ابتدا کلید API خود را وارد کنید.");
+            return;
+        }
+        if (!targetModel || !aliasName) {
+            msgDiv.style.display = "block";
+            msgDiv.style.background = "rgba(255,123,114,0.15)";
+            msgDiv.style.color = "#ff7b72";
+            msgDiv.style.border = "1px solid rgba(255,123,114,0.3)";
+            msgDiv.textContent = "لطفاً مدل اصلی و نام مستعار دلخواه را وارد کنید.";
+            return;
+        }
+
+        try {
+            const res = await fetch("/v1/models/rename", {
+                method: "POST",
+                headers: {
+                    "Authorization": "Bearer " + apiKey,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    model: targetModel,
+                    alias: aliasName
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                msgDiv.style.display = "block";
+                msgDiv.style.background = "rgba(46,160,67,0.15)";
+                msgDiv.style.color = "#3fb950";
+                msgDiv.style.border = "1px solid rgba(46,160,67,0.3)";
+                msgDiv.textContent = `نام مستعار «${aliasName}» با موفقیت برای مدل ${targetModel} ثبت شد.`;
+                document.getElementById("aliasNameInput").value = "";
+                loadModelAliases(apiKey);
+                setTimeout(() => { msgDiv.style.display = "none"; }, 4000);
+            } else {
+                msgDiv.style.display = "block";
+                msgDiv.style.background = "rgba(255,123,114,0.15)";
+                msgDiv.style.color = "#ff7b72";
+                msgDiv.style.border = "1px solid rgba(255,123,114,0.3)";
+                msgDiv.textContent = data.detail || "خطا در ثبت نام مستعار.";
+            }
+        } catch (e) {
+            msgDiv.style.display = "block";
+            msgDiv.style.background = "rgba(255,123,114,0.15)";
+            msgDiv.style.color = "#ff7b72";
+            msgDiv.textContent = "خطا در اتصال به سرور.";
+        }
+    }
+
+    async function deleteModelAlias(aliasName) {
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        if (!confirm(`آیا از حذف نام مستعار «${aliasName}» اطمینان دارید؟`)) return;
+
+        try {
+            const res = await fetch("/v1/models/rename/" + encodeURIComponent(aliasName), {
+                method: "DELETE",
+                headers: { "Authorization": "Bearer " + apiKey }
+            });
+            if (res.ok) {
+                loadModelAliases(apiKey);
+            } else {
+                const data = await res.json();
+                alert(data.detail || "خطا در حذف نام مستعار");
+            }
+        } catch (e) {
+            alert("خطا در برقراری ارتباط با سرور");
         }
     }
 

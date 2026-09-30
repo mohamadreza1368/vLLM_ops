@@ -2,7 +2,7 @@ import time
 from typing import List, Optional
 
 from ..config import settings
-from ..db.repositories.models import ModelRepository
+from ..db.repositories.models import ModelAliasRepository, ModelRepository
 from .vllm_client import get_gemma_client, get_vllm_client
 
 
@@ -64,11 +64,24 @@ class ModelService:
             return names
 
     @staticmethod
-    def is_model_allowed(api_key_id: int, model_name: str) -> bool:
-        """Check if an API key is authorized to use the specified model."""
-        allowed = ModelRepository.get_allowed_model_names_for_key(api_key_id)
+    def resolve_model_name(api_key_id: int, model_name: str, db_path: Optional[str] = None) -> str:
+        """
+        Resolves a model name for an API key.
+        If the user has defined an alias for this model_name, returns the target model.
+        Otherwise returns model_name unmodified.
+        """
+        if not model_name:
+            return model_name
+        target = ModelAliasRepository.get_target_model(api_key_id, model_name, db_path=db_path)
+        return target if target else model_name
+
+    @classmethod
+    def is_model_allowed(cls, api_key_id: int, model_name: str, db_path: Optional[str] = None) -> bool:
+        """Check if an API key is authorized to use the specified model (resolving aliases first)."""
+        resolved = cls.resolve_model_name(api_key_id, model_name, db_path=db_path)
+        allowed = ModelRepository.get_allowed_model_names_for_key(api_key_id, db_path=db_path)
         if not allowed:
             return True
-        return (model_name in allowed) or any(
-            allowed_name.startswith(f"{model_name}:") for allowed_name in allowed
+        return (resolved in allowed) or any(
+            allowed_name.startswith(f"{resolved}:") for allowed_name in allowed
         )

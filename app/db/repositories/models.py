@@ -100,3 +100,75 @@ class ModelRepository:
                     """,
                     (api_key_id, mid, now),
                 )
+
+
+class ModelAliasRepository:
+    """Repository managing per-user private model aliases."""
+
+    @staticmethod
+    def set_alias(
+        api_key_id: int, alias_name: str, target_model: str, db_path: Optional[str] = None
+    ) -> None:
+        """Create or update a model alias for a specific API key."""
+        now = utcnow_iso()
+        cleaned_alias = alias_name.strip()
+        cleaned_target = target_model.strip()
+        with get_db_connection(db_path) as db:
+            db.execute(
+                """
+                INSERT INTO api_key_model_aliases (api_key_id, alias_name, target_model, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(api_key_id, alias_name) DO UPDATE SET
+                    target_model = excluded.target_model,
+                    updated_at = excluded.updated_at
+                """,
+                (api_key_id, cleaned_alias, cleaned_target, now, now),
+            )
+
+    @staticmethod
+    def get_target_model(
+        api_key_id: int, alias_name: str, db_path: Optional[str] = None
+    ) -> Optional[str]:
+        """Look up the target model mapped to an alias for a given API key."""
+        cleaned_alias = alias_name.strip()
+        with get_db_connection(db_path) as db:
+            row = db.execute(
+                """
+                SELECT target_model FROM api_key_model_aliases
+                WHERE api_key_id = ? AND alias_name = ?
+                """,
+                (api_key_id, cleaned_alias),
+            ).fetchone()
+            return row["target_model"] if row else None
+
+    @staticmethod
+    def list_aliases_for_key(
+        api_key_id: int, db_path: Optional[str] = None
+    ) -> List[sqlite3.Row]:
+        """List all model aliases defined by a specific API key."""
+        with get_db_connection(db_path) as db:
+            return db.execute(
+                """
+                SELECT id, alias_name, target_model, created_at, updated_at
+                FROM api_key_model_aliases
+                WHERE api_key_id = ?
+                ORDER BY alias_name ASC
+                """,
+                (api_key_id,),
+            ).fetchall()
+
+    @staticmethod
+    def delete_alias(
+        api_key_id: int, alias_name: str, db_path: Optional[str] = None
+    ) -> bool:
+        """Delete an alias for a given API key. Returns True if deleted."""
+        cleaned_alias = alias_name.strip()
+        with get_db_connection(db_path) as db:
+            cur = db.execute(
+                """
+                DELETE FROM api_key_model_aliases
+                WHERE api_key_id = ? AND alias_name = ?
+                """,
+                (api_key_id, cleaned_alias),
+            )
+            return cur.rowcount > 0

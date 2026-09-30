@@ -28,11 +28,12 @@ async def create_chat_completion(
     key_id: int = Depends(require_api_key),
 ):
     # 1. Resolve and Enforce Model Access Permissions
-    model_name = body.model or settings.default_model
-    body.model = model_name
+    requested_model = body.model or settings.default_model
+    resolved_model = ModelService.resolve_model_name(key_id, requested_model)
+    body.model = resolved_model
 
-    if not ModelService.is_model_allowed(key_id, model_name):
-        raise ModelNotAllowedException(model_name)
+    if not ModelService.is_model_allowed(key_id, resolved_model):
+        raise ModelNotAllowedException(requested_model)
 
     # 2. Extract prompt representation for audit logging
     prompt_str = json.dumps(
@@ -43,7 +44,10 @@ async def create_chat_completion(
     # 3. Handle Non-Streaming Request
     priority = getattr(key_id, "priority", 2)
     if not body.stream:
-        comp_response, is_cached = await ChatService.generate_completion(body, priority=priority)
+        comp_response, is_cached = await ChatService.generate_completion(
+            body, priority=priority, requested_model=requested_model
+        )
+        comp_response.model = requested_model
 
         # Set cache status header and token usage headers
         response.headers["X-Cache"] = "HIT" if is_cached else "MISS"
@@ -66,7 +70,7 @@ async def create_chat_completion(
             log_api_request,
             api_key_id=int(key_id),
             endpoint="/v1/chat/completions",
-            model=body.model,
+            model=requested_model,
             prompt=prompt_str,
             completion=completion_text,
             total_tokens=total_tokens,
@@ -86,7 +90,7 @@ async def create_chat_completion(
             log_api_request,
             api_key_id=int(key_id),
             endpoint="/v1/chat/completions",
-            model=body.model,
+            model=requested_model,
             prompt=prompt_str,
             completion=completion,
             total_tokens=total_tokens,
@@ -101,6 +105,7 @@ async def create_chat_completion(
             priority=priority,
             is_disconnected=request.is_disconnected,
             on_complete=handle_stream_complete,
+            requested_model=requested_model,
         ):
             if await request.is_disconnected():
                 break

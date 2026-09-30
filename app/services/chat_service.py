@@ -146,6 +146,7 @@ class ChatService:
         cls,
         req: ChatCompletionRequest,
         priority: int = 0,
+        requested_model: Optional[str] = None,
     ) -> tuple[ChatCompletionResponse, bool]:
         """
         Execute non-streaming completion with prompt caching and priority queue.
@@ -168,6 +169,8 @@ class ChatService:
             if cached_data is not None:
                 cached_data["id"] = f"chatcmpl-{uuid.uuid4().hex}"
                 cached_data["created"] = int(time.time())
+                if requested_model:
+                    cached_data["model"] = requested_model
                 if "choices" in cached_data:
                     for choice in cached_data["choices"]:
                         msg = choice.get("message", {})
@@ -193,6 +196,8 @@ class ChatService:
                         msg["reasoning_content"] = reasoning
 
             response = ChatCompletionResponse.model_validate(result)
+            if requested_model:
+                response.model = requested_model
 
             # 3. Store in prompt cache
             if settings.enable_prompt_cache:
@@ -216,6 +221,7 @@ class ChatService:
         priority: int = 2,
         is_disconnected: Optional[Callable[[], Awaitable[bool]]] = None,
         on_complete: Optional[Callable[[int, int, int], None]] = None,
+        requested_model: Optional[str] = None,
     ) -> AsyncGenerator[str, None]:
         """
         Execute streaming completion with Priority Queue and active SSE keep-alive heartbeats.
@@ -268,6 +274,8 @@ class ChatService:
                         if payload_str and payload_str != "[DONE]":
                             try:
                                 chunk_dict = json.loads(payload_str)
+                                if requested_model and "model" in chunk_dict:
+                                    chunk_dict["model"] = requested_model
 
                                 # Exact token counts provided by vLLM model tokenizer
                                 usage = chunk_dict.get("usage")
