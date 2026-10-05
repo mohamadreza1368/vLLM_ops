@@ -49,19 +49,32 @@ async def create_chat_completion(
         )
         comp_response.model = requested_model
 
-        # Set cache status header and token usage headers
-        response.headers["X-Cache"] = "HIT" if is_cached else "MISS"
-        response.headers["X-Convertot-Total-Tokens-Used"] = str(getattr(key_id, "tokens_used", 0))
-        response.headers["X-Convertot-Daily-Tokens-Used"] = str(getattr(key_id, "daily_tokens_used", 0))
-
+        # Extract cached tokens from prompt cache or vLLM prompt_tokens_details
+        cached_tokens = 0
         if is_cached:
             total_tokens = 0
             prompt_tokens = 0
             completion_tokens = 0
+            cached_tokens = comp_response.usage.prompt_tokens if comp_response.usage else 0
         else:
             total_tokens = comp_response.usage.total_tokens if comp_response.usage else 0
             prompt_tokens = comp_response.usage.prompt_tokens if comp_response.usage else 0
             completion_tokens = comp_response.usage.completion_tokens if comp_response.usage else 0
+            if comp_response.usage and hasattr(comp_response.usage, "prompt_tokens_details") and comp_response.usage.prompt_tokens_details:
+                details = comp_response.usage.prompt_tokens_details
+                if isinstance(details, dict):
+                    cached_tokens = int(details.get("cached_tokens", 0) or 0)
+                elif hasattr(details, "cached_tokens"):
+                    cached_tokens = int(getattr(details, "cached_tokens", 0) or 0)
+
+        is_hit = is_cached or (cached_tokens > 0)
+
+        # Set cache status header and token usage headers
+        response.headers["X-Cache"] = "HIT" if is_hit else "MISS"
+        if cached_tokens > 0:
+            response.headers["X-Cached-Tokens"] = str(cached_tokens)
+        response.headers["X-Convertot-Total-Tokens-Used"] = str(getattr(key_id, "tokens_used", 0))
+        response.headers["X-Convertot-Daily-Tokens-Used"] = str(getattr(key_id, "daily_tokens_used", 0))
 
         completion_text = comp_response.choices[0].message.content if comp_response.choices and comp_response.choices[0].message else None
         
@@ -76,7 +89,8 @@ async def create_chat_completion(
             total_tokens=total_tokens,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
-            cached=1 if is_cached else 0,
+            cached=1 if is_hit else 0,
+            cached_tokens=cached_tokens,
         )
 
         return comp_response
@@ -84,7 +98,7 @@ async def create_chat_completion(
     # 4. Handle Streaming Request (Server-Sent Events)
     from fastapi.concurrency import run_in_threadpool
     
-    def handle_stream_complete(total_tokens: int, prompt_tokens: int, completion_tokens: int, completion: str = None):
+    def handle_stream_complete(total_tokens: int, prompt_tokens: int, completion_tokens: int, completion: str = None, cached_tokens: int = 0):
         # Run log_api_request in threadpool to prevent blocking the async event loop
         background_tasks.add_task(
             log_api_request,
@@ -96,7 +110,8 @@ async def create_chat_completion(
             total_tokens=total_tokens,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
-            cached=0,
+            cached=1 if cached_tokens > 0 else 0,
+            cached_tokens=cached_tokens,
         )
 
     async def stream_generator():

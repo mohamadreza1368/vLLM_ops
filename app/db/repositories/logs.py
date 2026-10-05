@@ -19,19 +19,21 @@ class LogRepository:
         completion_tokens: int = 0,
         cached: int = 0,
         completion: Optional[str] = None,
+        cached_tokens: int = 0,
         db_path: Optional[str] = None,
     ) -> None:
         truncated_prompt = prompt[:2000000] if prompt else None
         truncated_completion = completion[:2000000] if completion else None
         now = utcnow_iso()
+        final_cached = 1 if (cached or cached_tokens > 0) else 0
         with get_db_connection(db_path) as db:
             db.execute(
                 """
                 INSERT INTO request_logs (
                     api_key_id, endpoint, model, prompt, completion,
-                    total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                    total_tokens, prompt_tokens, completion_tokens, cached, cached_tokens, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     api_key_id,
@@ -42,7 +44,8 @@ class LogRepository:
                     total_tokens,
                     prompt_tokens,
                     completion_tokens,
-                    cached,
+                    final_cached,
+                    cached_tokens,
                     now,
                 ),
             )
@@ -58,19 +61,21 @@ class LogRepository:
         completion_tokens: int = 0,
         cached: int = 0,
         completion: Optional[str] = None,
+        cached_tokens: int = 0,
         db_path: Optional[str] = None,
     ) -> int:
         truncated_prompt = prompt[:2000000] if prompt else None
         truncated_completion = completion[:2000000] if completion else None
         now = utcnow_iso()
+        final_cached = 1 if (cached or cached_tokens > 0) else 0
         with get_db_connection(db_path) as db:
             cur = db.execute(
                 """
                 INSERT INTO request_logs (
                     api_key_id, endpoint, model, prompt, completion,
-                    total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                    total_tokens, prompt_tokens, completion_tokens, cached, cached_tokens, created_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     api_key_id,
@@ -81,7 +86,8 @@ class LogRepository:
                     total_tokens,
                     prompt_tokens,
                     completion_tokens,
-                    cached,
+                    final_cached,
+                    cached_tokens,
                     now,
                 ),
             )
@@ -136,7 +142,7 @@ class LogRepository:
         with get_db_connection(db_path) as db:
             row = db.execute(
                 """
-                SELECT id, endpoint, model, prompt, completion, total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                SELECT id, endpoint, model, prompt, completion, total_tokens, prompt_tokens, completion_tokens, cached, cached_tokens, created_at
                 FROM request_logs
                 WHERE api_key_id = ?
                 ORDER BY id DESC
@@ -158,13 +164,15 @@ class LogRepository:
                 """
                 SELECT
                     COALESCE(SUM(total_tokens), 0) AS total_tokens,
-                    COALESCE(SUM(CASE WHEN cached = 1 THEN 1 ELSE 0 END), 0) AS cached_requests
+                    COALESCE(SUM(CASE WHEN cached = 1 OR cached_tokens > 0 THEN 1 ELSE 0 END), 0) AS cached_requests,
+                    COALESCE(SUM(cached_tokens), 0) AS cached_tokens
                 FROM request_logs
                 """
             ).fetchone()
             return {
                 "total_tokens": row["total_tokens"] if row else 0,
                 "cached_requests": row["cached_requests"] if row else 0,
+                "cached_tokens": row["cached_tokens"] if row else 0,
             }
 
     @staticmethod
@@ -176,7 +184,7 @@ class LogRepository:
                     COALESCE(SUM(total_tokens), 0) AS total_tokens,
                     COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
                     COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
-                    COALESCE(SUM(CASE WHEN cached = 1 THEN prompt_tokens ELSE 0 END), 0) AS cached_tokens
+                    COALESCE(SUM(CASE WHEN cached_tokens > 0 THEN cached_tokens WHEN cached = 1 THEN prompt_tokens ELSE 0 END), 0) AS cached_tokens
                 FROM request_logs
                 WHERE api_key_id = ?
                 """,

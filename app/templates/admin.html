@@ -496,6 +496,10 @@
                 <span class="vllm-metric-val text-accent" id="metricGpuCache">{{ vllm_metrics.gpu_cache_usage_percent }}%</span>
             </div>
             <div class="vllm-metric-box">
+                <span class="vllm-metric-label">نرخ هیت کش پرفیکس (Prefix Hit)</span>
+                <span class="vllm-metric-val text-success" id="metricPrefixHitRate">{{ vllm_metrics.prefix_cache_hit_rate or 0.0 }}%</span>
+            </div>
+            <div class="vllm-metric-box">
                 <span class="vllm-metric-label">درخواست‌های در حال پردازش</span>
                 <span class="vllm-metric-val text-success" id="metricRunningReqs">{{ vllm_metrics.num_requests_running }}</span>
             </div>
@@ -1140,6 +1144,7 @@
                 if (data.vllm_metrics) {
                     var vm = data.vllm_metrics;
                     if (document.getElementById('metricGpuCache')) document.getElementById('metricGpuCache').innerText = vm.gpu_cache_usage_percent + '%';
+                    if (document.getElementById('metricPrefixHitRate')) document.getElementById('metricPrefixHitRate').innerText = (vm.prefix_cache_hit_rate || 0.0) + '%';
                     if (document.getElementById('metricRunningReqs')) document.getElementById('metricRunningReqs').innerText = vm.num_requests_running;
                     if (document.getElementById('metricWaitingReqs')) document.getElementById('metricWaitingReqs').innerText = vm.num_requests_waiting;
                     if (document.getElementById('metricGenThroughput')) document.getElementById('metricGenThroughput').innerHTML = vm.avg_generation_throughput_tok_s + ' <span style="font-size: 11px;">tok/s</span>';

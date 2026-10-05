@@ -98,6 +98,7 @@ def init_db(db_path: str | None = None) -> None:
                 prompt_tokens INTEGER DEFAULT 0,
                 completion_tokens INTEGER DEFAULT 0,
                 cached INTEGER DEFAULT 0,
+                cached_tokens INTEGER DEFAULT 0,
                 created_at TEXT NOT NULL,
                 FOREIGN KEY(api_key_id) REFERENCES api_keys(id) ON DELETE CASCADE
             )
@@ -114,6 +115,8 @@ def init_db(db_path: str | None = None) -> None:
         cols = _column_names(db, "request_logs")
         if "completion" not in cols:
             db.execute("ALTER TABLE request_logs ADD COLUMN completion TEXT")
+        if "cached_tokens" not in cols:
+            db.execute("ALTER TABLE request_logs ADD COLUMN cached_tokens INTEGER DEFAULT 0")
 
         key_cols = _column_names(db, "api_keys")
         if "log_requests" not in key_cols:

@@ -39,10 +39,9 @@ services:
       --reasoning-parser ${REASONING_PARSER:-qwen3}
       --mm-encoder-tp-mode ${MM_ENCODER_TP_MODE:-data}
       --enable-prefix-caching
-      --mamba-cache-mode ${MAMBA_CACHE_MODE:-align}
-      --max-num-batched-tokens ${MAX_NUM_BATCHED_TOKENS:-1568}
+      --max-num-batched-tokens ${MAX_NUM_BATCHED_TOKENS:-8192}
       --max-num-seqs ${MAX_NUM_SEQS:-512}
-      --max-model-len ${MAX_MODEL_LEN:-262144}
+      --max-model-len ${MAX_MODEL_LEN:-65536}
       --kv-cache-dtype ${KV_CACHE_DTYPE:-fp8}
       --gpu-memory-utilization ${GPU_MEMORY_UTILIZATION:-0.40}
       ${EXTRA_VLLM_ARGS:-}
@@ -89,6 +88,9 @@ services:
       --kv-cache-dtype fp8
       --tensor-parallel-size 1
       --gpu-memory-utilization ${GEMMA_GPU_MEMORY_UTILIZATION:-0.20}
+      --enable-prefix-caching
+      --max-model-len ${GEMMA_MAX_MODEL_LEN:-32768}
+      --max-num-batched-tokens ${GEMMA_MAX_NUM_BATCHED_TOKENS:-8192}
       --enable-auto-tool-choice
       --tool-call-parser gemma4
       --chat-template examples/tool_chat_template_gemma4.jinja

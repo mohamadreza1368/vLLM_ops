@@ -102,11 +102,13 @@ async def dashboard(request: Request):
         "max_concurrent": queue_stats.get("max_concurrent", 20),
     }
 
-    # 2. Timeout-guarded non-blocking vLLM metrics (< 300ms maximum wait)
+    # 2. Timeout-guarded non-blocking vLLM metrics (< 2.0s maximum wait)
     vllm_client = get_vllm_client()
+    gemma_client = get_gemma_client()
     vllm_healthy = False
     vllm_metrics: Dict[str, Any] = {
         "gpu_cache_usage_percent": 0.0,
+        "prefix_cache_hit_rate": 0.0,
         "num_requests_running": 0,
         "num_requests_waiting": 0,
         "num_requests_swapped": 0,
@@ -115,16 +117,30 @@ async def dashboard(request: Request):
     }
 
     try:
-        health_task = vllm_client.check_health()
-        metrics_task = vllm_client.get_metrics()
+        q_health_task = vllm_client.check_health()
+        q_metrics_task = vllm_client.get_metrics()
+        g_health_task = gemma_client.check_health()
+        g_metrics_task = gemma_client.get_metrics()
         results = await asyncio.wait_for(
-            asyncio.gather(health_task, metrics_task, return_exceptions=True),
+            asyncio.gather(q_health_task, q_metrics_task, g_health_task, g_metrics_task, return_exceptions=True),
             timeout=2.0,
         )
-        if isinstance(results[0], bool):
-            vllm_healthy = results[0]
-        if isinstance(results[1], dict):
-            vllm_metrics = results[1]
+        q_ok = results[0] is True
+        g_ok = results[2] is True
+        vllm_healthy = q_ok or g_ok
+
+        q_m = results[1] if isinstance(results[1], dict) else {}
+        g_m = results[3] if isinstance(results[3], dict) else {}
+
+        vllm_metrics = {
+            "gpu_cache_usage_percent": max(q_m.get("gpu_cache_usage_percent", 0.0), g_m.get("gpu_cache_usage_percent", 0.0)),
+            "prefix_cache_hit_rate": max(q_m.get("prefix_cache_hit_rate", 0.0), g_m.get("prefix_cache_hit_rate", 0.0)),
+            "num_requests_running": q_m.get("num_requests_running", 0) + g_m.get("num_requests_running", 0),
+            "num_requests_waiting": q_m.get("num_requests_waiting", 0) + g_m.get("num_requests_waiting", 0),
+            "num_requests_swapped": q_m.get("num_requests_swapped", 0) + g_m.get("num_requests_swapped", 0),
+            "avg_generation_throughput_tok_s": round(q_m.get("avg_generation_throughput_tok_s", 0.0) + g_m.get("avg_generation_throughput_tok_s", 0.0), 1),
+            "avg_prompt_throughput_tok_s": round(q_m.get("avg_prompt_throughput_tok_s", 0.0) + g_m.get("avg_prompt_throughput_tok_s", 0.0), 1),
+        }
     except Exception:
         pass
 
@@ -179,6 +195,7 @@ async def live_stats():
     vllm_status = "offline"
     vllm_metrics: Dict[str, Any] = {
         "gpu_cache_usage_percent": 0.0,
+        "prefix_cache_hit_rate": 0.0,
         "num_requests_running": 0,
         "num_requests_waiting": 0,
         "num_requests_swapped": 0,
@@ -206,13 +223,19 @@ async def live_stats():
         else:
             vllm_status = "offline"
 
-        # Combine or prefer active metrics
-        if isinstance(results[1], dict) and results[1].get("gpu_cache_usage_percent", 0) > 0:
-            vllm_metrics = results[1]
-        elif isinstance(results[3], dict):
-            vllm_metrics = results[3]
-        elif isinstance(results[1], dict):
-            vllm_metrics = results[1]
+        # Combine metrics across both backends
+        q_m = results[1] if isinstance(results[1], dict) else {}
+        g_m = results[3] if isinstance(results[3], dict) else {}
+
+        vllm_metrics = {
+            "gpu_cache_usage_percent": max(q_m.get("gpu_cache_usage_percent", 0.0), g_m.get("gpu_cache_usage_percent", 0.0)),
+            "prefix_cache_hit_rate": max(q_m.get("prefix_cache_hit_rate", 0.0), g_m.get("prefix_cache_hit_rate", 0.0)),
+            "num_requests_running": q_m.get("num_requests_running", 0) + g_m.get("num_requests_running", 0),
+            "num_requests_waiting": q_m.get("num_requests_waiting", 0) + g_m.get("num_requests_waiting", 0),
+            "num_requests_swapped": q_m.get("num_requests_swapped", 0) + g_m.get("num_requests_swapped", 0),
+            "avg_generation_throughput_tok_s": round(q_m.get("avg_generation_throughput_tok_s", 0.0) + g_m.get("avg_generation_throughput_tok_s", 0.0), 1),
+            "avg_prompt_throughput_tok_s": round(q_m.get("avg_prompt_throughput_tok_s", 0.0) + g_m.get("avg_prompt_throughput_tok_s", 0.0), 1),
+        }
     except Exception:
         pass
 

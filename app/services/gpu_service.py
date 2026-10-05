@@ -16,15 +16,38 @@ _gpu_temp_cache: Dict[str, Any] = {
     "timestamp": 0.0,
 }
 
+_pynvml_initialized = False
 _nvml_initialized = False
+_cached_nvml_lib: Optional[ctypes.CDLL] = None
+_cached_nvml_fns: Dict[str, Any] = {}
 
 
 def _query_pynvml() -> Optional[List[Dict[str, Any]]]:
-    """Query GPU metrics using pynvml (nvidia-ml-py) if installed."""
+    """
+    Query GPU metrics using official pynvml (nvidia-ml-py).
+    Self-healing: automatically handles initialization, session recovery, and clean shutdown on error.
+    """
+    global _pynvml_initialized
     try:
         import pynvml
-        pynvml.nvmlInit()
+
+        if not _pynvml_initialized:
+            try:
+                pynvml.nvmlInit()
+                _pynvml_initialized = True
+            except Exception as init_exc:
+                err_str = str(init_exc).lower()
+                # NVML_ERROR_ALREADY_INITIALIZED is error code 5
+                if "already initialized" in err_str or getattr(init_exc, "value", None) == 5:
+                    _pynvml_initialized = True
+                else:
+                    _pynvml_initialized = False
+                    return None
+
         count = pynvml.nvmlDeviceGetCount()
+        if count <= 0:
+            return None
+
         gpus: List[Dict[str, Any]] = []
         for i in range(count):
             handle = pynvml.nvmlDeviceGetHandleByIndex(i)
@@ -34,22 +57,27 @@ def _query_pynvml() -> Optional[List[Dict[str, Any]]]:
             temp = pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU)
             gpus.append({
                 "index": i,
-                "name": str(name),
+                "name": str(name).strip(),
                 "temperature": int(temp),
             })
         return gpus if gpus else None
     except Exception as exc:
-        logger.debug(f"pynvml query not available: {exc}")
+        logger.debug(f"pynvml query error: {exc}")
+        # Reset initialization state so next cycle attempts fresh nvmlInit
+        _pynvml_initialized = False
+        try:
+            import pynvml
+            pynvml.nvmlShutdown()
+        except Exception:
+            pass
         return None
 
 
-def _query_nvml() -> Optional[List[Dict[str, Any]]]:
-    """
-    Directly query NVIDIA NVML (libnvidia-ml.so.1 / nvml.dll) using ctypes.
-    This works inside Docker containers when NVIDIA_DRIVER_CAPABILITIES=utility is set,
-    even if the nvidia-smi CLI binary is not present in PATH.
-    """
-    global _nvml_initialized
+def _get_or_load_nvml_lib() -> Optional[ctypes.CDLL]:
+    """Load NVML shared library once and cache handle to prevent glibc dlopen TLS slot exhaustion."""
+    global _cached_nvml_lib, _cached_nvml_fns
+    if _cached_nvml_lib is not None:
+        return _cached_nvml_lib
 
     lib_candidates = [
         "libnvidia-ml.so.1",
@@ -78,25 +106,40 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
         except Exception:
             pass
 
-    nvml = None
     for lib_path in lib_candidates:
         try:
-            nvml = ctypes.CDLL(lib_path)
-            if nvml:
-                break
+            lib = ctypes.CDLL(lib_path)
+            if lib:
+                _cached_nvml_lib = lib
+                _cached_nvml_fns.clear()
+                return _cached_nvml_lib
         except Exception:
             continue
 
+    return None
+
+
+def _query_nvml() -> Optional[List[Dict[str, Any]]]:
+    """
+    Directly query NVIDIA NVML (libnvidia-ml.so.1 / nvml.dll) using ctypes.
+    Uses cached library handle and auto-reinitializes on driver session reset.
+    """
+    global _nvml_initialized, _cached_nvml_lib, _cached_nvml_fns
+
+    nvml = _get_or_load_nvml_lib()
     if not nvml:
         return None
 
     try:
-        init_fn = getattr(nvml, "nvmlInit_v2", getattr(nvml, "nvmlInit", None))
-        if not init_fn:
-            return None
-
-        init_fn.restype = ctypes.c_int
-        init_fn.argtypes = []
+        if "init_fn" not in _cached_nvml_fns:
+            init_fn = getattr(nvml, "nvmlInit_v2", getattr(nvml, "nvmlInit", None))
+            if not init_fn:
+                return None
+            init_fn.restype = ctypes.c_int
+            init_fn.argtypes = []
+            _cached_nvml_fns["init_fn"] = init_fn
+        else:
+            init_fn = _cached_nvml_fns["init_fn"]
 
         if not _nvml_initialized:
             ret = init_fn()
@@ -105,39 +148,55 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
                 _nvml_initialized = True
             else:
                 logger.debug(f"nvmlInit failed with return code {ret}")
+                _nvml_initialized = False
                 return None
 
+        if "get_count" not in _cached_nvml_fns:
+            get_count = getattr(nvml, "nvmlDeviceGetCount_v2", getattr(nvml, "nvmlDeviceGetCount", None))
+            if not get_count:
+                return None
+            get_count.restype = ctypes.c_int
+            get_count.argtypes = [ctypes.POINTER(ctypes.c_uint)]
+            _cached_nvml_fns["get_count"] = get_count
+        else:
+            get_count = _cached_nvml_fns["get_count"]
+
         device_count = ctypes.c_uint()
-        get_count = getattr(nvml, "nvmlDeviceGetCount_v2", getattr(nvml, "nvmlDeviceGetCount", None))
-        if not get_count:
+        ret_count = get_count(ctypes.byref(device_count))
+        if ret_count != 0:
+            # If failed, NVML session might have reset; force re-init next cycle
+            _nvml_initialized = False
             return None
 
-        get_count.restype = ctypes.c_int
-        get_count.argtypes = [ctypes.POINTER(ctypes.c_uint)]
+        if "get_handle" not in _cached_nvml_fns:
+            get_handle = getattr(
+                nvml, "nvmlDeviceGetHandleByIndex_v2", getattr(nvml, "nvmlDeviceGetHandleByIndex", None)
+            )
+            get_temp = getattr(nvml, "nvmlDeviceGetTemperature", None)
+            get_name = getattr(nvml, "nvmlDeviceGetName", None)
 
-        if get_count(ctypes.byref(device_count)) != 0:
-            return None
+            if not get_handle or not get_temp:
+                return None
+
+            get_handle.restype = ctypes.c_int
+            get_handle.argtypes = [ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)]
+
+            get_temp.restype = ctypes.c_int
+            get_temp.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_uint)]
+
+            if get_name:
+                get_name.restype = ctypes.c_int
+                get_name.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint]
+
+            _cached_nvml_fns["get_handle"] = get_handle
+            _cached_nvml_fns["get_temp"] = get_temp
+            _cached_nvml_fns["get_name"] = get_name
+        else:
+            get_handle = _cached_nvml_fns["get_handle"]
+            get_temp = _cached_nvml_fns["get_temp"]
+            get_name = _cached_nvml_fns.get("get_name")
 
         gpus: List[Dict[str, Any]] = []
-        get_handle = getattr(
-            nvml, "nvmlDeviceGetHandleByIndex_v2", getattr(nvml, "nvmlDeviceGetHandleByIndex", None)
-        )
-        get_temp = getattr(nvml, "nvmlDeviceGetTemperature", None)
-        get_name = getattr(nvml, "nvmlDeviceGetName", None)
-
-        if not get_handle or not get_temp:
-            return None
-
-        get_handle.restype = ctypes.c_int
-        get_handle.argtypes = [ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)]
-
-        get_temp.restype = ctypes.c_int
-        get_temp.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_uint)]
-
-        if get_name:
-            get_name.restype = ctypes.c_int
-            get_name.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint]
-
         for i in range(device_count.value):
             handle = ctypes.c_void_p()
             if get_handle(ctypes.c_uint(i), ctypes.byref(handle)) == 0 and handle.value:
@@ -157,10 +216,14 @@ def _query_nvml() -> Optional[List[Dict[str, Any]]]:
                         "name": name,
                         "temperature": int(temp.value),
                     })
+            else:
+                # If handle retrieval failed, mark session for re-initialization
+                _nvml_initialized = False
 
         return gpus if gpus else None
     except Exception as exc:
         logger.debug(f"Exception during NVML ctypes query: {exc}")
+        _nvml_initialized = False
         return None
 
 

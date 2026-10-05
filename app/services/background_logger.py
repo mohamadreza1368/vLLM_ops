@@ -12,6 +12,7 @@ def log_api_request(
     completion_tokens: int = 0,
     cached: int = 0,
     completion: Optional[str] = None,
+    cached_tokens: int = 0,
 ) -> None:
     """Non-blocking background logging for API requests and quota consumption using an atomic transaction."""
     try:
@@ -19,6 +20,8 @@ def log_api_request(
         truncated_completion = completion[:2000000] if completion else None
         now = utcnow_iso()
         today = now[:10]
+        # Automatically mark as cached if KV cache or prompt cache served cached tokens
+        final_cached = 1 if (cached or cached_tokens > 0) else 0
 
         with get_db_connection() as db:
             # Check if request payload logging is enabled for this API key
@@ -47,22 +50,23 @@ def log_api_request(
                     """
                     INSERT INTO request_logs (
                         api_key_id, endpoint, model, prompt, completion,
-                        total_tokens, prompt_tokens, completion_tokens, cached, created_at
+                        total_tokens, prompt_tokens, completion_tokens, cached, cached_tokens, created_at
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                (
-                    api_key_id,
-                    endpoint,
-                    model,
-                    truncated_prompt,
-                    truncated_completion,
-                    total_tokens,
-                    prompt_tokens,
-                    completion_tokens,
-                    cached,
-                    now,
-                ),
-            )
+                    (
+                        api_key_id,
+                        endpoint,
+                        model,
+                        truncated_prompt,
+                        truncated_completion,
+                        total_tokens,
+                        prompt_tokens,
+                        completion_tokens,
+                        final_cached,
+                        cached_tokens,
+                        now,
+                    ),
+                )
     except Exception as exc:
         print(f"[Convertot vLLM] Background logging error: {exc}")

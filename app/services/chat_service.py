@@ -233,6 +233,7 @@ class ChatService:
         prompt_tokens_logged = 0
         completion_tokens_logged = 0
         total_tokens_logged = 0
+        cached_tokens_logged = 0
         total_chars_generated = 0
         on_complete_called = False
         completion_text_list: List[str] = []
@@ -286,6 +287,9 @@ class ChatService:
                                         completion_tokens_logged = int(usage["completion_tokens"])
                                     if usage.get("total_tokens") is not None:
                                         total_tokens_logged = int(usage["total_tokens"])
+                                    prompt_details = usage.get("prompt_tokens_details") or {}
+                                    if prompt_details.get("cached_tokens") is not None:
+                                        cached_tokens_logged = int(prompt_details["cached_tokens"])
 
                                 choices = chunk_dict.get("choices", [])
                                 if choices:
@@ -342,8 +346,13 @@ class ChatService:
                         t_tokens = p_tokens + c_tokens
                     
                     try:
+                        import inspect
                         full_completion = "".join(completion_text_list)
-                        on_complete(t_tokens, p_tokens, c_tokens, full_completion)
+                        sig = inspect.signature(on_complete)
+                        if len(sig.parameters) >= 5:
+                            on_complete(t_tokens, p_tokens, c_tokens, full_completion, cached_tokens_logged)
+                        else:
+                            on_complete(t_tokens, p_tokens, c_tokens, full_completion)
                     except Exception as e:
                         import logging
                         logging.error(f"Error in on_complete: {e}")
@@ -367,8 +376,13 @@ class ChatService:
                     t_tokens = total_tokens_logged if total_tokens_logged > 0 else (p_tokens + c_tokens)
                     
                     try:
+                        import inspect
                         full_completion = "".join(completion_text_list)
-                        on_complete(t_tokens, p_tokens, c_tokens, full_completion)
+                        sig = inspect.signature(on_complete)
+                        if len(sig.parameters) >= 5:
+                            on_complete(t_tokens, p_tokens, c_tokens, full_completion, cached_tokens_logged)
+                        else:
+                            on_complete(t_tokens, p_tokens, c_tokens, full_completion)
                     except Exception as e:
                         import logging
                         logging.error(f"Error in on_complete finally: {e}")

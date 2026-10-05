@@ -179,6 +179,10 @@
                     <div id="lrCompletionTokens" class="metric-mini-val" style="color: #d2a8ff;">-</div>
                 </div>
                 <div class="metric-mini-card">
+                    <div class="metric-mini-title">توکن کش‌شده (KV Cache)</div>
+                    <div id="lrCachedTokens" class="metric-mini-val" style="color: #3fb950;">0</div>
+                </div>
+                <div class="metric-mini-card">
                     <div class="metric-mini-title">کل توکن‌های این درخواست</div>
                     <div id="lrTotalTokens" class="metric-mini-val" style="color: #ffa657;">-</div>
                 </div>
@@ -424,11 +428,19 @@
                 document.getElementById('lrModel').title = lr.model || '';
                 document.getElementById('lrPromptTokens').textContent = (lr.prompt_tokens || 0).toLocaleString();
                 document.getElementById('lrCompletionTokens').textContent = (lr.completion_tokens || 0).toLocaleString();
+                if (document.getElementById('lrCachedTokens')) {
+                    document.getElementById('lrCachedTokens').textContent = (lr.cached_tokens || 0).toLocaleString();
+                }
                 document.getElementById('lrTotalTokens').textContent = (lr.total_tokens || 0).toLocaleString();
 
                 // برچسب کش بودن یا پردازش مستقیم
                 const badge = document.getElementById('lrStatusBadge');
-                if (lr.cached === 1) {
+                if (lr.cached_tokens && lr.cached_tokens > 0) {
+                    badge.textContent = '⚡ استفاده از KV Cache (' + lr.cached_tokens.toLocaleString() + ' توکن)';
+                    badge.style.background = 'rgba(63, 185, 80, 0.2)';
+                    badge.style.color = '#3fb950';
+                    badge.style.border = '1px solid #2ea043';
+                } else if (lr.cached === 1) {
                     badge.textContent = '⚡ پرامپت کش شده (Cache Hit)';
                     badge.style.background = 'rgba(63, 185, 80, 0.2)';
                     badge.style.color = '#3fb950';
