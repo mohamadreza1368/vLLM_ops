@@ -6,6 +6,9 @@ from ..db.repositories.models import ModelAliasRepository, ModelRepository
 from .vllm_client import get_gemma_client, get_vllm_client
 
 
+from ..core.metadata_cache import metadata_cache
+
+
 class ModelService:
     """Discovers and caches available models from all vLLM backends and verifies API key permissions."""
 
@@ -72,14 +75,32 @@ class ModelService:
         """
         if not model_name:
             return model_name
-        target = ModelAliasRepository.get_target_model(api_key_id, model_name, db_path=db_path)
+
+        target = None
+        if settings.enable_metadata_cache and db_path is None:
+            target = metadata_cache.get_model_alias(api_key_id, model_name)
+
+        if target is None:
+            target = ModelAliasRepository.get_target_model(api_key_id, model_name, db_path=db_path)
+            if target and settings.enable_metadata_cache and db_path is None:
+                metadata_cache.set_single_alias(api_key_id, model_name, target, ttl=settings.metadata_cache_ttl)
+
         return target if target else model_name
 
     @classmethod
     def is_model_allowed(cls, api_key_id: int, model_name: str, db_path: Optional[str] = None) -> bool:
         """Check if an API key is authorized to use the specified model (resolving aliases first)."""
         resolved = cls.resolve_model_name(api_key_id, model_name, db_path=db_path)
-        allowed = ModelRepository.get_allowed_model_names_for_key(api_key_id, db_path=db_path)
+
+        allowed = None
+        if settings.enable_metadata_cache and db_path is None:
+            allowed = metadata_cache.get_allowed_models(api_key_id)
+
+        if allowed is None:
+            allowed = ModelRepository.get_allowed_model_names_for_key(api_key_id, db_path=db_path)
+            if settings.enable_metadata_cache and db_path is None:
+                metadata_cache.set_allowed_models(api_key_id, allowed, ttl=settings.metadata_cache_ttl)
+
         if not allowed:
             return True
         return (resolved in allowed) or any(

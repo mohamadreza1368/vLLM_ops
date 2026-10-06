@@ -7,6 +7,7 @@ from typing import Any, AsyncGenerator, Awaitable, Callable, Dict, List, Optiona
 
 from ..config import settings
 from ..core.cache import prompt_cache
+from ..core.semantic_cache import semantic_cache
 from ..core.request_queue import request_queue
 from ..core.exceptions import OpenAIException
 from ..schemas.openai import (
@@ -156,7 +157,7 @@ class ChatService:
         messages_dict = cls._extract_messages_dict(req.messages)
         max_tokens = req.max_tokens or req.max_completion_tokens
 
-        # 1. Check in-memory prompt cache
+        # 1. Tier 2: Check in-memory exact prompt cache (L1)
         if settings.enable_prompt_cache:
             cached_data = prompt_cache.get(
                 model=model_name,
@@ -178,9 +179,37 @@ class ChatService:
                         if reasoning:
                             msg["reasoning"] = reasoning
                             msg["reasoning_content"] = reasoning
-                return ChatCompletionResponse.model_validate(cached_data), True
+                resp = ChatCompletionResponse.model_validate(cached_data)
+                object.__setattr__(resp, "_cache_type", "EXACT")
+                object.__setattr__(resp, "_similarity", 1.0)
+                return resp, True
 
-        # 2. Query vLLM backend via Request Queue
+        # 2. Tier 3: Check semantic similarity cache (L2)
+        if settings.enable_semantic_cache:
+            semantic_data, sim_score, _ = semantic_cache.get(
+                model=model_name,
+                messages=messages_dict,
+                temperature=req.temperature,
+                tools=req.tools,
+            )
+            if semantic_data is not None:
+                semantic_data["id"] = f"chatcmpl-{uuid.uuid4().hex}"
+                semantic_data["created"] = int(time.time())
+                if requested_model:
+                    semantic_data["model"] = requested_model
+                if "choices" in semantic_data:
+                    for choice in semantic_data["choices"]:
+                        msg = choice.get("message", {})
+                        reasoning = msg.get("reasoning") or msg.get("reasoning_content")
+                        if reasoning:
+                            msg["reasoning"] = reasoning
+                            msg["reasoning_content"] = reasoning
+                resp = ChatCompletionResponse.model_validate(semantic_data)
+                object.__setattr__(resp, "_cache_type", "SEMANTIC")
+                object.__setattr__(resp, "_similarity", sim_score)
+                return resp, True
+
+        # 3. Query vLLM backend via Request Queue (Tier 4 GPU Prefix KV Cache active inside vLLM)
         async with request_queue.acquire(priority=priority):
             client = get_client_for_model(model_name)
             payload = cls._prepare_payload(req, stream=False)
@@ -199,7 +228,7 @@ class ChatService:
             if requested_model:
                 response.model = requested_model
 
-            # 3. Store in prompt cache
+            # 4. Store in Tier 2 (Exact Prompt Cache)
             if settings.enable_prompt_cache:
                 prompt_cache.set(
                     model=model_name,
@@ -212,6 +241,19 @@ class ChatService:
                     tools=req.tools,
                 )
 
+            # 5. Store in Tier 3 (Semantic Cache)
+            if settings.enable_semantic_cache:
+                semantic_cache.set(
+                    model=model_name,
+                    messages=messages_dict,
+                    response_data=response.model_dump(),
+                    ttl_seconds=settings.semantic_cache_ttl,
+                    temperature=req.temperature,
+                    tools=req.tools,
+                )
+
+            object.__setattr__(response, "_cache_type", "NONE")
+            object.__setattr__(response, "_similarity", 0.0)
             return response, False
 
     @classmethod

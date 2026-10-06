@@ -2,6 +2,7 @@ import sqlite3
 from typing import List, Optional, Set
 
 from ...core.security import utcnow_iso
+from ...core.metadata_cache import metadata_cache
 from ..session import get_db_connection
 
 
@@ -100,6 +101,7 @@ class ModelRepository:
                     """,
                     (api_key_id, mid, now),
                 )
+        metadata_cache.invalidate_key(api_key_id)
 
 
 class ModelAliasRepository:
@@ -119,11 +121,12 @@ class ModelAliasRepository:
                 INSERT INTO api_key_model_aliases (api_key_id, alias_name, target_model, created_at, updated_at)
                 VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT(api_key_id, alias_name) DO UPDATE SET
-                    target_model = excluded.target_model,
-                    updated_at = excluded.updated_at
+                target_model = excluded.target_model,
+                updated_at = excluded.updated_at
                 """,
                 (api_key_id, cleaned_alias, cleaned_target, now, now),
             )
+        metadata_cache.invalidate_key(api_key_id)
 
     @staticmethod
     def get_target_model(
@@ -171,4 +174,7 @@ class ModelAliasRepository:
                 """,
                 (api_key_id, cleaned_alias),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(api_key_id)
+            return success

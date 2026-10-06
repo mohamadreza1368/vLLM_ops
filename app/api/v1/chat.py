@@ -49,6 +49,9 @@ async def create_chat_completion(
         )
         comp_response.model = requested_model
 
+        cache_type = getattr(comp_response, "_cache_type", "EXACT" if is_cached else "NONE")
+        similarity = getattr(comp_response, "_similarity", 0.0)
+
         # Extract cached tokens from prompt cache or vLLM prompt_tokens_details
         cached_tokens = 0
         if is_cached:
@@ -70,9 +73,24 @@ async def create_chat_completion(
         is_hit = is_cached or (cached_tokens > 0)
 
         # Set cache status header and token usage headers
-        response.headers["X-Cache"] = "HIT" if is_hit else "MISS"
-        if cached_tokens > 0:
+        if cache_type == "EXACT":
+            response.headers["X-Cache"] = "HIT"
+            response.headers["X-Cache-Type"] = "EXACT"
+        elif cache_type == "SEMANTIC":
+            response.headers["X-Cache"] = "HIT"
+            response.headers["X-Cache-Type"] = "SEMANTIC"
+            response.headers["X-Semantic-Similarity"] = f"{similarity:.3f}"
+        elif cached_tokens > 0:
+            response.headers["X-Cache"] = "HIT"
+            response.headers["X-Cache-Type"] = "KV_PREFIX"
             response.headers["X-Cached-Tokens"] = str(cached_tokens)
+        else:
+            response.headers["X-Cache"] = "MISS"
+            response.headers["X-Cache-Type"] = "NONE"
+
+        if cached_tokens > 0 and "X-Cached-Tokens" not in response.headers:
+            response.headers["X-Cached-Tokens"] = str(cached_tokens)
+
         response.headers["X-Convertot-Total-Tokens-Used"] = str(getattr(key_id, "tokens_used", 0))
         response.headers["X-Convertot-Daily-Tokens-Used"] = str(getattr(key_id, "daily_tokens_used", 0))
 

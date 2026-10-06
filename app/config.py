@@ -130,6 +130,42 @@ class Settings:
         return int(os.getenv("PROMPT_CACHE_TTL", "3600"))
 
     @property
+    def enable_metadata_cache(self) -> bool:
+        return os.getenv("ENABLE_METADATA_CACHE", "true").lower() in ("true", "1", "yes")
+
+    @property
+    def metadata_cache_ttl(self) -> int:
+        return int(os.getenv("METADATA_CACHE_TTL", "60"))
+
+    @property
+    def metadata_cache_max_entries(self) -> int:
+        return int(os.getenv("METADATA_CACHE_MAX_ENTRIES", "2000"))
+
+    @property
+    def enable_semantic_cache(self) -> bool:
+        return os.getenv("ENABLE_SEMANTIC_CACHE", "true").lower() in ("true", "1", "yes")
+
+    @property
+    def semantic_cache_ttl(self) -> int:
+        return int(os.getenv("SEMANTIC_CACHE_TTL", "3600"))
+
+    @property
+    def semantic_cache_threshold(self) -> float:
+        return float(os.getenv("SEMANTIC_CACHE_THRESHOLD", "0.70"))
+
+    @property
+    def semantic_cache_max_entries(self) -> int:
+        return int(os.getenv("SEMANTIC_CACHE_MAX_ENTRIES", "5000"))
+
+    @property
+    def semantic_cache_embedding_model(self) -> str:
+        return os.getenv("SEMANTIC_CACHE_EMBEDDING_MODEL", "").strip()
+
+    @property
+    def semantic_cache_embedding_url(self) -> str:
+        return os.getenv("SEMANTIC_CACHE_EMBEDDING_URL", "").strip()
+
+    @property
     def model_cache_ttl(self) -> int:
         return int(os.getenv("MODEL_CACHE_TTL", "60"))
 

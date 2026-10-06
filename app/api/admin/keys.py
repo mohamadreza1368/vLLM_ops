@@ -9,6 +9,8 @@ from fastapi.templating import Jinja2Templates
 
 from ...config import settings
 from ...core.cache import prompt_cache
+from ...core.metadata_cache import metadata_cache
+from ...core.semantic_cache import semantic_cache
 from ...core.rate_limiter import rate_limiter
 from ...core.request_queue import request_queue
 from ...db.repositories.api_keys import ApiKeyRepository
@@ -83,6 +85,8 @@ async def dashboard(request: Request):
     daily_stats = LogRepository.get_daily_stats(days=7)
     model_stats = LogRepository.get_model_distribution()
     cache_stats = prompt_cache.stats()
+    semantic_stats = semantic_cache.stats()
+    metadata_stats = metadata_cache.stats()
     queue_stats = request_queue.stats()
 
     active_keys_count = sum(1 for k in keys if k.get("is_active"))
@@ -97,6 +101,8 @@ async def dashboard(request: Request):
         "total_tokens": tokens_stats.get("total_tokens", 0),
         "cached_requests": tokens_stats.get("cached_requests", 0),
         "cache_hit_rate": cache_stats.get("hit_rate_pct", 0.0),
+        "semantic_hit_rate": semantic_stats.get("hit_rate_pct", 0.0),
+        "metadata_hit_rate": metadata_stats.get("hit_rate_pct", 0.0),
         "active_requests": queue_stats.get("active_requests", 0),
         "queued_requests": queue_stats.get("queued_requests", 0),
         "max_concurrent": queue_stats.get("max_concurrent", 20),
@@ -164,6 +170,9 @@ async def dashboard(request: Request):
             "model_stats": model_stats,
             "vllm_healthy": vllm_healthy,
             "vllm_metrics": vllm_metrics,
+            "cache_stats": cache_stats,
+            "semantic_cache_stats": semantic_stats,
+            "metadata_cache_stats": metadata_stats,
             "gpu_metrics": gpu_metrics,
             "queue_stats": queue_stats,
             "new_key": new_key,
@@ -187,6 +196,8 @@ async def live_stats():
     daily_stats = LogRepository.get_daily_stats(days=7)
     model_stats = LogRepository.get_model_distribution()
     cache_stats = prompt_cache.stats()
+    semantic_stats = semantic_cache.stats()
+    metadata_stats = metadata_cache.stats()
     queue_stats = request_queue.stats()
 
     vllm_client = get_vllm_client()
@@ -254,6 +265,8 @@ async def live_stats():
         "total_tokens": tokens_stats.get("total_tokens", 0),
         "cached_requests": tokens_stats.get("cached_requests", 0),
         "cache_hit_rate": cache_stats.get("hit_rate_pct", 0.0),
+        "semantic_hit_rate": semantic_stats.get("hit_rate_pct", 0.0),
+        "metadata_hit_rate": metadata_stats.get("hit_rate_pct", 0.0),
         "active_requests": queue_stats.get("active_requests", 0),
         "queued_requests": queue_stats.get("queued_requests", 0),
         "max_concurrent": queue_stats.get("max_concurrent", 20),
@@ -267,6 +280,9 @@ async def live_stats():
         "vllm_status": vllm_status,
         "vllm_metrics": vllm_metrics,
         "gpu_metrics": gpu_metrics,
+        "cache_stats": cache_stats,
+        "semantic_cache_stats": semantic_stats,
+        "metadata_cache_stats": metadata_stats,
         "vllm_base_url": settings.vllm_base_url,
         "daily_stats": daily_stats,
         "model_stats": model_stats,

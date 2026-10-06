@@ -2,6 +2,7 @@ import sqlite3
 from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.security import generate_api_key, utcnow_iso
+from ...core.metadata_cache import metadata_cache
 from ..session import get_db_connection
 
 
@@ -118,7 +119,10 @@ class ApiKeyRepository:
                 "UPDATE api_keys SET is_active = ? WHERE id = ?",
                 (1 if is_active else 0, key_id),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def update_rate_limit(key_id: int, rpm_limit: int, db_path: Optional[str] = None) -> bool:
@@ -127,7 +131,10 @@ class ApiKeyRepository:
                 "UPDATE api_keys SET rpm_limit = ? WHERE id = ?",
                 (rpm_limit, key_id),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def update_priority(key_id: int, priority: int, db_path: Optional[str] = None) -> bool:
@@ -136,7 +143,10 @@ class ApiKeyRepository:
                 "UPDATE api_keys SET priority = ? WHERE id = ?",
                 (1 if priority == 1 else 2, key_id),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def update_quota_and_expiration(
@@ -155,7 +165,10 @@ class ApiKeyRepository:
                 """,
                 (expires_at, total_tokens_limit, daily_tokens_limit, key_id),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def rotate_key(key_id: int, db_path: Optional[str] = None) -> Optional[Tuple[str, str]]:
@@ -167,6 +180,7 @@ class ApiKeyRepository:
                 (key_prefix, key_hash, key_id),
             )
             if cur.rowcount > 0:
+                metadata_cache.invalidate_key(key_id)
                 return raw_key, key_prefix
             return None
 
@@ -174,7 +188,10 @@ class ApiKeyRepository:
     def delete(key_id: int, db_path: Optional[str] = None) -> bool:
         with get_db_connection(db_path) as db:
             cur = db.execute("DELETE FROM api_keys WHERE id = ?", (key_id,))
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def record_usage(

@@ -500,6 +500,14 @@
                 <span class="vllm-metric-val text-success" id="metricPrefixHitRate">{{ vllm_metrics.prefix_cache_hit_rate or 0.0 }}%</span>
             </div>
             <div class="vllm-metric-box">
+                <span class="vllm-metric-label">نرخ هیت کش معنایی (Semantic Hit)</span>
+                <span class="vllm-metric-val text-purple" id="metricSemanticHitRate">{{ stats.semantic_hit_rate or 0.0 }}%</span>
+            </div>
+            <div class="vllm-metric-box">
+                <span class="vllm-metric-label">نرخ هیت کش متادیتا (Metadata Hit)</span>
+                <span class="vllm-metric-val text-warning" id="metricMetadataHitRate">{{ stats.metadata_hit_rate or 0.0 }}%</span>
+            </div>
+            <div class="vllm-metric-box">
                 <span class="vllm-metric-label">درخواست‌های در حال پردازش</span>
                 <span class="vllm-metric-val text-success" id="metricRunningReqs">{{ vllm_metrics.num_requests_running }}</span>
             </div>
@@ -1150,6 +1158,11 @@
                     if (document.getElementById('metricGenThroughput')) document.getElementById('metricGenThroughput').innerHTML = vm.avg_generation_throughput_tok_s + ' <span style="font-size: 11px;">tok/s</span>';
                     if (document.getElementById('metricPromptThroughput')) document.getElementById('metricPromptThroughput').innerHTML = vm.avg_prompt_throughput_tok_s + ' <span style="font-size: 11px;">tok/s</span>';
                     if (document.getElementById('metricSwappedReqs')) document.getElementById('metricSwappedReqs').innerText = vm.num_requests_swapped;
+                }
+
+                if (data.stats) {
+                    if (document.getElementById('metricSemanticHitRate')) document.getElementById('metricSemanticHitRate').innerText = (data.stats.semantic_hit_rate || 0.0) + '%';
+                    if (document.getElementById('metricMetadataHitRate')) document.getElementById('metricMetadataHitRate').innerText = (data.stats.metadata_hit_rate || 0.0) + '%';
                 }
 
                 // Update vLLM Engine status dot & text

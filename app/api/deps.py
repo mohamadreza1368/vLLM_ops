@@ -1,5 +1,7 @@
 from fastapi import Header, HTTPException, Request, status
 
+from ..config import settings
+from ..core.metadata_cache import metadata_cache
 from ..core.exceptions import (
     AuthenticationException,
     QuotaExceededException,
@@ -54,7 +56,16 @@ def authenticate_api_key(
         raise AuthenticationException("Empty API key provided.")
 
     hashed = hash_key(raw_token)
-    row = ApiKeyRepository.get_by_hash(hashed)
+    row = None
+    if settings.enable_metadata_cache:
+        row = metadata_cache.get_api_key(hashed)
+
+    if row is None:
+        db_row = ApiKeyRepository.get_by_hash(hashed)
+        if db_row:
+            row = dict(db_row)
+            if settings.enable_metadata_cache:
+                metadata_cache.set_api_key(hashed, row, ttl=settings.metadata_cache_ttl)
 
     if not row or not row["is_active"] or not verify_key_hash(raw_token, row["key_hash"]):
         raise AuthenticationException("Invalid, inactive, or revoked API key.")
