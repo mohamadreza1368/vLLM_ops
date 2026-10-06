@@ -54,6 +54,36 @@ class TestDBRepositories(unittest.TestCase):
         self.assertEqual(len(allowed_after), 1)
         self.assertEqual(list(allowed_after)[0], all_models[0]["name"])
 
+    def test_malformed_db_auto_recovery(self):
+        """Verify that malformed or corrupted SQLite file is automatically backed up and recovered."""
+        import glob
+        import os
+        corrupt_temp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        corrupt_path = corrupt_temp.name
+        # Write corrupted header bytes that make SQLite raise 'database disk image is malformed'
+        corrupt_temp.write(b"SQLite format 3\x00" + b"\xff" * 200)
+        corrupt_temp.close()
+
+        try:
+            # init_db should not crash; it should automatically backup and create a fresh healthy DB
+            init_db(corrupt_path)
+            
+            # Verify the database is now operational
+            raw_key, rec = ApiKeyRepository.create("RecoveredUser", rpm_limit=50, db_path=corrupt_path)
+            self.assertTrue(raw_key.startswith("sk-vllm-"))
+            self.assertEqual(rec["user_name"], "RecoveredUser")
+
+            # Verify that a backup file was created
+            backups = glob.glob(f"{corrupt_path}.corrupted.*")
+            self.assertGreater(len(backups), 0)
+        finally:
+            if os.path.exists(corrupt_path):
+                try: os.remove(corrupt_path)
+                except Exception: pass
+            for b in glob.glob(f"{corrupt_path}.corrupted.*"):
+                try: os.remove(b)
+                except Exception: pass
+
 
 if __name__ == "__main__":
     unittest.main()

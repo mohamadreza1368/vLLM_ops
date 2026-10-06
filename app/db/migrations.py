@@ -1,6 +1,7 @@
 import sqlite3
+from ..config import settings
 from ..core.security import utcnow_iso
-from .session import get_db_connection
+from .session import get_db_connection, is_corruption_error, recover_corrupted_database
 
 
 def _column_names(conn: sqlite3.Connection, table_name: str) -> set[str]:
@@ -8,8 +9,8 @@ def _column_names(conn: sqlite3.Connection, table_name: str) -> set[str]:
     return {row["name"] for row in rows}
 
 
-def init_db(db_path: str | None = None) -> None:
-    """Initialize SQLite tables and run schema migrations."""
+def _run_migrations(db_path: str | None = None) -> None:
+    """Internal migration runner."""
     with get_db_connection(db_path) as db:
         # ============================================================
         # 1. API KEYS
@@ -146,3 +147,19 @@ def init_db(db_path: str | None = None) -> None:
         db.execute(
             "CREATE INDEX IF NOT EXISTS idx_ak_aliases_lookup ON api_key_model_aliases(api_key_id, alias_name)"
         )
+
+
+def init_db(db_path: str | None = None) -> None:
+    """
+    Initialize SQLite tables and run schema migrations.
+    Includes automated self-healing against malformed or corrupted database disk images.
+    """
+    target_path = db_path or settings.database_path
+    try:
+        _run_migrations(db_path)
+    except sqlite3.DatabaseError as exc:
+        if is_corruption_error(exc):
+            recover_corrupted_database(target_path, exc)
+            _run_migrations(db_path)
+        else:
+            raise
