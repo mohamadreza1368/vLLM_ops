@@ -84,6 +84,38 @@ class TestDBRepositories(unittest.TestCase):
                 try: os.remove(b)
                 except Exception: pass
 
+    def test_auto_restore_legacy_backup(self):
+        """Verify that when active database is empty, existing legacy backups are automatically restored."""
+        import glob
+        import os
+        from app.db.repositories.models import ModelAliasRepository
+        
+        with tempfile.TemporaryDirectory() as tmpdir:
+            active_db = os.path.join(tmpdir, "app.db")
+            backup_db = os.path.join(tmpdir, "app.db.corrupted.20261006_120000")
+
+            # 1. Populate the backup database with legacy keys and aliases
+            init_db(backup_db)
+            raw_key_1, k1 = ApiKeyRepository.create("LegacyAlice", rpm_limit=120, db_path=backup_db)
+            raw_key_2, k2 = ApiKeyRepository.create("LegacyBob", rpm_limit=60, db_path=backup_db)
+            ModelAliasRepository.set_alias(k1["id"], "google model", "Qwen/Qwen3.8-27B-FP8", db_path=backup_db)
+
+            # 2. Run init_db on fresh active_db
+            init_db(active_db)
+
+            # 3. Verify that keys and aliases were automatically restored into active_db
+            user_alice = ApiKeyRepository.get_by_id(k1["id"], db_path=active_db)
+            self.assertIsNotNone(user_alice)
+            self.assertEqual(user_alice["user_name"], "LegacyAlice")
+            self.assertEqual(user_alice["rpm_limit"], 120)
+
+            user_bob = ApiKeyRepository.get_by_id(k2["id"], db_path=active_db)
+            self.assertIsNotNone(user_bob)
+            self.assertEqual(user_bob["user_name"], "LegacyBob")
+
+            target_model = ModelAliasRepository.get_target_model(k1["id"], "google model", db_path=active_db)
+            self.assertEqual(target_model, "Qwen/Qwen3.8-27B-FP8")
+
 
 if __name__ == "__main__":
     unittest.main()

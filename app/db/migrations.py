@@ -152,7 +152,8 @@ def _run_migrations(db_path: str | None = None) -> None:
 def init_db(db_path: str | None = None) -> None:
     """
     Initialize SQLite tables and run schema migrations.
-    Includes automated self-healing against malformed or corrupted database disk images.
+    Includes automated self-healing against malformed or corrupted database disk images
+    and automated restoration of legacy backup records.
     """
     target_path = db_path or settings.database_path
     try:
@@ -163,3 +164,10 @@ def init_db(db_path: str | None = None) -> None:
             _run_migrations(db_path)
         else:
             raise
+
+    # Auto-restore legacy data if active database is empty and a backup exists
+    try:
+        from .recovery import auto_restore_legacy_data
+        auto_restore_legacy_data(target_path)
+    except Exception as exc:
+        print(f"[Convertot Recovery] Auto-restore notice: {exc}")
