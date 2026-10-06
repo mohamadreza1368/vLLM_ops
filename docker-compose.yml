@@ -113,8 +113,8 @@ services:
       args:
         BASE_IMAGE: ${BASE_IMAGE:-dockerhub.ime.co.ir/python:3.11-slim}
         DEBIAN_MIRROR: ${DEBIAN_MIRROR:-https://linux.repo.ime.co.ir/repository/debian}
-        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
-        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.repo.ime.co.ir/repository/pypi-group/simple/}
+        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-pypi.repo.ime.co.ir}
     container_name: convertot-vllm-gateway
     restart: unless-stopped
     runtime: nvidia

@@ -5,14 +5,16 @@ FROM ${BASE_IMAGE}
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_DEFAULT_TIMEOUT=180 \
+    PIP_RETRIES=5
 
 WORKDIR /app
 
 # Internal Debian & PyPI mirror build arguments
 ARG DEBIAN_MIRROR="https://linux.repo.ime.co.ir/repository/debian"
-ARG PIP_INDEX_URL=""
-ARG PIP_TRUSTED_HOST=""
+ARG PIP_INDEX_URL="https://pypi.repo.ime.co.ir/repository/pypi-group/simple/"
+ARG PIP_TRUSTED_HOST="pypi.repo.ime.co.ir"
 
 # 1. Configure APT to use internal Debian repository mirror and bypass SSL checks for internal CA
 RUN set -ex; \
@@ -41,9 +43,9 @@ COPY requirements.txt .
 
 # 3. Install Python packages (supporting internal PyPI mirror if configured)
 RUN if [ -n "$PIP_INDEX_URL" ]; then \
-        pip install --no-cache-dir --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" -r requirements.txt; \
+        pip install --no-cache-dir --default-timeout=180 --retries=5 --index-url "$PIP_INDEX_URL" --trusted-host "$PIP_TRUSTED_HOST" -r requirements.txt; \
     else \
-        pip install --no-cache-dir -r requirements.txt; \
+        pip install --no-cache-dir --default-timeout=180 --retries=5 -r requirements.txt; \
     fi
 
 # 4. Copy application source code
