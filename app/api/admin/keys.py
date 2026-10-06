@@ -18,7 +18,11 @@ from ...db.repositories.logs import LogRepository
 from ...db.repositories.models import ModelRepository
 from ...services.gpu_service import get_gpu_temperature
 from ...services.model_service import ModelService
-from ...services.vllm_client import get_gemma_client, get_vllm_client
+from ...services.vllm_client import (
+    get_all_backends_status,
+    get_gemma_client,
+    get_vllm_client,
+)
 from ..deps import (
     admin_required,
     get_or_create_csrf_token,
@@ -108,47 +112,20 @@ async def dashboard(request: Request):
         "max_concurrent": queue_stats.get("max_concurrent", 20),
     }
 
-    # 2. Timeout-guarded non-blocking vLLM metrics (< 2.0s maximum wait)
-    vllm_client = get_vllm_client()
-    gemma_client = get_gemma_client()
-    vllm_healthy = False
+    # 2. Timeout-guarded non-blocking vLLM backends status (< 2.5s maximum wait)
+    backends = await get_all_backends_status()
+    vllm_healthy = any(b.get("is_online") for b in backends)
+    
+    # Aggregated metrics across all backends
     vllm_metrics: Dict[str, Any] = {
-        "gpu_cache_usage_percent": 0.0,
-        "prefix_cache_hit_rate": 0.0,
-        "num_requests_running": 0,
-        "num_requests_waiting": 0,
-        "num_requests_swapped": 0,
-        "avg_generation_throughput_tok_s": 0.0,
-        "avg_prompt_throughput_tok_s": 0.0,
+        "gpu_cache_usage_percent": max([b.get("metrics", {}).get("gpu_cache_usage_percent", 0.0) for b in backends] or [0.0]),
+        "prefix_cache_hit_rate": max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0]),
+        "num_requests_running": sum([b.get("metrics", {}).get("num_requests_running", 0) for b in backends]),
+        "num_requests_waiting": sum([b.get("metrics", {}).get("num_requests_waiting", 0) for b in backends]),
+        "num_requests_swapped": sum([b.get("metrics", {}).get("num_requests_swapped", 0) for b in backends]),
+        "avg_generation_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_generation_throughput_tok_s", 0.0) for b in backends]), 1),
+        "avg_prompt_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_prompt_throughput_tok_s", 0.0) for b in backends]), 1),
     }
-
-    try:
-        q_health_task = vllm_client.check_health()
-        q_metrics_task = vllm_client.get_metrics()
-        g_health_task = gemma_client.check_health()
-        g_metrics_task = gemma_client.get_metrics()
-        results = await asyncio.wait_for(
-            asyncio.gather(q_health_task, q_metrics_task, g_health_task, g_metrics_task, return_exceptions=True),
-            timeout=2.0,
-        )
-        q_ok = results[0] is True
-        g_ok = results[2] is True
-        vllm_healthy = q_ok or g_ok
-
-        q_m = results[1] if isinstance(results[1], dict) else {}
-        g_m = results[3] if isinstance(results[3], dict) else {}
-
-        vllm_metrics = {
-            "gpu_cache_usage_percent": max(q_m.get("gpu_cache_usage_percent", 0.0), g_m.get("gpu_cache_usage_percent", 0.0)),
-            "prefix_cache_hit_rate": max(q_m.get("prefix_cache_hit_rate", 0.0), g_m.get("prefix_cache_hit_rate", 0.0)),
-            "num_requests_running": q_m.get("num_requests_running", 0) + g_m.get("num_requests_running", 0),
-            "num_requests_waiting": q_m.get("num_requests_waiting", 0) + g_m.get("num_requests_waiting", 0),
-            "num_requests_swapped": q_m.get("num_requests_swapped", 0) + g_m.get("num_requests_swapped", 0),
-            "avg_generation_throughput_tok_s": round(q_m.get("avg_generation_throughput_tok_s", 0.0) + g_m.get("avg_generation_throughput_tok_s", 0.0), 1),
-            "avg_prompt_throughput_tok_s": round(q_m.get("avg_prompt_throughput_tok_s", 0.0) + g_m.get("avg_prompt_throughput_tok_s", 0.0), 1),
-        }
-    except Exception:
-        pass
 
     new_key = request.session.pop("newly_created_key", None)
     rotated_key = request.session.pop("newly_rotated_key", None)
@@ -170,6 +147,7 @@ async def dashboard(request: Request):
             "model_stats": model_stats,
             "vllm_healthy": vllm_healthy,
             "vllm_metrics": vllm_metrics,
+            "backends": backends,
             "cache_stats": cache_stats,
             "semantic_cache_stats": semantic_stats,
             "metadata_cache_stats": metadata_stats,
@@ -200,55 +178,24 @@ async def live_stats():
     metadata_stats = metadata_cache.stats()
     queue_stats = request_queue.stats()
 
-    vllm_client = get_vllm_client()
-    gemma_client = get_gemma_client()
-    vllm_healthy = False
-    vllm_status = "offline"
+    backends = await get_all_backends_status()
+    vllm_healthy = any(b.get("is_online") for b in backends)
+    if any(b.get("is_online") for b in backends):
+        vllm_status = "healthy"
+    elif any(b.get("status") == "loading" for b in backends):
+        vllm_status = "loading"
+    else:
+        vllm_status = "offline"
+
     vllm_metrics: Dict[str, Any] = {
-        "gpu_cache_usage_percent": 0.0,
-        "prefix_cache_hit_rate": 0.0,
-        "num_requests_running": 0,
-        "num_requests_waiting": 0,
-        "num_requests_swapped": 0,
-        "avg_generation_throughput_tok_s": 0.0,
-        "avg_prompt_throughput_tok_s": 0.0,
+        "gpu_cache_usage_percent": max([b.get("metrics", {}).get("gpu_cache_usage_percent", 0.0) for b in backends] or [0.0]),
+        "prefix_cache_hit_rate": max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0]),
+        "num_requests_running": sum([b.get("metrics", {}).get("num_requests_running", 0) for b in backends]),
+        "num_requests_waiting": sum([b.get("metrics", {}).get("num_requests_waiting", 0) for b in backends]),
+        "num_requests_swapped": sum([b.get("metrics", {}).get("num_requests_swapped", 0) for b in backends]),
+        "avg_generation_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_generation_throughput_tok_s", 0.0) for b in backends]), 1),
+        "avg_prompt_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_prompt_throughput_tok_s", 0.0) for b in backends]), 1),
     }
-
-    try:
-        q_status_task = vllm_client.get_health_status()
-        q_metrics_task = vllm_client.get_metrics()
-        g_status_task = gemma_client.get_health_status()
-        g_metrics_task = gemma_client.get_metrics()
-        results = await asyncio.wait_for(
-            asyncio.gather(q_status_task, q_metrics_task, g_status_task, g_metrics_task, return_exceptions=True),
-            timeout=2.5,
-        )
-        q_status = results[0] if isinstance(results[0], str) else "offline"
-        g_status = results[2] if isinstance(results[2], str) else "offline"
-
-        if q_status == "healthy" or g_status == "healthy":
-            vllm_healthy = True
-            vllm_status = "healthy"
-        elif q_status == "loading" or g_status == "loading":
-            vllm_status = "loading"
-        else:
-            vllm_status = "offline"
-
-        # Combine metrics across both backends
-        q_m = results[1] if isinstance(results[1], dict) else {}
-        g_m = results[3] if isinstance(results[3], dict) else {}
-
-        vllm_metrics = {
-            "gpu_cache_usage_percent": max(q_m.get("gpu_cache_usage_percent", 0.0), g_m.get("gpu_cache_usage_percent", 0.0)),
-            "prefix_cache_hit_rate": max(q_m.get("prefix_cache_hit_rate", 0.0), g_m.get("prefix_cache_hit_rate", 0.0)),
-            "num_requests_running": q_m.get("num_requests_running", 0) + g_m.get("num_requests_running", 0),
-            "num_requests_waiting": q_m.get("num_requests_waiting", 0) + g_m.get("num_requests_waiting", 0),
-            "num_requests_swapped": q_m.get("num_requests_swapped", 0) + g_m.get("num_requests_swapped", 0),
-            "avg_generation_throughput_tok_s": round(q_m.get("avg_generation_throughput_tok_s", 0.0) + g_m.get("avg_generation_throughput_tok_s", 0.0), 1),
-            "avg_prompt_throughput_tok_s": round(q_m.get("avg_prompt_throughput_tok_s", 0.0) + g_m.get("avg_prompt_throughput_tok_s", 0.0), 1),
-        }
-    except Exception:
-        pass
 
     keys = [dict(k) for k in keys_rows]
     models = [dict(m) for m in models_rows]
@@ -279,6 +226,7 @@ async def live_stats():
         "vllm_healthy": vllm_healthy,
         "vllm_status": vllm_status,
         "vllm_metrics": vllm_metrics,
+        "backends": backends,
         "gpu_metrics": gpu_metrics,
         "cache_stats": cache_stats,
         "semantic_cache_stats": semantic_stats,

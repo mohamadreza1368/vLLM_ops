@@ -41,7 +41,7 @@ class VLLMClient:
             limits = httpx.Limits(
                 max_connections=settings.http_max_connections,
                 max_keepalive_connections=settings.http_max_keepalive,
-                keepalive_expiry=30.0,
+                keepalive_expiry=15.0,
             )
             self._client = httpx.AsyncClient(
                 base_url=self.base_url,
@@ -56,6 +56,20 @@ class VLLMClient:
             await self._client.aclose()
             self._client = None
 
+    def reset_client(self) -> None:
+        """Reset internal HTTP client and connection pool to recover from stale/broken sockets."""
+        if self._client is not None:
+            try:
+                if not self._client.is_closed:
+                    try:
+                        loop = asyncio.get_running_loop()
+                        loop.create_task(self._client.aclose())
+                    except RuntimeError:
+                        pass
+            except Exception:
+                pass
+            self._client = None
+
     def _get_client(self) -> httpx.AsyncClient:
         current_base = (self._custom_base_url or settings.vllm_base_url).rstrip("/")
         if self._client is not None and not self._client.is_closed:
@@ -67,7 +81,7 @@ class VLLMClient:
             limits = httpx.Limits(
                 max_connections=settings.http_max_connections,
                 max_keepalive_connections=settings.http_max_keepalive,
-                keepalive_expiry=30.0,
+                keepalive_expiry=15.0,
             )
             self._client = httpx.AsyncClient(
                 base_url=self.base_url,
@@ -76,7 +90,6 @@ class VLLMClient:
                 headers=self._get_headers(),
             )
         return self._client
-
 
     async def check_health(self) -> bool:
         """Check if vLLM backend server is healthy and reachable."""
@@ -98,9 +111,11 @@ class VLLMClient:
             elif response.status_code == 503:
                 return "loading"
             return "offline"
-        except httpx.ConnectError:
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            self.reset_client()
             return "loading"
         except Exception:
+            self.reset_client()
             return "offline"
 
     async def list_models(self) -> List[Dict[str, Any]]:
@@ -112,6 +127,7 @@ class VLLMClient:
             data = response.json()
             return data.get("data", [])
         except httpx.HTTPError as exc:
+            self.reset_client()
             raise VLLMConnectionException(f"Failed to fetch models from vLLM: {exc}")
 
     async def chat_completion(
@@ -132,21 +148,26 @@ class VLLMClient:
                 return response.json()
 
             except httpx.TimeoutException as exc:
+                self.reset_client()
                 if attempt == max_retries - 1:
                     raise VLLMConnectionException(f"vLLM request timed out after {self.timeout}s: {exc}")
                 await asyncio.sleep(0.5 * (attempt + 1))
 
             except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                self.reset_client()
                 if attempt == max_retries - 1:
                     raise VLLMConnectionException(f"Cannot connect to vLLM server at {self.base_url}: {exc}")
                 await asyncio.sleep(0.5 * (attempt + 1))
 
             except httpx.HTTPStatusError as exc:
+                if exc.response.status_code in (502, 503, 504):
+                    self.reset_client()
                 raise VLLMConnectionException(
                     f"vLLM returned HTTP error {exc.response.status_code}: {exc.response.text}"
                 )
 
             except httpx.HTTPError as exc:
+                self.reset_client()
                 raise VLLMConnectionException(f"vLLM request error: {exc}")
 
         raise VLLMConnectionException("vLLM request failed after retries.")
@@ -174,10 +195,13 @@ class VLLMClient:
                         yield line
 
         except httpx.TimeoutException as exc:
+            self.reset_client()
             raise VLLMConnectionException(f"vLLM stream timed out after {self.timeout}s: {exc}")
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            self.reset_client()
             raise VLLMConnectionException(f"Cannot connect to vLLM stream: {exc}")
         except httpx.HTTPError as exc:
+            self.reset_client()
             raise VLLMConnectionException(f"vLLM stream error: {exc}")
 
     async def get_metrics(self) -> Dict[str, Any]:
@@ -204,6 +228,7 @@ class VLLMClient:
 
             return self._parse_prometheus_metrics(response.text)
         except Exception:
+            self.reset_client()
             return metrics
 
     def _parse_prometheus_metrics(self, text: str) -> Dict[str, Any]:
@@ -322,4 +347,102 @@ async def close_all_vllm_clients() -> None:
         get_gemma_client().close(),
         return_exceptions=True,
     )
+
+
+def _extract_port(url_str: str, default_port: int) -> int:
+    try:
+        from urllib.parse import urlparse
+        p = urlparse(url_str).port
+        if p:
+            return p
+    except Exception:
+        pass
+    return default_port
+
+
+async def get_all_backends_status() -> List[Dict[str, Any]]:
+    """
+    Probe all configured vLLM backends (Qwen on 8005 and Gemma on 8006)
+    with timeout protection and return comprehensive live telemetry.
+    """
+    qwen = get_vllm_client()
+    gemma = get_gemma_client()
+
+    q_port = _extract_port(qwen.base_url, 8005)
+    g_port = _extract_port(gemma.base_url, 8006)
+
+    try:
+        tasks = [
+            qwen.get_health_status(),
+            qwen.get_metrics(),
+            gemma.get_health_status(),
+            gemma.get_metrics(),
+        ]
+        results = await asyncio.wait_for(
+            asyncio.gather(*tasks, return_exceptions=True),
+            timeout=2.5,
+        )
+        q_status = results[0] if isinstance(results[0], str) else "offline"
+        q_metrics = results[1] if isinstance(results[1], dict) else {}
+        g_status = results[2] if isinstance(results[2], str) else "offline"
+        g_metrics = results[3] if isinstance(results[3], dict) else {}
+    except Exception:
+        q_status = "offline"
+        q_metrics = {}
+        g_status = "offline"
+        g_metrics = {}
+
+    def _format_status(s: str) -> tuple[str, bool]:
+        if s == "healthy":
+            return "آنلاین و آماده", True
+        elif s == "loading":
+            return "در حال بارگذاری", False
+        return "آفلاین / خارج از دسترس", False
+
+    q_fa, q_online = _format_status(q_status)
+    g_fa, g_online = _format_status(g_status)
+
+    return [
+        {
+            "id": settings.default_model,
+            "short_name": "Qwen 3.8-27B",
+            "full_name": settings.default_model,
+            "role": "استدلال عمیق، برنامه‌نویسی و کارهای عمومی",
+            "port": q_port,
+            "base_url": qwen.base_url,
+            "status": q_status,
+            "status_fa": q_fa,
+            "is_online": q_online,
+            "metrics": {
+                "gpu_cache_usage_percent": q_metrics.get("gpu_cache_usage_percent", 0.0),
+                "prefix_cache_hit_rate": q_metrics.get("prefix_cache_hit_rate", 0.0),
+                "num_requests_running": q_metrics.get("num_requests_running", 0),
+                "num_requests_waiting": q_metrics.get("num_requests_waiting", 0),
+                "num_requests_swapped": q_metrics.get("num_requests_swapped", 0),
+                "avg_generation_throughput_tok_s": q_metrics.get("avg_generation_throughput_tok_s", 0.0),
+                "avg_prompt_throughput_tok_s": q_metrics.get("avg_prompt_throughput_tok_s", 0.0),
+            },
+        },
+        {
+            "id": settings.gemma_model_name,
+            "short_name": "Gemma 4-12B",
+            "full_name": settings.gemma_model_name,
+            "role": "پاسخ سریع، فراخوانی ابزار و کم‌مصرف (CPU Offload)",
+            "port": g_port,
+            "base_url": gemma.base_url,
+            "status": g_status,
+            "status_fa": g_fa,
+            "is_online": g_online,
+            "metrics": {
+                "gpu_cache_usage_percent": g_metrics.get("gpu_cache_usage_percent", 0.0),
+                "prefix_cache_hit_rate": g_metrics.get("prefix_cache_hit_rate", 0.0),
+                "num_requests_running": g_metrics.get("num_requests_running", 0),
+                "num_requests_waiting": g_metrics.get("num_requests_waiting", 0),
+                "num_requests_swapped": g_metrics.get("num_requests_swapped", 0),
+                "avg_generation_throughput_tok_s": g_metrics.get("avg_generation_throughput_tok_s", 0.0),
+                "avg_prompt_throughput_tok_s": g_metrics.get("avg_prompt_throughput_tok_s", 0.0),
+            },
+        },
+    ]
+
 

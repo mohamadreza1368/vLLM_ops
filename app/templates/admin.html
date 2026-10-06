@@ -124,6 +124,159 @@
         box-shadow: 0 0 10px #f85149;
     }
 
+    /* Multi-Model Dropdown Selector */
+    .model-dropdown-container {
+        position: relative;
+        display: inline-block;
+    }
+
+    .model-dropdown-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(33, 38, 45, 0.9);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 5px 12px;
+        color: var(--text-main);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .model-dropdown-btn:hover {
+        background: #30363d;
+        border-color: #58a6ff;
+    }
+
+    .model-dropdown-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 1000;
+        width: 390px;
+        background: #161b22;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+        padding: 12px;
+        backdrop-filter: blur(8px);
+    }
+
+    .model-dropdown-menu.show {
+        display: block;
+        animation: fadeInDown 0.15s ease-out;
+    }
+
+    @keyframes fadeInDown {
+        from { opacity: 0; transform: translateY(-6px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .model-dropdown-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .model-dropdown-item {
+        background: #0d1117;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        transition: border-color 0.2s;
+    }
+
+    .model-dropdown-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .model-dropdown-item:hover {
+        border-color: #388bfd;
+    }
+
+    .model-item-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+    }
+
+    .model-item-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .status-pill {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .pill-online {
+        background: rgba(63, 185, 80, 0.15);
+        color: #3fb950;
+        border: 1px solid rgba(63, 185, 80, 0.4);
+    }
+
+    .pill-loading {
+        background: rgba(210, 153, 34, 0.15);
+        color: #d29922;
+        border: 1px solid rgba(210, 153, 34, 0.4);
+    }
+
+    .pill-offline {
+        background: rgba(248, 81, 73, 0.15);
+        color: #f85149;
+        border: 1px solid rgba(248, 81, 73, 0.4);
+    }
+
+    .model-item-id {
+        font-size: 11px;
+        direction: ltr;
+        text-align: left;
+        margin-bottom: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .model-item-meta {
+        font-size: 11px;
+        margin-bottom: 6px;
+    }
+
+    .model-item-metrics {
+        display: flex;
+        gap: 12px;
+        font-size: 11px;
+        color: var(--text-muted);
+        border-top: 1px dashed rgba(255, 255, 255, 0.08);
+        padding-top: 6px;
+    }
+
+    .model-item-metrics strong {
+        color: var(--text-main);
+        font-family: var(--font-mono);
+    }
+
     /* vLLM Metrics Grid */
     .vllm-metrics-grid {
         display: grid;
@@ -357,18 +510,70 @@
 
 <!-- Top Live Status Bar -->
 <div class="live-status-bar">
-    <div class="live-sync-indicator">
+    <div class="live-sync-indicator" style="flex-wrap: wrap; gap: 12px;">
         <span class="pulse-dot {% if vllm_healthy %}pulse-online{% else %}pulse-offline{% endif %}" id="statusDot"></span>
         <span>
-            وضعیت موتور vLLM:
-            <strong><span id="statusText" class="{% if vllm_healthy %}text-success{% else %}text-danger{% endif %}">{% if vllm_healthy %}آنلاین و آماده{% else %}آفلاین / در دسترس نیست{% endif %}</span></strong>
+            وضعیت سرویس:
+            <strong><span id="statusText" class="{% if vllm_healthy %}text-success{% else %}text-danger{% endif %}">{% if vllm_healthy %}آماده به خدمت{% else %}آفلاین / در دسترس نیست{% endif %}</span></strong>
         </span>
         &nbsp;|&nbsp;
-        <span class="text-muted">آدرس سرور:</span>
-        <span class="badge badge-accent font-mono" id="serverUrlBadge">{{ vllm_base_url }}</span>
+        
+        <!-- Multi-Model Dropdown & Live Status Selector -->
+        <div class="model-dropdown-container" id="modelDropdownContainer">
+            <button type="button" class="model-dropdown-btn" id="modelDropdownBtn" onclick="toggleModelDropdown(event)">
+                <span style="font-size: 14px;">🤖</span>
+                <span id="modelDropdownSummary" style="font-weight: 600;">
+                    مدل‌های هوش مصنوعی ({% set online_count = backends | default([]) | selectattr('is_online') | list | length %}{{ online_count }}/{{ backends | default([]) | length }} آنلاین)
+                </span>
+                <span style="font-size: 10px; opacity: 0.7;">▼</span>
+            </button>
+
+            <div class="model-dropdown-menu" id="modelDropdownMenu">
+                <div class="model-dropdown-header">
+                    <span>موتورهای فعال استنتاج (vLLM Instances)</span>
+                    <span class="badge badge-accent font-mono" id="dropdownTotalBadge">{{ backends | default([]) | length }} Backend</span>
+                </div>
+                <div class="model-dropdown-list" id="modelDropdownList">
+                    {% for b in backends | default([]) %}
+                    <div class="model-dropdown-item" id="backendCard-{{ loop.index }}">
+                        <div class="model-item-top">
+                            <div class="model-item-title">
+                                <span class="pulse-dot {% if b.is_online %}pulse-online{% elif b.status == 'loading' %}pulse-loading{% else %}pulse-offline{% endif %}" id="backendDot-{{ loop.index }}"></span>
+                                <strong>{{ b.short_name }}</strong>
+                                <span class="badge badge-secondary font-mono" style="font-size: 10px;">پورت {{ b.port }}</span>
+                            </div>
+                            <span class="status-pill {% if b.is_online %}pill-online{% elif b.status == 'loading' %}pill-loading{% else %}pill-offline{% endif %}" id="backendStatusPill-{{ loop.index }}">
+                                {{ b.status_fa }}
+                            </span>
+                        </div>
+                        <div class="model-item-id font-mono text-muted" title="{{ b.id }}">
+                            {{ b.id }}
+                        </div>
+                        <div class="model-item-meta text-muted">
+                            {{ b.role }}
+                        </div>
+                        <div class="model-item-metrics">
+                            <span title="مصرف KV Cache"><i style="font-style: normal;">💾</i> کش: <strong id="backendCache-{{ loop.index }}">{{ b.metrics.gpu_cache_usage_percent | default(0.0) }}%</strong></span>
+                            <span title="نرخ تولید توکن"><i style="font-style: normal;">⚡</i> سرعت: <strong id="backendSpeed-{{ loop.index }}">{{ b.metrics.avg_generation_throughput_tok_s | default(0.0) }} tok/s</strong></span>
+                            <span title="درخواست‌های فعال جاری"><i style="font-style: normal;">🔄</i> جاری: <strong id="backendReqs-{{ loop.index }}">{{ b.metrics.num_requests_running | default(0) }}</strong></span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
         &nbsp;|&nbsp;
-        <span class="text-muted">مدل فعال:</span>
-        <span class="badge badge-accent font-mono">{{ default_model }}</span>
+        <!-- Quick Model Badges Visible at a Glance -->
+        <div style="display: flex; gap: 8px; align-items: center;" id="quickModelBadges">
+            {% for b in backends | default([]) %}
+            <span class="badge font-mono" id="quickBadge-{{ loop.index }}" style="font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; {% if b.is_online %}background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.4);{% elif b.status == 'loading' %}background: rgba(210, 153, 34, 0.15); color: #d29922; border: 1px solid rgba(210, 153, 34, 0.4);{% else %}background: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid rgba(248, 81, 73, 0.4);{% endif %}">
+                <span class="pulse-dot {% if b.is_online %}pulse-online{% elif b.status == 'loading' %}pulse-loading{% else %}pulse-offline{% endif %}" style="width: 7px; height: 7px;" id="quickDot-{{ loop.index }}"></span>
+                {{ b.short_name }} (:{{ b.port }})
+            </span>
+            {% endfor %}
+        </div>
+
         &nbsp;|&nbsp;
         <span class="text-muted">دمای GPU:</span>
         <span class="badge font-mono" id="headerGpuBadge" style="background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};" title="{{ gpu_metrics.label }}">
@@ -1184,6 +1389,51 @@
                     document.getElementById('serverUrlBadge').innerText = data.vllm_base_url;
                 }
 
+                // Update Backends Live Dropdown & Badges
+                if (data.backends && Array.isArray(data.backends)) {
+                    var onlineCount = data.backends.filter(function(b) { return b.is_online; }).length;
+                    var totalCount = data.backends.length;
+                    var summaryEl = document.getElementById('modelDropdownSummary');
+                    if (summaryEl) {
+                        summaryEl.innerText = 'مدل‌های هوش مصنوعی (' + onlineCount + '/' + totalCount + ' آنلاین)';
+                    }
+                    var dropDot = document.getElementById('dropdownGlobalDot');
+                    if (dropDot) {
+                        dropDot.className = 'pulse-dot ' + (onlineCount === totalCount ? 'pulse-online' : (onlineCount > 0 ? 'pulse-loading' : 'pulse-offline'));
+                    }
+
+                    data.backends.forEach(function(b, idx) {
+                        var i = idx + 1;
+                        var bDot = document.getElementById('backendDot-' + i);
+                        var bPill = document.getElementById('backendStatusPill-' + i);
+                        var qBadge = document.getElementById('quickBadge-' + i);
+                        var qDot = document.getElementById('quickDot-' + i);
+
+                        var dotClass = b.is_online ? 'pulse-online' : (b.status === 'loading' ? 'pulse-loading' : 'pulse-offline');
+                        var pillClass = b.is_online ? 'status-pill pill-online' : (b.status === 'loading' ? 'status-pill pill-loading' : 'status-pill pill-offline');
+                        var badgeStyle = b.is_online ? 'background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.4);' : (b.status === 'loading' ? 'background: rgba(210, 153, 34, 0.15); color: #d29922; border: 1px solid rgba(210, 153, 34, 0.4);' : 'background: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid rgba(248, 81, 73, 0.4);');
+
+                        if (bDot) bDot.className = 'pulse-dot ' + dotClass;
+                        if (bPill) {
+                            bPill.className = pillClass;
+                            bPill.innerText = b.status_fa;
+                        }
+                        if (qDot) qDot.className = 'pulse-dot ' + dotClass;
+                        if (qBadge) {
+                            qBadge.style.cssText = 'font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; ' + badgeStyle;
+                        }
+
+                        var mCache = document.getElementById('backendCache-' + i);
+                        var mSpeed = document.getElementById('backendSpeed-' + i);
+                        var mReqs = document.getElementById('backendReqs-' + i);
+                        if (b.metrics) {
+                            if (mCache) mCache.innerText = (b.metrics.gpu_cache_usage_percent || 0.0) + '%';
+                            if (mSpeed) mSpeed.innerText = (b.metrics.avg_generation_throughput_tok_s || 0.0) + ' tok/s';
+                            if (mReqs) mReqs.innerText = (b.metrics.num_requests_running || 0);
+                        }
+                    });
+                }
+
                 // Update 7-Day Chart Tokens Sum
                 if (data.daily_stats && document.getElementById('chartTokensSum')) {
                     var sum = data.daily_stats.reduce(function(acc, cur) { return acc + (cur.tokens || 0); }, 0);
@@ -1196,9 +1446,25 @@
 
     }
 
-    // Start background poller every 10 seconds
-    setInterval(fetchLiveStats, 10000);
-    // Initial fetch for week total
-    setTimeout(fetchLiveStats, 500);
+    function toggleModelDropdown(e) {
+        if (e) e.stopPropagation();
+        var menu = document.getElementById('modelDropdownMenu');
+        if (menu) {
+            menu.classList.toggle('show');
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        var container = document.getElementById('modelDropdownContainer');
+        var menu = document.getElementById('modelDropdownMenu');
+        if (container && menu && !container.contains(e.target)) {
+            menu.classList.remove('show');
+        }
+    });
+
+    // Start background poller every 5 seconds for snappy updates
+    setInterval(fetchLiveStats, 5000);
+    // Initial fetch for week total and backend states
+    setTimeout(fetchLiveStats, 400);
 </script>
 {% endblock %}

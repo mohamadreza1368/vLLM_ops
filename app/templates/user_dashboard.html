@@ -106,6 +106,24 @@
             border-color: #8b949e;
             background: rgba(255,255,255,0.05);
         }
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .pulse-online {
+            background: #3fb950;
+            box-shadow: 0 0 10px #3fb950;
+        }
+        .pulse-loading {
+            background: #d29922;
+            box-shadow: 0 0 10px #d29922;
+        }
+        .pulse-offline {
+            background: #f85149;
+            box-shadow: 0 0 10px #f85149;
+        }
     </style>
 </head>
 <body>
@@ -125,6 +143,46 @@
         </div>
     </div>
     <p class="mb-6 text-gray-400 text-sm">برای مشاهده وضعیت مصرف سقف توکن‌ها و مشخصات آخرین درخواست خود، کلید API را وارد کنید.</p>
+
+    <!-- بخش مدل‌های آنلاین و در دسترس سرور (Server Models Dropdown & Live Status) -->
+    <div style="background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.25);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 18px;">🤖</span>
+                <h3 style="color: white; font-weight: 600; font-size: 14px; margin: 0;">مدل‌های فعال سرور (Active Models)</h3>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 12px; color: #8b949e;">منوی مدل‌ها:</span>
+                <select id="userModelSelector" onchange="onUserModelChange()" style="background: #0d1117; border: 1px solid var(--border-color); color: #c9d1d9; padding: 5px 12px; border-radius: 6px; font-size: 13px; font-family: var(--font-mono); outline: none; cursor: pointer;">
+                    {% for b in backends | default([]) %}
+                    <option value="{{ b.id }}" data-short="{{ b.short_name }}" data-port="{{ b.port }}" data-role="{{ b.role }}" data-online="{{ '1' if b.is_online else '0' }}" data-status="{{ b.status_fa }}">{{ '🟢 ' if b.is_online else ('🟡 ' if b.status == 'loading' else '🔴 ') }}{{ b.short_name }} (پورت {{ b.port }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div id="selectedModelInfoBox" style="background: #0d1117; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span id="userModelStatusDot" class="pulse-dot {% if (backends | default([{}]))[0].is_online %}pulse-online{% else %}pulse-offline{% endif %}"></span>
+                    <strong id="userModelShortTitle" style="color: #fff; font-size: 13px;">{{ (backends | default([{}]))[0].short_name | default('Qwen 3.8-27B') }}</strong>
+                    <span id="userModelPortBadge" style="background: #21262d; color: #8b949e; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono);">پورت {{ (backends | default([{}]))[0].port | default(8005) }}</span>
+                    <span id="userModelStatusPill" style="font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; {% if (backends | default([{}]))[0].is_online %}background: rgba(63,185,80,0.15); color: #3fb950; border: 1px solid rgba(63,185,80,0.3);{% else %}background: rgba(248,81,73,0.15); color: #f85149; border: 1px solid rgba(248,81,73,0.3);{% endif %}">
+                        {{ (backends | default([{}]))[0].status_fa | default('آنلاین و آماده') }}
+                    </span>
+                </div>
+                <button type="button" class="copy-btn" onclick="copySelectedModelId(this)" style="font-size: 11px; padding: 3px 8px;">📋 کپی نام مدل</button>
+            </div>
+
+            <div style="margin-bottom: 6px;">
+                <span style="font-size: 11px; color: #8b949e;">شناسه مدل جهت استفاده در پارامتر <code style="color: #58a6ff;">model</code>:</span>
+                <input type="text" readonly id="userModelIdInput" value="{{ (backends | default([{}]))[0].id | default('Qwen/Qwen3.8-27B-FP8') }}" style="width: 100%; margin-top: 3px; background: #161b22; border: 1px solid #30363d; color: #79c0ff; font-family: var(--font-mono); font-size: 12px; padding: 6px 10px; border-radius: 6px; direction: ltr;" onclick="this.select()">
+            </div>
+            <div id="userModelRoleDesc" style="font-size: 12px; color: #8b949e;">
+                {{ (backends | default([{}]))[0].role | default('') }}
+            </div>
+        </div>
+    </div>
     
     <div style="margin-bottom: 24px;">
         <label class="block text-sm font-medium mb-2 text-gray-300">کلید API شما (شروع با sk-)</label>
@@ -616,6 +674,85 @@
             alert("خطا در برقراری ارتباط با سرور");
         }
     }
+
+    function onUserModelChange() {
+        const sel = document.getElementById('userModelSelector');
+        if (!sel || !sel.selectedOptions || sel.selectedOptions.length === 0) return;
+        const opt = sel.selectedOptions[0];
+        const modelId = opt.value;
+        const shortName = opt.getAttribute('data-short') || modelId;
+        const port = opt.getAttribute('data-port') || '';
+        const role = opt.getAttribute('data-role') || '';
+        const isOnline = opt.getAttribute('data-online') === '1';
+        const statusFa = opt.getAttribute('data-status') || (isOnline ? 'آنلاین و آماده' : 'آفلاین');
+
+        const shortTitle = document.getElementById('userModelShortTitle');
+        const portBadge = document.getElementById('userModelPortBadge');
+        const idInput = document.getElementById('userModelIdInput');
+        const roleDesc = document.getElementById('userModelRoleDesc');
+        const pill = document.getElementById('userModelStatusPill');
+        const dot = document.getElementById('userModelStatusDot');
+
+        if (shortTitle) shortTitle.textContent = shortName;
+        if (portBadge) portBadge.textContent = 'پورت ' + port;
+        if (idInput) idInput.value = modelId;
+        if (roleDesc) roleDesc.textContent = role;
+
+        if (pill && dot) {
+            if (isOnline) {
+                dot.className = 'pulse-dot pulse-online';
+                pill.style.background = 'rgba(63,185,80,0.15)';
+                pill.style.color = '#3fb950';
+                pill.style.border = '1px solid rgba(63,185,80,0.3)';
+                pill.textContent = statusFa;
+            } else if (opt.getAttribute('data-status') === 'در حال بارگذاری') {
+                dot.className = 'pulse-dot pulse-loading';
+                pill.style.background = 'rgba(210,153,34,0.15)';
+                pill.style.color = '#d29922';
+                pill.style.border = '1px solid rgba(210,153,34,0.3)';
+                pill.textContent = statusFa;
+            } else {
+                dot.className = 'pulse-dot pulse-offline';
+                pill.style.background = 'rgba(248,81,73,0.15)';
+                pill.style.color = '#f85149';
+                pill.style.border = '1px solid rgba(248,81,73,0.3)';
+                pill.textContent = statusFa;
+            }
+        }
+    }
+
+    function copySelectedModelId(btn) {
+        const input = document.getElementById('userModelIdInput');
+        if (!input) return;
+        navigator.clipboard.writeText(input.value).then(() => {
+            const orig = btn.innerText;
+            btn.innerText = '✅ کپی شد!';
+            setTimeout(() => { btn.innerText = orig; }, 1500);
+        }).catch(() => {});
+    }
+
+    async function refreshPublicModelsStatus() {
+        try {
+            const res = await fetch('/api/public/models-status');
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.backends && Array.isArray(data.backends)) {
+                const sel = document.getElementById('userModelSelector');
+                if (!sel) return;
+                const currVal = sel.value;
+                sel.innerHTML = data.backends.map(b => {
+                    const icon = b.is_online ? '🟢 ' : (b.status === 'loading' ? '🟡 ' : '🔴 ');
+                    return `<option value="${b.id}" data-short="${b.short_name}" data-port="${b.port}" data-role="${b.role}" data-online="${b.is_online ? '1' : '0'}" data-status="${b.status_fa}">${icon}${b.short_name} (پورت ${b.port})</option>`;
+                }).join('');
+                if (currVal) sel.value = currVal;
+                onUserModelChange();
+            }
+        } catch(e) {}
+    }
+
+    // Polling public model status every 8 seconds
+    setInterval(refreshPublicModelsStatus, 8000);
+    setTimeout(refreshPublicModelsStatus, 600);
 
     // بازخوانی خودکار هر 1 ساعت
     setInterval(() => {

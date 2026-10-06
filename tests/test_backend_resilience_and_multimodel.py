@@ -1,0 +1,116 @@
+import asyncio
+import os
+import tempfile
+import unittest
+from unittest.mock import AsyncMock, patch
+
+import httpx
+from starlette.testclient import TestClient
+
+from app.config import settings
+from app.db.migrations import init_db
+from app.main import app
+from app.services.vllm_client import (
+    VLLMClient,
+    get_all_backends_status,
+    get_client_for_model,
+    get_gemma_client,
+    get_vllm_client,
+)
+
+
+class TestBackendResilienceAndMultiModel(unittest.TestCase):
+    def setUp(self):
+        self.temp_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        self.db_path = self.temp_file.name
+        self.env_patcher = patch.dict(os.environ, {"DATABASE_PATH": self.db_path})
+        self.env_patcher.start()
+        init_db(self.db_path)
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.env_patcher.stop()
+        try:
+            os.remove(self.db_path)
+        except OSError:
+            pass
+
+    def test_vllm_client_reset_client(self):
+        """Verify reset_client resets client instance and closes connections without crashing."""
+        client = VLLMClient(base_url="http://127.0.0.1:8005")
+        http_client = client._get_client()
+        self.assertIsNotNone(http_client)
+        self.assertFalse(http_client.is_closed)
+
+        # Call reset_client
+        client.reset_client()
+        self.assertIsNone(client._client)
+
+        # Re-fetching creates a fresh client
+        new_http_client = client._get_client()
+        self.assertIsNotNone(new_http_client)
+        self.assertNotEqual(http_client, new_http_client)
+
+    def test_get_all_backends_status_healthy_and_loading(self):
+        """Verify get_all_backends_status queries both Qwen and Gemma and correctly labels status."""
+        qwen = get_vllm_client()
+        gemma = get_gemma_client()
+
+        with patch.object(qwen, "get_health_status", AsyncMock(return_value="healthy")), \
+             patch.object(qwen, "get_metrics", AsyncMock(return_value={"gpu_cache_usage_percent": 35.5, "avg_generation_throughput_tok_s": 42.0, "num_requests_running": 1})), \
+             patch.object(gemma, "get_health_status", AsyncMock(return_value="loading")), \
+             patch.object(gemma, "get_metrics", AsyncMock(return_value={"gpu_cache_usage_percent": 10.0, "avg_generation_throughput_tok_s": 0.0, "num_requests_running": 0})):
+
+            backends = asyncio.run(get_all_backends_status())
+
+            self.assertEqual(len(backends), 2)
+
+            # Qwen backend checks
+            b_qwen = backends[0]
+            self.assertEqual(b_qwen["short_name"], "Qwen 3.8-27B")
+            self.assertEqual(b_qwen["status"], "healthy")
+            self.assertEqual(b_qwen["status_fa"], "آنلاین و آماده")
+            self.assertTrue(b_qwen["is_online"])
+            self.assertEqual(b_qwen["metrics"]["gpu_cache_usage_percent"], 35.5)
+
+            # Gemma backend checks
+            b_gemma = backends[1]
+            self.assertEqual(b_gemma["short_name"], "Gemma 4-12B")
+            self.assertEqual(b_gemma["status"], "loading")
+            self.assertEqual(b_gemma["status_fa"], "در حال بارگذاری")
+            self.assertFalse(b_gemma["is_online"])
+
+    def test_public_models_status_endpoint(self):
+        """Verify public API endpoint /api/public/models-status returns list of backends."""
+        response = self.client.get("/api/public/models-status")
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertIn("backends", data)
+        self.assertIsInstance(data["backends"], list)
+        self.assertEqual(len(data["backends"]), 2)
+        names = [b["short_name"] for b in data["backends"]]
+        self.assertIn("Qwen 3.8-27B", names)
+        self.assertIn("Gemma 4-12B", names)
+
+    def test_user_dashboard_page_renders_with_backends(self):
+        """Verify /dashboard HTML contains model selector and dropdown."""
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 200)
+        html = response.text
+        self.assertIn("userModelSelector", html)
+        self.assertIn("userModelShortTitle", html)
+        self.assertIn("مدل‌های فعال سرور", html)
+
+    def test_admin_live_stats_includes_backends(self):
+        """Verify admin /admin/api/live-stats endpoint provides backends telemetry."""
+        from app.api.deps import admin_required
+        app.dependency_overrides[admin_required] = lambda: None
+        try:
+            response = self.client.get("/admin/api/live-stats")
+            self.assertEqual(response.status_code, 200)
+            data = response.json()
+            self.assertIn("backends", data)
+            self.assertEqual(len(data["backends"]), 2)
+            self.assertIn("vllm_healthy", data)
+        finally:
+            app.dependency_overrides.pop(admin_required, None)

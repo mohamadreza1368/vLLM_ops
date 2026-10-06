@@ -49,8 +49,10 @@ services:
       test: ["CMD-SHELL", "curl -f http://localhost:${VLLM_PORT:-8005}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')\" || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 60
+      retries: 5
       start_period: 600s
+    labels:
+      autoheal: "true"
 
   # -------------------------------------------------------------------------
   # 2. Secondary vLLM Engine - Gemma 4 (Lightweight Tools & Fast Inference)
@@ -98,8 +100,10 @@ services:
       test: ["CMD-SHELL", "curl -f http://localhost:${GEMMA_PORT:-8006}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${GEMMA_PORT:-8006}/health')\" || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 60
+      retries: 5
       start_period: 300s
+    labels:
+      autoheal: "true"
 
   # -------------------------------------------------------------------------
   # 3. Convertot Gateway (FastAPI API Gateway, Multi-Model Router & Dashboard)
@@ -153,3 +157,21 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu, utility]
+    labels:
+      autoheal: "true"
+
+  # -------------------------------------------------------------------------
+  # 4. Autoheal Watchdog (Auto-restarts unhealthy vLLM & Gateway containers)
+  # -------------------------------------------------------------------------
+  autoheal:
+    image: ${AUTOHEAL_IMAGE:-dockerhub.ime.co.ir/willfarrell/autoheal:latest}
+    container_name: convertot-vllm-autoheal
+    restart: unless-stopped
+    environment:
+      - AUTOHEAL_CONTAINER_LABEL=autoheal
+      - AUTOHEAL_INTERVAL=10
+      - AUTOHEAL_START_PERIOD=600
+      - AUTOHEAL_DEFAULT_STOP_TIMEOUT=15
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    network_mode: none
