@@ -34,7 +34,7 @@ class Settings:
 
     @property
     def gemma_model_name(self) -> str:
-        return os.getenv("GEMMA_MODEL_NAME", "RedHatAI/gemma-4-12B-it-NVFP4").strip()
+        return os.getenv("GEMMA_MODEL_NAME", "google/gemma-4-12B-it-qat-w4a16-ct").strip()
 
     @property
     def vllm_api_key(self) -> str:
