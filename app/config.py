@@ -25,12 +25,48 @@ class Settings:
     """Dynamic configuration settings reading from environment variables for vLLM Gateway."""
 
     @property
+    def vllm_port(self) -> int:
+        return int(os.getenv("VLLM_PORT", "8005"))
+
+    @property
+    def gemma_port(self) -> int:
+        return int(os.getenv("GEMMA_PORT", "8006"))
+
+    @property
+    def gateway_port(self) -> int:
+        return int(os.getenv("GATEWAY_PORT") or os.getenv("PORT") or "8080")
+
+    @property
+    def host(self) -> str:
+        return os.getenv("HOST", "0.0.0.0")
+
+    @property
     def vllm_base_url(self) -> str:
-        return os.getenv("VLLM_BASE_URL", "http://127.0.0.1:8005").rstrip("/")
+        custom_url = os.getenv("VLLM_BASE_URL")
+        if custom_url:
+            return custom_url.rstrip("/")
+        return f"http://127.0.0.1:{self.vllm_port}"
 
     @property
     def vllm_gemma_url(self) -> str:
-        return os.getenv("VLLM_GEMMA_URL", "http://127.0.0.1:8006").rstrip("/")
+        custom_url = os.getenv("VLLM_GEMMA_URL")
+        if custom_url:
+            return custom_url.rstrip("/")
+        return f"http://127.0.0.1:{self.gemma_port}"
+
+    @property
+    def model_display_name(self) -> str:
+        custom = os.getenv("MODEL_DISPLAY_NAME")
+        if custom:
+            return custom.strip()
+        return self.default_model.split("/")[-1]
+
+    @property
+    def gemma_display_name(self) -> str:
+        custom = os.getenv("GEMMA_DISPLAY_NAME")
+        if custom:
+            return custom.strip()
+        return self.gemma_model_name.split("/")[-1]
 
     @property
     def gemma_model_name(self) -> str:

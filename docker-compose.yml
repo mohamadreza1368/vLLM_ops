@@ -5,7 +5,7 @@ services:
   vllm:
     image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/lmcache/vllm-openai:latest-nightly}
     container_name: convertot-vllm-backend
-    restart: unless-stopped
+    restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
     runtime: nvidia
     network_mode: host
     ipc: host
@@ -60,7 +60,7 @@ services:
   vllm-gemma:
     image: ${GEMMA_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:gemma4-unified}
     container_name: convertot-vllm-gemma
-    restart: unless-stopped
+    restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
     privileged: true
     runtime: nvidia
     network_mode: host
@@ -87,14 +87,14 @@ services:
     command: >
       ${GEMMA_MODEL_NAME:-google/gemma-4-12B-it-qat-w4a16-ct}
       --port ${GEMMA_PORT:-8006}
-      --tensor-parallel-size 1
+      --tensor-parallel-size ${GEMMA_TENSOR_PARALLEL_SIZE:-1}
       --gpu-memory-utilization ${GEMMA_GPU_MEMORY_UTILIZATION:-0.2}
       --enable-prefix-caching
       --enable-auto-tool-choice
-      --tool-call-parser gemma4
-      --chat-template examples/tool_chat_template_gemma4.jinja
-      --reasoning-parser gemma4
-      --kv-transfer-config '{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":236223201280,"lazy_offload":false}}'
+      --tool-call-parser ${GEMMA_TOOL_CALL_PARSER:-gemma4}
+      --chat-template ${GEMMA_CHAT_TEMPLATE:-examples/tool_chat_template_gemma4.jinja}
+      --reasoning-parser ${GEMMA_REASONING_PARSER:-gemma4}
+      --kv-transfer-config '${GEMMA_KV_TRANSFER_CONFIG:-{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":236223201280,"lazy_offload":false}}}'
       ${EXTRA_GEMMA_ARGS:-}
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:${GEMMA_PORT:-8006}/health || python3 -c \"import urllib.request; urllib.request.urlopen('http://localhost:${GEMMA_PORT:-8006}/health')\" || exit 1"]
@@ -118,7 +118,7 @@ services:
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.repo.ime.co.ir/repository/pypi-group/simple/}
         PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-pypi.repo.ime.co.ir}
     container_name: convertot-vllm-gateway
-    restart: unless-stopped
+    restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
     runtime: nvidia
     network_mode: host
     ipc: host
@@ -127,26 +127,48 @@ services:
       - vllm-gemma
     environment:
       # NVIDIA GPU Telemetry access
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=utility,compute
-      # Backends
-      - VLLM_BASE_URL=${VLLM_BASE_URL:-http://127.0.0.1:8005}
-      - VLLM_GEMMA_URL=${VLLM_GEMMA_URL:-http://127.0.0.1:8006}
+      - NVIDIA_VISIBLE_DEVICES=${NVIDIA_VISIBLE_DEVICES:-all}
+      - NVIDIA_DRIVER_CAPABILITIES=${NVIDIA_DRIVER_CAPABILITIES:-utility,compute}
+      # Backends & Ports
+      - VLLM_PORT=${VLLM_PORT:-8005}
+      - GEMMA_PORT=${GEMMA_PORT:-8006}
+      - VLLM_BASE_URL=${VLLM_BASE_URL:-http://127.0.0.1:${VLLM_PORT:-8005}}
+      - VLLM_GEMMA_URL=${VLLM_GEMMA_URL:-http://127.0.0.1:${GEMMA_PORT:-8006}}
       - VLLM_API_KEY=${VLLM_API_KEY:-}
+      - VLLM_TIMEOUT=${VLLM_TIMEOUT:-600.0}
+      - VLLM_CONNECT_TIMEOUT=${VLLM_CONNECT_TIMEOUT:-30.0}
       - DEFAULT_MODEL=${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
+      - MODEL_DISPLAY_NAME=${MODEL_DISPLAY_NAME:-Qwen 3.8-27B}
       - GEMMA_MODEL_NAME=${GEMMA_MODEL_NAME:-google/gemma-4-12B-it-qat-w4a16-ct}
+      - GEMMA_DISPLAY_NAME=${GEMMA_DISPLAY_NAME:-Gemma 4-12B}
+      - MAX_OUTPUT_TOKENS=${MAX_OUTPUT_TOKENS:-16384}
+      - ENABLE_AUTO_THINKING_TAGS=${ENABLE_AUTO_THINKING_TAGS:-true}
+      - REASONING_MODELS=${REASONING_MODELS:-qwen,deepseek,r1,qwq,reasoning,thinking,thought,cot}
+      # Admin Credentials & Session
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-admin123456}
       - SESSION_SECRET=${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}
       - SESSION_MAX_AGE_DAYS=${SESSION_MAX_AGE_DAYS:-30}
       - DATABASE_PATH=/app/data/app.db
+      # Cache, Queue & Rate Limiting
       - ENABLE_PROMPT_CACHE=${ENABLE_PROMPT_CACHE:-true}
       - PROMPT_CACHE_TTL=${PROMPT_CACHE_TTL:-3600}
+      - ENABLE_METADATA_CACHE=${ENABLE_METADATA_CACHE:-true}
+      - METADATA_CACHE_TTL=${METADATA_CACHE_TTL:-60}
+      - ENABLE_SEMANTIC_CACHE=${ENABLE_SEMANTIC_CACHE:-true}
+      - SEMANTIC_CACHE_TTL=${SEMANTIC_CACHE_TTL:-3600}
+      - SEMANTIC_CACHE_THRESHOLD=${SEMANTIC_CACHE_THRESHOLD:-0.70}
       - DEFAULT_RPM_LIMIT=${DEFAULT_RPM_LIMIT:-60}
       - MAX_CONCURRENT_REQUESTS=${MAX_CONCURRENT_REQUESTS:-20}
+      - MAX_QUEUE_SIZE=${MAX_QUEUE_SIZE:-200}
       - QUEUE_TYPE=${QUEUE_TYPE:-priority}
+      - ENABLE_PRIORITY_QUEUE=${ENABLE_PRIORITY_QUEUE:-true}
       - SSE_KEEP_ALIVE_INTERVAL=${SSE_KEEP_ALIVE_INTERVAL:-3.0}
+      - MAX_REQUEST_BODY_BYTES=${MAX_REQUEST_BODY_BYTES:-10485760}
+      - HTTP_MAX_CONNECTIONS=${HTTP_MAX_CONNECTIONS:-200}
+      - HTTP_MAX_KEEPALIVE=${HTTP_MAX_KEEPALIVE:-50}
       - PORT=${GATEWAY_PORT:-8080}
+      - HOST=${HOST:-0.0.0.0}
     volumes:
       # Persistent SQLite DB and request logs
       - ./data:/app/data
@@ -166,12 +188,12 @@ services:
   autoheal:
     image: ${AUTOHEAL_IMAGE:-dockerhub.ime.co.ir/willfarrell/autoheal:latest}
     container_name: convertot-vllm-autoheal
-    restart: unless-stopped
+    restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
     environment:
-      - AUTOHEAL_CONTAINER_LABEL=autoheal
-      - AUTOHEAL_INTERVAL=10
-      - AUTOHEAL_START_PERIOD=600
-      - AUTOHEAL_DEFAULT_STOP_TIMEOUT=15
+      - AUTOHEAL_CONTAINER_LABEL=${AUTOHEAL_CONTAINER_LABEL:-autoheal}
+      - AUTOHEAL_INTERVAL=${AUTOHEAL_INTERVAL:-10}
+      - AUTOHEAL_START_PERIOD=${AUTOHEAL_START_PERIOD:-600}
+      - AUTOHEAL_DEFAULT_STOP_TIMEOUT=${AUTOHEAL_DEFAULT_STOP_TIMEOUT:-15}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     network_mode: none

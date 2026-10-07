@@ -368,8 +368,8 @@ async def get_all_backends_status() -> List[Dict[str, Any]]:
     qwen = get_vllm_client()
     gemma = get_gemma_client()
 
-    q_port = _extract_port(qwen.base_url, 8005)
-    g_port = _extract_port(gemma.base_url, 8006)
+    q_port = _extract_port(qwen.base_url, settings.vllm_port)
+    g_port = _extract_port(gemma.base_url, settings.gemma_port)
 
     try:
         tasks = [
@@ -405,7 +405,7 @@ async def get_all_backends_status() -> List[Dict[str, Any]]:
     return [
         {
             "id": settings.default_model,
-            "short_name": "Qwen 3.8-27B",
+            "short_name": settings.model_display_name,
             "full_name": settings.default_model,
             "role": "استدلال عمیق، برنامه‌نویسی و کارهای عمومی",
             "port": q_port,
@@ -425,7 +425,7 @@ async def get_all_backends_status() -> List[Dict[str, Any]]:
         },
         {
             "id": settings.gemma_model_name,
-            "short_name": "Gemma 4-12B",
+            "short_name": settings.gemma_display_name,
             "full_name": settings.gemma_model_name,
             "role": "پاسخ سریع، فراخوانی ابزار و کم‌مصرف (CPU Offload)",
             "port": g_port,
