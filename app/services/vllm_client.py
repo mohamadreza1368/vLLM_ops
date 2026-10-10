@@ -8,6 +8,22 @@ from ..config import settings
 from ..core.exceptions import OpenAIException, VLLMConnectionException
 
 
+def format_vllm_error(exc: Exception) -> str:
+    """Format exception with type name and descriptive text for clear diagnostics."""
+    msg = str(exc).strip()
+    exc_type = type(exc).__name__
+    if not msg:
+        if isinstance(exc, httpx.RemoteProtocolError):
+            msg = "Server disconnected without sending a response (peer closed connection)"
+        elif isinstance(exc, httpx.ReadError):
+            msg = "Socket read failed (connection reset by peer)"
+        elif isinstance(exc, httpx.WriteError):
+            msg = "Socket write failed (broken pipe or connection closed)"
+        else:
+            msg = repr(exc)
+    return f"{exc_type}({msg})"
+
+
 class VLLMClient:
     """
     High-performance, persistent HTTP client for vLLM OpenAI-compatible server.
@@ -26,7 +42,7 @@ class VLLMClient:
             timeout=timeout_val,
             connect=settings.vllm_connect_timeout,
             read=timeout_val,
-            write=60.0,
+            write=120.0,
             pool=60.0,
         )
 
@@ -42,7 +58,7 @@ class VLLMClient:
             limits = httpx.Limits(
                 max_connections=settings.http_max_connections,
                 max_keepalive_connections=settings.http_max_keepalive,
-                keepalive_expiry=15.0,
+                keepalive_expiry=3.0,  # Must be strictly less than Uvicorn's 5.0s keepalive to prevent sending requests on half-closed sockets
             )
             self._client = httpx.AsyncClient(
                 base_url=self.base_url,
@@ -58,7 +74,11 @@ class VLLMClient:
             self._client = None
 
     def reset_client(self) -> None:
-        """Reset internal HTTP client and connection pool to recover from stale/broken sockets."""
+        """
+        Reset internal HTTP client and connection pool to recover from stale/broken sockets.
+        Retires old_client gracefully with generous timeout to avoid forcibly severing in-flight
+        requests of concurrent users.
+        """
         old_client = self._client
         self._client = None
         if old_client is not None:
@@ -67,7 +87,7 @@ class VLLMClient:
                     try:
                         loop = asyncio.get_running_loop()
                         async def _safe_close():
-                            await asyncio.sleep(2.0)
+                            await asyncio.sleep(60.0)  # Allow in-flight requests to complete naturally
                             try:
                                 await old_client.aclose()
                             except Exception:
@@ -89,7 +109,7 @@ class VLLMClient:
             limits = httpx.Limits(
                 max_connections=settings.http_max_connections,
                 max_keepalive_connections=settings.http_max_keepalive,
-                keepalive_expiry=15.0,
+                keepalive_expiry=3.0,  # Must be strictly less than Uvicorn's 5.0s keepalive to prevent sending requests on half-closed sockets
             )
             self._client = httpx.AsyncClient(
                 base_url=self.base_url,
@@ -163,7 +183,7 @@ class VLLMClient:
         return None
 
     async def chat_completion(
-        self, request_payload: Dict[str, Any], max_retries: int = 2
+        self, request_payload: Dict[str, Any], max_retries: int = 3
     ) -> Dict[str, Any]:
         """Send non-streaming chat request to vLLM POST /v1/chat/completions."""
         for attempt in range(max_retries):
@@ -179,15 +199,13 @@ class VLLMClient:
                 return response.json()
 
             except httpx.TimeoutException as exc:
-                self.reset_client()
                 if attempt == max_retries - 1:
-                    raise VLLMConnectionException(f"vLLM request timed out after {self.timeout}s: {exc}")
+                    raise VLLMConnectionException(f"vLLM request timed out after {self.timeout}s: {format_vllm_error(exc)}")
                 await asyncio.sleep(0.5 * (attempt + 1))
 
-            except (httpx.ConnectError, httpx.ConnectTimeout, RuntimeError) as exc:
-                self.reset_client()
+            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 if attempt == max_retries - 1:
-                    raise VLLMConnectionException(f"Cannot connect to vLLM server at {self.base_url}: {exc}")
+                    raise VLLMConnectionException(f"Cannot connect to vLLM server at {self.base_url}: {format_vllm_error(exc)}")
                 await asyncio.sleep(0.5 * (attempt + 1))
 
             except httpx.HTTPStatusError as exc:
@@ -215,79 +233,101 @@ class VLLMClient:
                         code="context_length_exceeded" if "maximum context length" in err_msg.lower() else "bad_request",
                     )
 
-                if exc.response.status_code in (502, 503, 504):
-                    self.reset_client()
+                if exc.response.status_code in (502, 503, 504) and attempt < max_retries - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+
                 raise VLLMConnectionException(
                     f"vLLM returned HTTP error {exc.response.status_code}: {exc.response.text}"
                 )
 
+            except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError, httpx.PoolTimeout) as exc:
+                # Transient socket disconnect or stale keep-alive connection closed by peer
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise VLLMConnectionException(f"vLLM request error: {format_vllm_error(exc)}")
+
             except (httpx.HTTPError, RuntimeError) as exc:
-                self.reset_client()
-                if attempt == max_retries - 1:
-                    raise VLLMConnectionException(f"vLLM request error: {exc}")
-                await asyncio.sleep(0.5 * (attempt + 1))
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise VLLMConnectionException(f"vLLM request error: {format_vllm_error(exc)}")
 
         raise VLLMConnectionException("vLLM request failed after retries.")
 
     async def chat_completion_stream(
         self, request_payload: Dict[str, Any]
     ) -> AsyncGenerator[str, None]:
-        """Stream SSE tokens from vLLM POST /v1/chat/completions."""
-        client = self._get_client()
+        """Stream SSE tokens from vLLM POST /v1/chat/completions with transient connect retry."""
+        max_stream_retries = 3
         payload = request_payload.copy()
         payload["stream"] = True
 
-        try:
-            async with client.stream("POST", "/v1/chat/completions", json=payload) as response:
-                if response.is_error:
-                    error_body = await response.aread()
-                    error_text = error_body.decode('utf-8', errors='ignore')
+        for attempt in range(max_stream_retries):
+            client = self._get_client()
+            try:
+                async with client.stream("POST", "/v1/chat/completions", json=payload) as response:
+                    if response.is_error:
+                        error_body = await response.aread()
+                        error_text = error_body.decode('utf-8', errors='ignore')
 
-                    if response.status_code == 400:
-                        adjusted = self._try_adjust_max_tokens_for_context_overflow(error_text, payload)
-                        if adjusted is not None and payload.get("max_tokens") != adjusted:
-                            payload["max_tokens"] = adjusted
-                            fresh_client = self._get_client()
-                            async with fresh_client.stream("POST", "/v1/chat/completions", json=payload) as retry_res:
-                                if not retry_res.is_error:
-                                    async for line in retry_res.aiter_lines():
-                                        if line:
-                                            yield line
-                                    return
+                        if response.status_code in (502, 503, 504) and attempt < max_stream_retries - 1:
+                            await asyncio.sleep(0.5 * (attempt + 1))
+                            continue
 
-                        try:
-                            err_json = json.loads(error_text)
-                            err_msg = err_json.get("error", {}).get("message", error_text)
-                        except Exception:
-                            err_msg = error_text
-                        raise OpenAIException(
-                            status_code=400,
-                            message=err_msg,
-                            error_type="invalid_request_error",
-                            code="context_length_exceeded" if "maximum context length" in err_msg.lower() else "bad_request",
+                        if response.status_code == 400:
+                            adjusted = self._try_adjust_max_tokens_for_context_overflow(error_text, payload)
+                            if adjusted is not None and payload.get("max_tokens") != adjusted:
+                                payload["max_tokens"] = adjusted
+                                fresh_client = self._get_client()
+                                async with fresh_client.stream("POST", "/v1/chat/completions", json=payload) as retry_res:
+                                    if not retry_res.is_error:
+                                        async for line in retry_res.aiter_lines():
+                                            if line:
+                                                yield line
+                                        return
+
+                            try:
+                                err_json = json.loads(error_text)
+                                err_msg = err_json.get("error", {}).get("message", error_text)
+                            except Exception:
+                                err_msg = error_text
+                            raise OpenAIException(
+                                status_code=400,
+                                message=err_msg,
+                                error_type="invalid_request_error",
+                                code="context_length_exceeded" if "maximum context length" in err_msg.lower() else "bad_request",
+                            )
+
+                        raise VLLMConnectionException(
+                            f"vLLM streaming error (HTTP {response.status_code}): {error_text}"
                         )
 
-                    raise VLLMConnectionException(
-                        f"vLLM streaming error (HTTP {response.status_code}): {error_text}"
-                    )
+                    response.raise_for_status()
 
-                response.raise_for_status()
+                    async for line in response.aiter_lines():
+                        if line:
+                            yield line
+                    return
 
-                async for line in response.aiter_lines():
-                    if line:
-                        yield line
-
-        except OpenAIException:
-            raise
-        except httpx.TimeoutException as exc:
-            self.reset_client()
-            raise VLLMConnectionException(f"vLLM stream timed out after {self.timeout}s: {exc}")
-        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
-            self.reset_client()
-            raise VLLMConnectionException(f"Cannot connect to vLLM stream: {exc}")
-        except (httpx.HTTPError, RuntimeError) as exc:
-            self.reset_client()
-            raise VLLMConnectionException(f"vLLM stream error: {exc}")
+            except OpenAIException:
+                raise
+            except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError, httpx.ConnectError, httpx.ConnectTimeout) as exc:
+                if attempt < max_stream_retries - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise VLLMConnectionException(f"Cannot connect to vLLM stream: {format_vllm_error(exc)}")
+            except httpx.TimeoutException as exc:
+                if attempt < max_stream_retries - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise VLLMConnectionException(f"vLLM stream timed out after {self.timeout}s: {format_vllm_error(exc)}")
+            except (httpx.HTTPError, RuntimeError) as exc:
+                if attempt < max_stream_retries - 1:
+                    await asyncio.sleep(0.5 * (attempt + 1))
+                    continue
+                raise VLLMConnectionException(f"vLLM stream error: {format_vllm_error(exc)}")
 
     async def get_metrics(self) -> Dict[str, Any]:
         """
