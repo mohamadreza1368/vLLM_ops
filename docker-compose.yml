@@ -63,8 +63,6 @@ services:
       - ${GPU_MEMORY_UTILIZATION:-0.85}
       - --cpu-offload-gb
       - "${CPU_OFFLOAD_GB:-30}"
-      - --swap-space
-      - "${SWAP_SPACE:-32}"
 
     healthcheck:
       test:
