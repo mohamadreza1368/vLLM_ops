@@ -117,9 +117,16 @@ async def dashboard(request: Request):
     vllm_healthy = any(b.get("is_online") for b in backends)
     
     # Aggregated metrics across all backends
+    raw_prefix_hit = max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0])
+    if raw_prefix_hit <= 0.0 and tokens_stats.get("prompt_tokens", 0) > 0:
+        c_tok = tokens_stats.get("cached_tokens", 0)
+        p_tok = tokens_stats.get("prompt_tokens", 0)
+        raw_prefix_hit = round((c_tok / p_tok) * 100.0, 1) if p_tok > 0 else 0.0
+    prefix_hit_rate = round(min(100.0, max(0.0, float(raw_prefix_hit))), 1)
+
     vllm_metrics: Dict[str, Any] = {
         "gpu_cache_usage_percent": max([b.get("metrics", {}).get("gpu_cache_usage_percent", 0.0) for b in backends] or [0.0]),
-        "prefix_cache_hit_rate": max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0]),
+        "prefix_cache_hit_rate": prefix_hit_rate,
         "num_requests_running": sum([b.get("metrics", {}).get("num_requests_running", 0) for b in backends]),
         "num_requests_waiting": sum([b.get("metrics", {}).get("num_requests_waiting", 0) for b in backends]),
         "num_requests_swapped": sum([b.get("metrics", {}).get("num_requests_swapped", 0) for b in backends]),
@@ -187,9 +194,16 @@ async def live_stats():
     else:
         vllm_status = "offline"
 
+    raw_prefix_hit = max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0])
+    if raw_prefix_hit <= 0.0 and tokens_stats.get("prompt_tokens", 0) > 0:
+        c_tok = tokens_stats.get("cached_tokens", 0)
+        p_tok = tokens_stats.get("prompt_tokens", 0)
+        raw_prefix_hit = round((c_tok / p_tok) * 100.0, 1) if p_tok > 0 else 0.0
+    prefix_hit_rate = round(min(100.0, max(0.0, float(raw_prefix_hit))), 1)
+
     vllm_metrics: Dict[str, Any] = {
         "gpu_cache_usage_percent": max([b.get("metrics", {}).get("gpu_cache_usage_percent", 0.0) for b in backends] or [0.0]),
-        "prefix_cache_hit_rate": max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0]),
+        "prefix_cache_hit_rate": prefix_hit_rate,
         "num_requests_running": sum([b.get("metrics", {}).get("num_requests_running", 0) for b in backends]),
         "num_requests_waiting": sum([b.get("metrics", {}).get("num_requests_waiting", 0) for b in backends]),
         "num_requests_swapped": sum([b.get("metrics", {}).get("num_requests_swapped", 0) for b in backends]),

@@ -307,7 +307,7 @@ class ChatService:
                 return resp, True
 
         # 2. Tier 3: Check semantic similarity cache (L2)
-        if settings.enable_semantic_cache:
+        if settings.enable_semantic_cache and not req.tools:
             semantic_data, sim_score, _ = semantic_cache.get(
                 model=model_name,
                 messages=messages_dict,
@@ -367,7 +367,7 @@ class ChatService:
                 )
 
             # 5. Store in Tier 3 (Semantic Cache)
-            if settings.enable_semantic_cache:
+            if settings.enable_semantic_cache and not req.tools:
                 semantic_cache.set(
                     model=model_name,
                     messages=messages_dict,

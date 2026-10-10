@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import math
 import re
 import threading
@@ -34,6 +35,7 @@ class SemanticEntry:
     response_data: Dict[str, Any]
     created_at: float
     expires_at: float
+    system_hash: str = ""
     temperature: Optional[float] = None
     tools: Optional[List[Dict[str, Any]]] = None
 
@@ -132,9 +134,14 @@ class SemanticCache:
         return vec
 
     @staticmethod
-    def extract_prompt_text(messages: List[Dict[str, Any]]) -> str:
-        """Extract text content from user and system messages for semantic comparison."""
-        parts: List[str] = []
+    def extract_system_and_user_text(messages: List[Dict[str, Any]]) -> Tuple[str, str]:
+        """
+        Separates static system prompt instructions from dynamic user queries.
+        - system_text: used to ensure agent instructions/system roles match.
+        - user_text: the actual queries sent by the user, used for semantic similarity calculation.
+        """
+        system_parts: List[str] = []
+        user_parts: List[str] = []
         for m in messages:
             role = m.get("role", "")
             content = m.get("content", "")
@@ -144,9 +151,19 @@ class SemanticCache:
                 ]
                 content = " ".join(text_parts)
             if isinstance(content, str) and content.strip():
-                if role in ("user", "system"):
-                    parts.append(content.strip())
-        return "\n".join(parts) if parts else ""
+                if role == "system":
+                    system_parts.append(content.strip())
+                elif role == "user":
+                    user_parts.append(content.strip())
+        system_text = "\n".join(system_parts) if system_parts else ""
+        user_text = "\n".join(user_parts) if user_parts else ""
+        return system_text, user_text
+
+    @classmethod
+    def extract_prompt_text(cls, messages: List[Dict[str, Any]]) -> str:
+        """Extract user query text for semantic comparison (backward-compatible)."""
+        _, user_text = cls.extract_system_and_user_text(messages)
+        return user_text
 
     def get(
         self,
@@ -159,11 +176,16 @@ class SemanticCache:
         Search for a semantically similar cached completion.
         Returns: (cached_response_dict, best_similarity_score, matched_prompt_text)
         """
-        prompt_text = self.extract_prompt_text(messages)
-        if not prompt_text:
+        if tools:
+            # Autonomous agent tool calling requires fresh, deterministic tool dispatch
             return None, 0.0, None
 
-        query_vec = self.vectorize(prompt_text)
+        system_text, user_text = self.extract_system_and_user_text(messages)
+        if not user_text:
+            return None, 0.0, None
+
+        system_hash = hashlib.sha256(system_text.encode("utf-8")).hexdigest() if system_text else ""
+        query_vec = self.vectorize(user_text)
         if np.linalg.norm(query_vec) == 0:
             return None, 0.0, None
 
@@ -177,10 +199,15 @@ class SemanticCache:
                 self._misses += 1
                 return None, 0.0, None
 
-            # Filter valid (unexpired) entries
-            valid_entries = [e for e in entries if now <= e.expires_at]
+            # Filter valid (unexpired) entries that match the system instruction hash
+            valid_entries = [
+                e for e in entries
+                if now <= e.expires_at and getattr(e, "system_hash", "") == system_hash
+            ]
             if len(valid_entries) != len(entries):
-                self._cache_by_model[model] = valid_entries
+                self._cache_by_model[model] = [e for e in entries if now <= e.expires_at]
+                entries = valid_entries
+            else:
                 entries = valid_entries
 
             if not entries:
@@ -216,23 +243,29 @@ class SemanticCache:
         tools: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         """Store completion and its semantic vector in cache."""
-        prompt_text = self.extract_prompt_text(messages)
-        if not prompt_text:
+        if tools:
+            # Never semantically cache tool-calling agent completions
             return
 
-        vector = self.vectorize(prompt_text)
+        system_text, user_text = self.extract_system_and_user_text(messages)
+        if not user_text:
+            return
+
+        vector = self.vectorize(user_text)
         if np.linalg.norm(vector) == 0:
             return
 
+        system_hash = hashlib.sha256(system_text.encode("utf-8")).hexdigest() if system_text else ""
         now = time.time()
         ttl = ttl_seconds if ttl_seconds is not None else self._default_ttl
         entry = SemanticEntry(
             vector=vector,
-            prompt_text=prompt_text,
+            prompt_text=user_text,
             messages=messages,
             response_data=copy.deepcopy(response_data),
             created_at=now,
             expires_at=now + ttl,
+            system_hash=system_hash,
             temperature=temperature,
             tools=tools,
         )

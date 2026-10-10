@@ -153,3 +153,85 @@ async def test_chat_service_exact_and_semantic_cache():
         assert cached3 is True
         assert getattr(resp3, "_cache_type", None) == "SEMANTIC"
         assert getattr(resp3, "_similarity", 0.0) >= 0.70
+
+
+def test_semantic_cache_agent_static_system_prompt_isolation():
+    """Verify that a massive static agent system prompt does not cause unrelated queries to hit."""
+    cache = SemanticCache(default_ttl=60, threshold=0.70, max_entries=100)
+    model = "Qwen/Qwen3.8-27B"
+
+    # Huge agent system prompt (simulating Cline / Roo Code / Cursor agent instructions)
+    agent_system_prompt = (
+        "You are Cline, an autonomous AI coding agent designed to run bash commands, edit files, "
+        "and inspect project architectures. Follow all user requirements carefully. "
+    ) * 100
+
+    q1_messages = [
+        {"role": "system", "content": agent_system_prompt},
+        {"role": "user", "content": "Write a python function to add two numbers"},
+    ]
+    resp1 = {
+        "id": "cmpl-math",
+        "choices": [{"message": {"content": "def add(a, b): return a + b"}}],
+    }
+    cache.set(model, q1_messages, resp1)
+
+    # 1. Unrelated query with the EXACT SAME huge system prompt must MISS!
+    q2_messages = [
+        {"role": "system", "content": agent_system_prompt},
+        {"role": "user", "content": "How do I configure a Postgres connection pool in docker?"},
+    ]
+    hit2, sim2, _ = cache.get(model, q2_messages)
+    assert hit2 is None, "Unrelated user query must NOT hit semantic cache despite identical agent system prompt"
+    assert sim2 < 0.70
+
+    # 2. Semantically equivalent query with the same system prompt must HIT!
+    q3_messages = [
+        {"role": "system", "content": agent_system_prompt},
+        {"role": "user", "content": "Please write a python function to add two numbers"},
+    ]
+    hit3, sim3, _ = cache.get(model, q3_messages)
+    assert hit3 is not None
+    assert sim3 >= 0.70
+    assert "def add(a, b)" in hit3["choices"][0]["message"]["content"]
+
+
+def test_semantic_cache_bypasses_tool_calling_agents():
+    """Verify that semantic caching is completely bypassed when tools are present."""
+    cache = SemanticCache(default_ttl=60, threshold=0.70, max_entries=100)
+    model = "Qwen/Qwen3.8-27B"
+    tools = [{"type": "function", "function": {"name": "execute_command"}}]
+
+    messages = [{"role": "user", "content": "list directory contents"}]
+    resp = {"id": "cmpl-tool", "choices": [{"message": {"content": "ls -la"}}]}
+
+    # set() must ignore tool-calling requests
+    cache.set(model, messages, resp, tools=tools)
+
+    # get() must always return None when tools are present
+    hit, sim, _ = cache.get(model, messages, tools=tools)
+    assert hit is None
+    assert sim == 0.0
+
+
+def test_vllm_prefix_cache_hit_rate_clamped_and_scientific():
+    """Verify prefix cache hit rate is strictly clamped and parses scientific notation correctly."""
+    from app.services.vllm_client import VLLMClient
+
+    client = VLLMClient(base_url="http://127.0.0.1:8005")
+
+    # 1. Prometheus scientific notation (0.6986 -> 69.9%)
+    metrics_sci = """
+vllm:gpu_prefix_cache_hit_rate{model_name="test"} 6.98615299e-01
+    """
+    parsed_sci = client._parse_prometheus_metrics(metrics_sci)
+    assert parsed_sci["prefix_cache_hit_rate"] == 69.9
+
+    # 2. Crazy unnormalized numbers (e.g. 69861529.9) are strictly clamped to 100.0% max
+    metrics_crazy = """
+vllm:prefix_cache_hits_total 698615299
+vllm:prefix_cache_queries_total 10
+    """
+    parsed_crazy = client._parse_prometheus_metrics(metrics_crazy)
+    assert parsed_crazy["prefix_cache_hit_rate"] <= 100.0
+
