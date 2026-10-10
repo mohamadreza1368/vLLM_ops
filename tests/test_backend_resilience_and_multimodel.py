@@ -16,19 +16,22 @@ from app.services.vllm_client import (
     get_client_for_model,
     get_gemma_client,
     get_vllm_client,
+    reset_backends_status_cache,
 )
 
 
 class TestBackendResilienceAndMultiModel(unittest.TestCase):
     def setUp(self):
+        reset_backends_status_cache()
         self.temp_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self.db_path = self.temp_file.name
-        self.env_patcher = patch.dict(os.environ, {"DATABASE_PATH": self.db_path})
+        self.env_patcher = patch.dict(os.environ, {"DATABASE_PATH": self.db_path, "ENABLE_GEMMA": "true"})
         self.env_patcher.start()
         init_db(self.db_path)
         self.client = TestClient(app)
 
     def tearDown(self):
+        reset_backends_status_cache()
         self.env_patcher.stop()
         try:
             os.remove(self.db_path)
@@ -79,6 +82,16 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
             self.assertEqual(b_gemma["status"], "loading")
             self.assertEqual(b_gemma["status_fa"], "در حال بارگذاری")
             self.assertFalse(b_gemma["is_online"])
+
+    def test_backends_status_when_gemma_disabled(self):
+        """Verify that when ENABLE_GEMMA is false, only Qwen is probed and returned in backends."""
+        with patch.dict(os.environ, {"ENABLE_GEMMA": "false"}):
+            qwen = get_vllm_client()
+            with patch.object(qwen, "get_health_status", AsyncMock(return_value="healthy")), \
+                 patch.object(qwen, "get_metrics", AsyncMock(return_value={})):
+                backends = asyncio.run(get_all_backends_status(force=True))
+                self.assertEqual(len(backends), 1)
+                self.assertEqual(backends[0]["short_name"], "Qwen 3.8-27B")
 
     def test_public_models_status_endpoint(self):
         """Verify public API endpoint /api/public/models-status returns list of backends."""

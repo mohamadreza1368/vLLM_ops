@@ -388,7 +388,7 @@
             <span style="font-size: 12px; color: #8b949e;">اختصاصی برای این کلید API</span>
         </div>
         <p style="font-size: 13px; color: #8b949e; margin-bottom: 16px;">
-            می‌توانید برای هر مدل مجاز، یک نام دلخواه (مثلاً <code class="font-mono" style="color: var(--primary);">google model</code> برای Gemma یا <code class="font-mono" style="color: var(--primary);">fast-model</code>) تعریف کنید. در فراخوانی‌های بعدی، می‌توانید مستقیماً از این نام در پارامتر <code class="font-mono">model</code> استفاده نمایید.
+            می‌توانید برای هر مدل مجاز، یک نام دلخواه (مثلاً <code class="font-mono" style="color: var(--primary);">code-model</code> یا <code class="font-mono" style="color: var(--primary);">qwen-fast</code>) تعریف کنید. در فراخوانی‌های بعدی، می‌توانید مستقیماً از این نام در پارامتر <code class="font-mono">model</code> استفاده نمایید.
         </p>
 
         <!-- فرم ثبت نام مستعار جدید -->
@@ -402,7 +402,7 @@
                 </div>
                 <div>
                     <label style="display: block; font-size: 12px; color: #c9d1d9; margin-bottom: 6px;">نام مستعار دلخواه (Alias):</label>
-                    <input type="text" id="aliasNameInput" class="input-key" style="margin-bottom: 0; direction: ltr;" placeholder="مثال: google model" onkeydown="if(event.key === 'Enter') createModelAlias()" />
+                    <input type="text" id="aliasNameInput" class="input-key" style="margin-bottom: 0; direction: ltr;" placeholder="مثال: code-model" onkeydown="if(event.key === 'Enter') createModelAlias()" />
                 </div>
                 <div style="display: flex; gap: 8px;">
                     <button type="button" onclick="createModelAlias()" style="background-color: var(--primary); color: #0d1117; font-weight: bold; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; white-space: nowrap; width: 100%;">

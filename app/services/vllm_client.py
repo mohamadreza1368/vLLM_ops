@@ -516,6 +516,12 @@ def _extract_port(url_str: str, default_port: int) -> int:
 _backends_status_cache: Dict[str, Any] = {"data": None, "timestamp": 0.0}
 
 
+def reset_backends_status_cache() -> None:
+    """Reset backends status cache (useful for testing or configuration changes)."""
+    global _backends_status_cache
+    _backends_status_cache = {"data": None, "timestamp": 0.0}
+
+
 async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
     """
     Probe all configured vLLM backends (Qwen on 8005 and Gemma on 8006)
@@ -527,31 +533,40 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
         return _backends_status_cache["data"]
 
     qwen = get_vllm_client()
-    gemma = get_gemma_client()
-
     q_port = _extract_port(qwen.base_url, settings.vllm_port)
-    g_port = _extract_port(gemma.base_url, settings.gemma_port)
 
-    try:
-        tasks = [
-            qwen.get_health_status(),
-            qwen.get_metrics(),
+    tasks = [
+        qwen.get_health_status(),
+        qwen.get_metrics(),
+    ]
+
+    include_gemma = settings.enable_gemma
+    gemma = None
+    g_port = settings.gemma_port
+    if include_gemma:
+        gemma = get_gemma_client()
+        g_port = _extract_port(gemma.base_url, settings.gemma_port)
+        tasks.extend([
             gemma.get_health_status(),
             gemma.get_metrics(),
-        ]
+        ])
+
+    try:
         results = await asyncio.wait_for(
             asyncio.gather(*tasks, return_exceptions=True),
             timeout=2.5,
         )
         q_status = results[0] if isinstance(results[0], str) else "offline"
         q_metrics = results[1] if isinstance(results[1], dict) else {}
-        g_status = results[2] if isinstance(results[2], str) else "offline"
-        g_metrics = results[3] if isinstance(results[3], dict) else {}
+        if include_gemma:
+            g_status = results[2] if isinstance(results[2], str) else "offline"
+            g_metrics = results[3] if isinstance(results[3], dict) else {}
     except Exception:
         q_status = "offline"
         q_metrics = {}
-        g_status = "offline"
-        g_metrics = {}
+        if include_gemma:
+            g_status = "offline"
+            g_metrics = {}
 
     def _format_status(s: str) -> tuple[str, bool]:
         if s == "healthy":
@@ -561,7 +576,6 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
         return "آفلاین / خارج از دسترس", False
 
     q_fa, q_online = _format_status(q_status)
-    g_fa, g_online = _format_status(g_status)
 
     res = [
         {
@@ -584,7 +598,11 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
                 "avg_prompt_throughput_tok_s": q_metrics.get("avg_prompt_throughput_tok_s", 0.0),
             },
         },
-        {
+    ]
+
+    if include_gemma and gemma is not None:
+        g_fa, g_online = _format_status(g_status)
+        res.append({
             "id": settings.gemma_model_name,
             "short_name": settings.gemma_display_name,
             "full_name": settings.gemma_model_name,
@@ -603,8 +621,8 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
                 "avg_generation_throughput_tok_s": g_metrics.get("avg_generation_throughput_tok_s", 0.0),
                 "avg_prompt_throughput_tok_s": g_metrics.get("avg_prompt_throughput_tok_s", 0.0),
             },
-        },
-    ]
+        })
+
     _backends_status_cache["data"] = res
     _backends_status_cache["timestamp"] = now
     return res

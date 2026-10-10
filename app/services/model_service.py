@@ -24,7 +24,6 @@ class ModelService:
 
         try:
             client_qwen = get_vllm_client()
-            client_gemma = get_gemma_client()
 
             models_qwen: List[dict] = []
             models_gemma: List[dict] = []
@@ -35,6 +34,7 @@ class ModelService:
                 pass
 
             try:
+                client_gemma = get_gemma_client()
                 models_gemma = await client_gemma.list_models()
             except Exception:
                 pass
@@ -50,7 +50,7 @@ class ModelService:
             # Ensure default models are registered even if servers are starting up
             if settings.default_model:
                 discovered.add(settings.default_model)
-            if settings.gemma_model_name:
+            if settings.enable_gemma and settings.gemma_model_name:
                 discovered.add(settings.gemma_model_name)
 
             model_names = sorted(list(discovered))

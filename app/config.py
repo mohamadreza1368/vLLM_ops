@@ -48,6 +48,10 @@ class Settings:
         return f"http://127.0.0.1:{self.vllm_port}"
 
     @property
+    def enable_gemma(self) -> bool:
+        return os.getenv("ENABLE_GEMMA", "false").lower() in ("true", "1", "yes")
+
+    @property
     def vllm_gemma_url(self) -> str:
         custom_url = os.getenv("VLLM_GEMMA_URL")
         if custom_url:
