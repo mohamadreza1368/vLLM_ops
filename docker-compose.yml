@@ -52,13 +52,13 @@ services:
       - --max-num-batched-tokens
       - ${MAX_NUM_BATCHED_TOKENS:-8192}
       - --max-num-seqs
-      - ${MAX_NUM_SEQS:-512}
+      - ${MAX_NUM_SEQS:-248}
       - --max-model-len
       - ${MAX_MODEL_LEN:-65536}
       - --kv-cache-dtype
       - ${KV_CACHE_DTYPE:-fp8}
       - --gpu-memory-utilization
-      - ${GPU_MEMORY_UTILIZATION:-0.40}
+      - ${GPU_MEMORY_UTILIZATION:-0.75}
 
     healthcheck:
       test:
