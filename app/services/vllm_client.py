@@ -161,9 +161,8 @@ class VLLMClient:
         self, request_payload: Dict[str, Any], max_retries: int = 2
     ) -> Dict[str, Any]:
         """Send non-streaming chat request to vLLM POST /v1/chat/completions."""
-        client = self._get_client()
-
         for attempt in range(max_retries):
+            client = self._get_client()
             try:
                 response = await client.post("/v1/chat/completions", json=request_payload)
 
@@ -192,10 +191,11 @@ class VLLMClient:
                     if adjusted is not None and request_payload.get("max_tokens") != adjusted:
                         request_payload["max_tokens"] = adjusted
                         try:
-                            retry_res = await client.post("/v1/chat/completions", json=request_payload)
+                            fresh_client = self._get_client()
+                            retry_res = await fresh_client.post("/v1/chat/completions", json=request_payload)
                             retry_res.raise_for_status()
                             return retry_res.json()
-                        except httpx.HTTPError:
+                        except (httpx.HTTPError, RuntimeError):
                             pass
 
                     try:
@@ -216,9 +216,11 @@ class VLLMClient:
                     f"vLLM returned HTTP error {exc.response.status_code}: {exc.response.text}"
                 )
 
-            except httpx.HTTPError as exc:
+            except (httpx.HTTPError, RuntimeError) as exc:
                 self.reset_client()
-                raise VLLMConnectionException(f"vLLM request error: {exc}")
+                if attempt == max_retries - 1:
+                    raise VLLMConnectionException(f"vLLM request error: {exc}")
+                await asyncio.sleep(0.5 * (attempt + 1))
 
         raise VLLMConnectionException("vLLM request failed after retries.")
 
@@ -240,7 +242,8 @@ class VLLMClient:
                         adjusted = self._try_adjust_max_tokens_for_context_overflow(error_text, payload)
                         if adjusted is not None and payload.get("max_tokens") != adjusted:
                             payload["max_tokens"] = adjusted
-                            async with client.stream("POST", "/v1/chat/completions", json=payload) as retry_res:
+                            fresh_client = self._get_client()
+                            async with fresh_client.stream("POST", "/v1/chat/completions", json=payload) as retry_res:
                                 if not retry_res.is_error:
                                     async for line in retry_res.aiter_lines():
                                         if line:
@@ -277,7 +280,7 @@ class VLLMClient:
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             self.reset_client()
             raise VLLMConnectionException(f"Cannot connect to vLLM stream: {exc}")
-        except httpx.HTTPError as exc:
+        except (httpx.HTTPError, RuntimeError) as exc:
             self.reset_client()
             raise VLLMConnectionException(f"vLLM stream error: {exc}")
 
