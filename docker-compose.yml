@@ -63,6 +63,8 @@ services:
       - ${GPU_MEMORY_UTILIZATION:-0.95}
       - --cpu-offload-gb
       - "${CPU_OFFLOAD_GB:-0}"
+      - --timeout-keep-alive
+      - "120"
 
     healthcheck:
       test:
@@ -71,10 +73,10 @@ services:
           curl -f http://localhost:${VLLM_PORT:-8005}/health ||
           python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')" ||
           exit 1
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 600s
+      interval: 30s
+      timeout: 15s
+      retries: 8
+      start_period: 900s
 
     labels:
       autoheal: "true"
@@ -183,9 +185,9 @@ services:
 
     environment:
       AUTOHEAL_CONTAINER_LABEL: ${AUTOHEAL_CONTAINER_LABEL:-autoheal}
-      AUTOHEAL_INTERVAL: ${AUTOHEAL_INTERVAL:-10}
-      AUTOHEAL_START_PERIOD: ${AUTOHEAL_START_PERIOD:-600}
-      AUTOHEAL_DEFAULT_STOP_TIMEOUT: ${AUTOHEAL_DEFAULT_STOP_TIMEOUT:-15}
+      AUTOHEAL_INTERVAL: ${AUTOHEAL_INTERVAL:-30}
+      AUTOHEAL_START_PERIOD: ${AUTOHEAL_START_PERIOD:-900}
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: ${AUTOHEAL_DEFAULT_STOP_TIMEOUT:-30}
 
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock

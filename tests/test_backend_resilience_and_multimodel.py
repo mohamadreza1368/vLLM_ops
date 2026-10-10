@@ -2,7 +2,7 @@ import asyncio
 import os
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from starlette.testclient import TestClient
@@ -162,4 +162,66 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
             self.assertEqual(result["id"], "chat-123")
             self.assertEqual(payload["max_tokens"], 16379)
             self.assertEqual(mock_http.post.call_count, 2)
+
+    def test_chat_completion_recovers_from_socket_disconnect(self):
+        """Verify chat_completion resets client pool on RemoteProtocolError / socket disconnect and succeeds on retry."""
+        client = VLLMClient(base_url="http://127.0.0.1:8005")
+
+        mock_resp_200 = httpx.Response(
+            status_code=200,
+            json={"id": "chat-recovery-1", "choices": [{"message": {"content": "Recovered!"}}]},
+            request=httpx.Request("POST", "http://127.0.0.1:8005/v1/chat/completions"),
+        )
+
+        mock_http = AsyncMock()
+        mock_http.post = AsyncMock(side_effect=[
+            httpx.RemoteProtocolError("Server disconnected without sending a response"),
+            mock_resp_200,
+        ])
+
+        with patch.object(client, "_get_client", return_value=mock_http), \
+             patch.object(client, "reset_client", wraps=client.reset_client) as spy_reset:
+            payload = {"model": "Qwen", "messages": [{"role": "user", "content": "hi"}]}
+            result = asyncio.run(client.chat_completion(payload))
+            self.assertEqual(result["id"], "chat-recovery-1")
+            self.assertEqual(mock_http.post.call_count, 2)
+            spy_reset.assert_called()
+
+    def test_chat_completion_stream_recovers_from_disconnect(self):
+        """Verify chat_completion_stream resets client pool if socket drops before token yield and retries."""
+        client = VLLMClient(base_url="http://127.0.0.1:8005")
+
+        mock_stream_200 = AsyncMock()
+        mock_stream_200.is_error = False
+        mock_stream_200.status_code = 200
+        mock_stream_200.raise_for_status = MagicMock()
+        async def mock_lines():
+            yield "data: {\"choices\": [{\"delta\": {\"content\": \"Hi\"}}]}"
+        mock_stream_200.aiter_lines = mock_lines
+
+        mock_cm = AsyncMock()
+        mock_cm.__aenter__ = AsyncMock(return_value=mock_stream_200)
+        mock_cm.__aexit__ = AsyncMock(return_value=None)
+
+        # Call 1 raises RemoteProtocolError on client.stream, Call 2 returns context manager
+        mock_client = AsyncMock()
+        mock_client.stream = MagicMock(side_effect=[
+            httpx.RemoteProtocolError("Connection reset"),
+            mock_cm,
+        ])
+
+        with patch.object(client, "_get_client", return_value=mock_client), \
+             patch.object(client, "reset_client", wraps=client.reset_client) as spy_reset:
+            payload = {"model": "Qwen", "messages": [{"role": "user", "content": "hi"}]}
+            async def collect_stream():
+                collected = []
+                async for line in client.chat_completion_stream(payload):
+                    collected.append(line)
+                return collected
+
+            lines = asyncio.run(collect_stream())
+            self.assertEqual(len(lines), 1)
+            self.assertIn("Hi", lines[0])
+            self.assertEqual(mock_client.stream.call_count, 2)
+            spy_reset.assert_called()
 

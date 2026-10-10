@@ -181,13 +181,26 @@ class ChatService:
                 flags=re.IGNORECASE,
             )
 
-        # 2. Clean tool_calls if empty or None
+        # Ensure content is never None to avoid Jinja template 'NoneType has no attribute strip' crashes
+        if d.get("content") is None:
+            d["content"] = ""
+
+        # 2. Clean tool_calls if empty or None, ensure valid structure
         if "tool_calls" in d and (not d["tool_calls"] or d["tool_calls"] is None):
             d.pop("tool_calls", None)
+        elif "tool_calls" in d and isinstance(d["tool_calls"], list):
+            for i, tc in enumerate(d["tool_calls"]):
+                if isinstance(tc, dict):
+                    if not tc.get("id"):
+                        tc["id"] = f"call_{i}"
+                    if not tc.get("type"):
+                        tc["type"] = "function"
 
-        # 3. Clean tool_call_id if empty or None
+        # 3. Clean tool_call_id if empty, or ensure placeholder if role is 'tool'
         if "tool_call_id" in d and (not d["tool_call_id"] or d["tool_call_id"] is None):
             d.pop("tool_call_id", None)
+        if d.get("role") == "tool" and not d.get("tool_call_id"):
+            d["tool_call_id"] = "call_default"
 
         # 4. Clean name if empty or None
         if "name" in d and (not d["name"] or d["name"] is None):
