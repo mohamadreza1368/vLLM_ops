@@ -29,10 +29,6 @@ class Settings:
         return int(os.getenv("VLLM_PORT", "8005"))
 
     @property
-    def gemma_port(self) -> int:
-        return int(os.getenv("GEMMA_PORT", "8006"))
-
-    @property
     def gateway_port(self) -> int:
         return int(os.getenv("GATEWAY_PORT") or os.getenv("PORT") or "8080")
 
@@ -48,33 +44,11 @@ class Settings:
         return f"http://127.0.0.1:{self.vllm_port}"
 
     @property
-    def enable_gemma(self) -> bool:
-        return os.getenv("ENABLE_GEMMA", "false").lower() in ("true", "1", "yes")
-
-    @property
-    def vllm_gemma_url(self) -> str:
-        custom_url = os.getenv("VLLM_GEMMA_URL")
-        if custom_url:
-            return custom_url.rstrip("/")
-        return f"http://127.0.0.1:{self.gemma_port}"
-
-    @property
     def model_display_name(self) -> str:
         custom = os.getenv("MODEL_DISPLAY_NAME")
         if custom:
             return custom.strip()
         return self.default_model.split("/")[-1]
-
-    @property
-    def gemma_display_name(self) -> str:
-        custom = os.getenv("GEMMA_DISPLAY_NAME")
-        if custom:
-            return custom.strip()
-        return self.gemma_model_name.split("/")[-1]
-
-    @property
-    def gemma_model_name(self) -> str:
-        return os.getenv("GEMMA_MODEL_NAME", "google/gemma-4-12B-it-qat-w4a16-ct").strip()
 
     @property
     def vllm_api_key(self) -> str:

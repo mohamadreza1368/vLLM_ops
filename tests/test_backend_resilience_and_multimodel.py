@@ -14,7 +14,6 @@ from app.services.vllm_client import (
     VLLMClient,
     get_all_backends_status,
     get_client_for_model,
-    get_gemma_client,
     get_vllm_client,
     reset_backends_status_cache,
 )
@@ -25,7 +24,7 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
         reset_backends_status_cache()
         self.temp_file = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
         self.db_path = self.temp_file.name
-        self.env_patcher = patch.dict(os.environ, {"DATABASE_PATH": self.db_path, "ENABLE_GEMMA": "true"})
+        self.env_patcher = patch.dict(os.environ, {"DATABASE_PATH": self.db_path})
         self.env_patcher.start()
         init_db(self.db_path)
         self.client = TestClient(app)
@@ -54,19 +53,16 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
         self.assertIsNotNone(new_http_client)
         self.assertNotEqual(http_client, new_http_client)
 
-    def test_get_all_backends_status_healthy_and_loading(self):
-        """Verify get_all_backends_status queries both Qwen and Gemma and correctly labels status."""
+    def test_get_all_backends_status(self):
+        """Verify get_all_backends_status queries Qwen and correctly labels status."""
         qwen = get_vllm_client()
-        gemma = get_gemma_client()
 
         with patch.object(qwen, "get_health_status", AsyncMock(return_value="healthy")), \
-             patch.object(qwen, "get_metrics", AsyncMock(return_value={"gpu_cache_usage_percent": 35.5, "avg_generation_throughput_tok_s": 42.0, "num_requests_running": 1})), \
-             patch.object(gemma, "get_health_status", AsyncMock(return_value="loading")), \
-             patch.object(gemma, "get_metrics", AsyncMock(return_value={"gpu_cache_usage_percent": 10.0, "avg_generation_throughput_tok_s": 0.0, "num_requests_running": 0})):
+             patch.object(qwen, "get_metrics", AsyncMock(return_value={"gpu_cache_usage_percent": 35.5, "avg_generation_throughput_tok_s": 42.0, "num_requests_running": 1})):
 
-            backends = asyncio.run(get_all_backends_status())
+            backends = asyncio.run(get_all_backends_status(force=True))
 
-            self.assertEqual(len(backends), 2)
+            self.assertEqual(len(backends), 1)
 
             # Qwen backend checks
             b_qwen = backends[0]
@@ -76,23 +72,6 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
             self.assertTrue(b_qwen["is_online"])
             self.assertEqual(b_qwen["metrics"]["gpu_cache_usage_percent"], 35.5)
 
-            # Gemma backend checks
-            b_gemma = backends[1]
-            self.assertEqual(b_gemma["short_name"], "Gemma 4-12B")
-            self.assertEqual(b_gemma["status"], "loading")
-            self.assertEqual(b_gemma["status_fa"], "در حال بارگذاری")
-            self.assertFalse(b_gemma["is_online"])
-
-    def test_backends_status_when_gemma_disabled(self):
-        """Verify that when ENABLE_GEMMA is false, only Qwen is probed and returned in backends."""
-        with patch.dict(os.environ, {"ENABLE_GEMMA": "false"}):
-            qwen = get_vllm_client()
-            with patch.object(qwen, "get_health_status", AsyncMock(return_value="healthy")), \
-                 patch.object(qwen, "get_metrics", AsyncMock(return_value={})):
-                backends = asyncio.run(get_all_backends_status(force=True))
-                self.assertEqual(len(backends), 1)
-                self.assertEqual(backends[0]["short_name"], "Qwen 3.8-27B")
-
     def test_public_models_status_endpoint(self):
         """Verify public API endpoint /api/public/models-status returns list of backends."""
         response = self.client.get("/api/public/models-status")
@@ -100,10 +79,9 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
         data = response.json()
         self.assertIn("backends", data)
         self.assertIsInstance(data["backends"], list)
-        self.assertEqual(len(data["backends"]), 2)
+        self.assertEqual(len(data["backends"]), 1)
         names = [b["short_name"] for b in data["backends"]]
         self.assertIn("Qwen 3.8-27B", names)
-        self.assertIn("Gemma 4-12B", names)
 
     def test_user_dashboard_page_renders_with_backends(self):
         """Verify /dashboard HTML contains model selector, dropdown, and token notification popup elements."""
@@ -127,7 +105,7 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             data = response.json()
             self.assertIn("backends", data)
-            self.assertEqual(len(data["backends"]), 2)
+            self.assertEqual(len(data["backends"]), 1)
             self.assertIn("vllm_healthy", data)
         finally:
             app.dependency_overrides.pop(admin_required, None)

@@ -20,7 +20,6 @@ from ...services.gpu_service import get_gpu_temperature
 from ...services.model_service import ModelService
 from ...services.vllm_client import (
     get_all_backends_status,
-    get_gemma_client,
     get_vllm_client,
 )
 from ..deps import (

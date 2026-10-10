@@ -255,7 +255,6 @@ class ChatService:
             "deepseek",
             "qwq",
             "r1",
-            "gemma",
             "reasoning",
             "thinking",
             "thought",

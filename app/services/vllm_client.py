@@ -449,7 +449,6 @@ class VLLMClient:
 
 
 _qwen_client_instance: Optional[VLLMClient] = None
-_gemma_client_instance: Optional[VLLMClient] = None
 
 
 def get_vllm_client() -> VLLMClient:
@@ -460,46 +459,19 @@ def get_vllm_client() -> VLLMClient:
     return _qwen_client_instance
 
 
-def get_gemma_client() -> VLLMClient:
-    """Secondary vLLM client (Gemma on port 8006)."""
-    global _gemma_client_instance
-    if _gemma_client_instance is None:
-        _gemma_client_instance = VLLMClient(base_url=settings.vllm_gemma_url)
-    return _gemma_client_instance
-
-
 def get_client_for_model(model_name: Optional[str] = None) -> VLLMClient:
-    """
-    Intelligently routes request to appropriate vLLM backend:
-    - If model_name targets Gemma (e.g. contains 'gemma' or matches gemma_model_name): routes to Gemma (port 8006).
-    - Otherwise (Qwen or default): routes to Qwen (port 8005).
-    """
-    if not model_name:
-        return get_vllm_client()
-
-    m = model_name.strip().lower()
-    if "gemma" in m or m == settings.gemma_model_name.lower():
-        return get_gemma_client()
-
+    """Routes request to primary vLLM backend."""
     return get_vllm_client()
 
 
 async def start_all_vllm_clients() -> None:
-    """Initialize connection pools for both vLLM backends."""
-    await asyncio.gather(
-        get_vllm_client().start(),
-        get_gemma_client().start(),
-        return_exceptions=True,
-    )
+    """Initialize connection pool for vLLM backend."""
+    await get_vllm_client().start()
 
 
 async def close_all_vllm_clients() -> None:
-    """Gracefully close connection pools for both vLLM backends."""
-    await asyncio.gather(
-        get_vllm_client().close(),
-        get_gemma_client().close(),
-        return_exceptions=True,
-    )
+    """Gracefully close connection pool for vLLM backend."""
+    await get_vllm_client().close()
 
 
 def _extract_port(url_str: str, default_port: int) -> int:
@@ -524,9 +496,9 @@ def reset_backends_status_cache() -> None:
 
 async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
     """
-    Probe all configured vLLM backends (Qwen on 8005 and Gemma on 8006)
+    Probe the configured vLLM backend (Qwen on 8005)
     with timeout protection and return comprehensive live telemetry.
-    Cached for 2.0s to avoid hammering backends during concurrent dashboard loads.
+    Cached for 2.0s to avoid hammering backend during concurrent dashboard loads.
     """
     now = time.time()
     if not force and _backends_status_cache["data"] is not None and (now - _backends_status_cache["timestamp"]) < 2.0:
@@ -535,38 +507,20 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
     qwen = get_vllm_client()
     q_port = _extract_port(qwen.base_url, settings.vllm_port)
 
-    tasks = [
-        qwen.get_health_status(),
-        qwen.get_metrics(),
-    ]
-
-    include_gemma = settings.enable_gemma
-    gemma = None
-    g_port = settings.gemma_port
-    if include_gemma:
-        gemma = get_gemma_client()
-        g_port = _extract_port(gemma.base_url, settings.gemma_port)
-        tasks.extend([
-            gemma.get_health_status(),
-            gemma.get_metrics(),
-        ])
-
     try:
+        tasks = [
+            qwen.get_health_status(),
+            qwen.get_metrics(),
+        ]
         results = await asyncio.wait_for(
             asyncio.gather(*tasks, return_exceptions=True),
             timeout=2.5,
         )
         q_status = results[0] if isinstance(results[0], str) else "offline"
         q_metrics = results[1] if isinstance(results[1], dict) else {}
-        if include_gemma:
-            g_status = results[2] if isinstance(results[2], str) else "offline"
-            g_metrics = results[3] if isinstance(results[3], dict) else {}
     except Exception:
         q_status = "offline"
         q_metrics = {}
-        if include_gemma:
-            g_status = "offline"
-            g_metrics = {}
 
     def _format_status(s: str) -> tuple[str, bool]:
         if s == "healthy":
@@ -599,29 +553,6 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
             },
         },
     ]
-
-    if include_gemma and gemma is not None:
-        g_fa, g_online = _format_status(g_status)
-        res.append({
-            "id": settings.gemma_model_name,
-            "short_name": settings.gemma_display_name,
-            "full_name": settings.gemma_model_name,
-            "role": "پاسخ سریع، فراخوانی ابزار و کم‌مصرف (CPU Offload)",
-            "port": g_port,
-            "base_url": gemma.base_url,
-            "status": g_status,
-            "status_fa": g_fa,
-            "is_online": g_online,
-            "metrics": {
-                "gpu_cache_usage_percent": g_metrics.get("gpu_cache_usage_percent", 0.0),
-                "prefix_cache_hit_rate": g_metrics.get("prefix_cache_hit_rate", 0.0),
-                "num_requests_running": g_metrics.get("num_requests_running", 0),
-                "num_requests_waiting": g_metrics.get("num_requests_waiting", 0),
-                "num_requests_swapped": g_metrics.get("num_requests_swapped", 0),
-                "avg_generation_throughput_tok_s": g_metrics.get("avg_generation_throughput_tok_s", 0.0),
-                "avg_prompt_throughput_tok_s": g_metrics.get("avg_prompt_throughput_tok_s", 0.0),
-            },
-        })
 
     _backends_status_cache["data"] = res
     _backends_status_cache["timestamp"] = now

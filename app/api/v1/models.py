@@ -59,7 +59,7 @@ async def list_models(key_id: int = Depends(require_api_key)):
     "/models/rename",
     response_model=ModelRenameResponse,
     summary="Rename / Set Model Alias",
-    description="Assign a custom per-user model alias (e.g. 'google model' for 'RedHatAI/gemma-4-12B-it-NVFP4'). Strictly isolated to the authenticated API key.",
+    description="Assign a custom per-user model alias (e.g. 'fast-qwen' for 'Qwen/Qwen3.8-27B-FP8'). Strictly isolated to the authenticated API key.",
 )
 @router.post(
     "/rename",

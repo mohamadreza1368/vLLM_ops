@@ -22,7 +22,7 @@ class TestModelAliases(unittest.TestCase):
 
         # Sync base models
         ModelRepository.sync_models(
-            ["Qwen/Qwen3.8-27B-FP8", "RedHatAI/gemma-4-12B-it-NVFP4"],
+            ["Qwen/Qwen3.8-27B-FP8", "Qwen/Qwen2.5-Coder-7B"],
             db_path=cls.temp_db_path,
         )
 
@@ -51,55 +51,55 @@ class TestModelAliases(unittest.TestCase):
         # Set alias for Alice
         ModelAliasRepository.set_alias(
             api_key_id=api_key_1_id,
-            alias_name="google model",
-            target_model="RedHatAI/gemma-4-12B-it-NVFP4",
+            alias_name="coder-alias",
+            target_model="Qwen/Qwen2.5-Coder-7B",
             db_path=self.temp_db_path,
         )
 
         # Alice should see the alias
         target_alice = ModelAliasRepository.get_target_model(
-            api_key_1_id, "google model", db_path=self.temp_db_path
+            api_key_1_id, "coder-alias", db_path=self.temp_db_path
         )
-        self.assertEqual(target_alice, "RedHatAI/gemma-4-12B-it-NVFP4")
+        self.assertEqual(target_alice, "Qwen/Qwen2.5-Coder-7B")
 
         # Bob should NOT see Alice's alias
         target_bob = ModelAliasRepository.get_target_model(
-            api_key_2_id, "google model", db_path=self.temp_db_path
+            api_key_2_id, "coder-alias", db_path=self.temp_db_path
         )
         self.assertIsNone(target_bob)
 
         # ModelService resolution for Alice vs Bob
         resolved_alice = ModelService.resolve_model_name(
-            api_key_1_id, "google model", db_path=self.temp_db_path
+            api_key_1_id, "coder-alias", db_path=self.temp_db_path
         )
-        self.assertEqual(resolved_alice, "RedHatAI/gemma-4-12B-it-NVFP4")
+        self.assertEqual(resolved_alice, "Qwen/Qwen2.5-Coder-7B")
 
         resolved_bob = ModelService.resolve_model_name(
-            api_key_2_id, "google model", db_path=self.temp_db_path
+            api_key_2_id, "coder-alias", db_path=self.temp_db_path
         )
-        self.assertEqual(resolved_bob, "google model")
+        self.assertEqual(resolved_bob, "coder-alias")
 
         # Bob sets his own alias with the same name pointing to a different model
         ModelAliasRepository.set_alias(
             api_key_id=api_key_2_id,
-            alias_name="google model",
+            alias_name="coder-alias",
             target_model="Qwen/Qwen3.8-27B-FP8",
             db_path=self.temp_db_path,
         )
         self.assertEqual(
-            ModelAliasRepository.get_target_model(api_key_2_id, "google model", db_path=self.temp_db_path),
+            ModelAliasRepository.get_target_model(api_key_2_id, "coder-alias", db_path=self.temp_db_path),
             "Qwen/Qwen3.8-27B-FP8",
         )
         # Alice's mapping should remain unchanged
         self.assertEqual(
-            ModelAliasRepository.get_target_model(api_key_1_id, "google model", db_path=self.temp_db_path),
-            "RedHatAI/gemma-4-12B-it-NVFP4",
+            ModelAliasRepository.get_target_model(api_key_1_id, "coder-alias", db_path=self.temp_db_path),
+            "Qwen/Qwen2.5-Coder-7B",
         )
 
         # Clean up Bob's alias
-        ModelAliasRepository.delete_alias(api_key_2_id, "google model", db_path=self.temp_db_path)
+        ModelAliasRepository.delete_alias(api_key_2_id, "coder-alias", db_path=self.temp_db_path)
         self.assertIsNone(
-            ModelAliasRepository.get_target_model(api_key_2_id, "google model", db_path=self.temp_db_path)
+            ModelAliasRepository.get_target_model(api_key_2_id, "coder-alias", db_path=self.temp_db_path)
         )
 
     def test_02_rename_api_endpoints(self):
@@ -111,13 +111,13 @@ class TestModelAliases(unittest.TestCase):
         res = self.client.post(
             "/v1/models/rename",
             headers=headers_alice,
-            json={"model": "RedHatAI/gemma-4-12B-it-NVFP4", "alias": "fast-gemma"},
+            json={"model": "Qwen/Qwen2.5-Coder-7B", "alias": "fast-coder"},
         )
         self.assertEqual(res.status_code, 200)
         data = res.json()
         self.assertEqual(data["status"], "success")
-        self.assertEqual(data["alias"], "fast-gemma")
-        self.assertEqual(data["target_model"], "RedHatAI/gemma-4-12B-it-NVFP4")
+        self.assertEqual(data["alias"], "fast-coder")
+        self.assertEqual(data["target_model"], "Qwen/Qwen2.5-Coder-7B")
 
         # Alice also tests POST /v1/rename shorthand route
         res_short = self.client.post(
@@ -133,7 +133,7 @@ class TestModelAliases(unittest.TestCase):
         self.assertEqual(res_list.status_code, 200)
         aliases = res_list.json()["aliases"]
         alias_names = [a["alias_name"] for a in aliases]
-        self.assertIn("fast-gemma", alias_names)
+        self.assertIn("fast-coder", alias_names)
         self.assertIn("smart-qwen", alias_names)
 
         # Bob lists his aliases -> should be empty
@@ -145,25 +145,25 @@ class TestModelAliases(unittest.TestCase):
         res_models = self.client.get("/v1/models", headers=headers_alice)
         self.assertEqual(res_models.status_code, 200)
         model_ids = [m["id"] for m in res_models.json()["data"]]
-        self.assertIn("fast-gemma", model_ids)
+        self.assertIn("fast-coder", model_ids)
         self.assertIn("smart-qwen", model_ids)
-        self.assertIn("RedHatAI/gemma-4-12B-it-NVFP4", model_ids)
+        self.assertIn("Qwen/Qwen2.5-Coder-7B", model_ids)
 
         # Bob calls GET /v1/models -> should NOT see Alice's aliases
         res_bob_models = self.client.get("/v1/models", headers=headers_bob)
         self.assertEqual(res_bob_models.status_code, 200)
         bob_model_ids = [m["id"] for m in res_bob_models.json()["data"]]
-        self.assertNotIn("fast-gemma", bob_model_ids)
+        self.assertNotIn("fast-coder", bob_model_ids)
         self.assertNotIn("smart-qwen", bob_model_ids)
 
         # Alice deletes alias
-        res_del = self.client.delete("/v1/models/rename/fast-gemma", headers=headers_alice)
+        res_del = self.client.delete("/v1/models/rename/fast-coder", headers=headers_alice)
         self.assertEqual(res_del.status_code, 200)
 
         # Verify deletion
         res_list_after = self.client.get("/v1/models/aliases", headers=headers_alice)
         remaining = [a["alias_name"] for a in res_list_after.json()["aliases"]]
-        self.assertNotIn("fast-gemma", remaining)
+        self.assertNotIn("fast-coder", remaining)
 
     def test_03_validation_rules(self):
         """Test input validation for rename endpoint."""
@@ -194,24 +194,24 @@ class TestModelAliases(unittest.TestCase):
         headers_alice = {"Authorization": f"Bearer {self.raw_key_1}"}
         headers_bob = {"Authorization": f"Bearer {self.raw_key_2}"}
 
-        # Alice defines alias "gemma-fast" -> "RedHatAI/gemma-4-12B-it-NVFP4"
+        # Alice defines alias "coder-fast" -> "Qwen/Qwen2.5-Coder-7B"
         self.client.post(
             "/v1/models/rename",
             headers=headers_alice,
-            json={"model": "RedHatAI/gemma-4-12B-it-NVFP4", "alias": "gemma-fast"},
+            json={"model": "Qwen/Qwen2.5-Coder-7B", "alias": "coder-fast"},
         )
 
         mock_completion = ChatCompletionResponse(
             id="chatcmpl-alias-test",
             object="chat.completion",
             created=1700000000,
-            model="RedHatAI/gemma-4-12B-it-NVFP4",
+            model="Qwen/Qwen2.5-Coder-7B",
             choices=[
                 ChatCompletionChoice(
                     index=0,
                     message=ChatCompletionChoiceMessage(
                         role="assistant",
-                        content="Response through Gemma!",
+                        content="Response through Coder!",
                     ),
                     finish_reason="stop",
                 )
@@ -222,34 +222,34 @@ class TestModelAliases(unittest.TestCase):
         with patch("app.services.chat_service.ChatService.generate_completion") as mock_gen:
             mock_gen.return_value = (mock_completion, False)
 
-            # Alice requests using her alias "gemma-fast"
+            # Alice requests using her alias "coder-fast"
             res_alice = self.client.post(
                 "/v1/chat/completions",
                 headers=headers_alice,
                 json={
-                    "model": "gemma-fast",
+                    "model": "coder-fast",
                     "messages": [{"role": "user", "content": "Hello!"}],
                 },
             )
             self.assertEqual(res_alice.status_code, 200)
             data = res_alice.json()
             # The returned model in response should reflect the alias the user used
-            self.assertEqual(data["model"], "gemma-fast")
-            self.assertEqual(data["choices"][0]["message"]["content"], "Response through Gemma!")
+            self.assertEqual(data["model"], "coder-fast")
+            self.assertEqual(data["choices"][0]["message"]["content"], "Response through Coder!")
 
             # Verify ChatService received the resolved target model
             call_args = mock_gen.call_args
             req_arg = call_args[0][0]
-            self.assertEqual(req_arg.model, "RedHatAI/gemma-4-12B-it-NVFP4")
+            self.assertEqual(req_arg.model, "Qwen/Qwen2.5-Coder-7B")
 
-            # Bob tries to use Alice's alias "gemma-fast" -> must fail with 404/400 (Model not allowed)
+            # Bob tries to use Alice's alias "coder-fast" -> must fail with 404/400 (Model not allowed)
             res_bob = self.client.post(
                 "/v1/chat/completions",
                 headers=headers_bob,
                 json={
-                    "model": "gemma-fast",
+                    "model": "coder-fast",
                     "messages": [{"role": "user", "content": "Hello!"}],
                 },
             )
             self.assertEqual(res_bob.status_code, 403)
-            self.assertIn("gemma-fast", res_bob.json()["error"]["message"])
+            self.assertIn("coder-fast", res_bob.json()["error"]["message"])
