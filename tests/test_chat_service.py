@@ -234,6 +234,144 @@ class TestChatService(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_stream_tag_filter_fragmented_and_full(self):
+        from app.services.chat_service import StreamTagFilter
+
+        # 1. Full tag in single chunk
+        f = StreamTagFilter()
+        out = f.process("Hello <system-reminder><total_tokens>15000000 tokens left</total_tokens></system-reminder>World")
+        out += f.flush()
+        self.assertEqual(out, "Hello World")
+
+        # 2. Fragmented across multiple chunks
+        f = StreamTagFilter()
+        res = []
+        chunks = ["Start ", "<sys", "tem-reminder>", "\n<total_tokens>", "15000000 tokens left", "</total_tokens>\n", "</system-reminder>", " End"]
+        for c in chunks:
+            res.append(f.process(c))
+        res.append(f.flush())
+        self.assertEqual("".join(res), "Start  End")
+
+        # 3. Preserves legitimate HTML and comparison operators
+        f = StreamTagFilter()
+        html_input = "<div>Code block</div> and if x < 10:"
+        res_html = f.process(html_input) + f.flush()
+        self.assertEqual(res_html, html_input)
+
+        # 4. Stray closing tag
+        f = StreamTagFilter()
+        out_stray = f.process("A</system-reminder>B") + f.flush()
+        self.assertEqual(out_stray, "AB")
+
+    def test_agent_system_reminder_filtering_non_streaming(self):
+        mock_result = {
+            "id": "chatcmpl-agent-comp",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "Qwen/Qwen3.8-27B",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {
+                        "role": "assistant",
+                        "content": "Let me inspect the code.\n<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>\nHere is the function:\ndef test(): pass",
+                        "reasoning": "Thinking...\n<total_tokens>15000000 tokens left</total_tokens>\nReady.",
+                    },
+                    "finish_reason": "stop",
+                }
+            ],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 20, "total_tokens": 30},
+        }
+
+        async def run_test():
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
+                mock_client = MagicMock()
+                mock_client.chat_completion = AsyncMock(return_value=mock_result)
+                mock_get_client.return_value = mock_client
+
+                req = ChatCompletionRequest(
+                    model="Qwen/Qwen3.8-27B",
+                    messages=[{"role": "user", "content": "solve this"}],
+                )
+
+                resp, _ = await ChatService.generate_completion(req)
+                choice = resp.choices[0]
+                self.assertNotIn("<system-reminder>", choice.message.content)
+                self.assertNotIn("<total_tokens>", choice.message.content)
+                self.assertNotIn("15000000 tokens left", choice.message.content)
+                self.assertIn("Let me inspect the code.", choice.message.content)
+                self.assertIn("def test(): pass", choice.message.content)
+
+                self.assertNotIn("<total_tokens>", choice.message.reasoning)
+                self.assertIn("Thinking...\nReady.", choice.message.reasoning)
+
+        asyncio.run(run_test())
+
+    def test_agent_system_reminder_filtering_streaming(self):
+        async def fake_stream_generator():
+            yield "data: " + json.dumps({
+                "id": "chatcmpl-stream-agent",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": "Qwen/Qwen3.8-27B",
+                "choices": [{"index": 0, "delta": {"content": "Step 1: check files. "}, "finish_reason": None}],
+            })
+            yield "data: " + json.dumps({
+                "id": "chatcmpl-stream-agent",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": "Qwen/Qwen3.8-27B",
+                "choices": [{"index": 0, "delta": {"content": "<system-reminder><total_tokens>15000000 tokens left</total_tokens></system-reminder>"}, "finish_reason": None}],
+            })
+            yield "data: " + json.dumps({
+                "id": "chatcmpl-stream-agent",
+                "object": "chat.completion.chunk",
+                "created": 1700000000,
+                "model": "Qwen/Qwen3.8-27B",
+                "choices": [{"index": 0, "delta": {"content": "Step 2: all clean."}, "finish_reason": "stop"}],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
+            })
+            yield "data: [DONE]"
+
+        async def run_test():
+            with patch("app.services.chat_service.get_client_for_model") as mock_get_client:
+                mock_client = MagicMock()
+                mock_client.chat_completion_stream = MagicMock(side_effect=lambda payload: fake_stream_generator())
+                mock_get_client.return_value = mock_client
+
+                req = ChatCompletionRequest(
+                    model="Qwen/Qwen3.8-27B",
+                    messages=[{"role": "user", "content": "run task"}],
+                    stream=True,
+                )
+
+                streamed_content = []
+                async for chunk in ChatService.generate_stream(req):
+                    if chunk.startswith("data: ") and not chunk.startswith("data: [DONE]"):
+                        d = json.loads(chunk[6:].strip())
+                        c = d["choices"][0]["delta"].get("content")
+                        if c:
+                            streamed_content.append(c)
+
+                full_text = "".join(streamed_content)
+                self.assertNotIn("<system-reminder>", full_text)
+                self.assertNotIn("<total_tokens>", full_text)
+                self.assertNotIn("15000000", full_text)
+                self.assertIn("Step 1: check files. ", full_text)
+                self.assertIn("Step 2: all clean.", full_text)
+
+        asyncio.run(run_test())
+
+    def test_normalize_message_strips_total_tokens_trigger(self):
+        msg = {
+            "role": "user",
+            "content": "Please write tests\n<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>",
+        }
+        normalized = ChatService._normalize_message(msg)
+        self.assertNotIn("15000000 tokens left", normalized["content"])
+        self.assertNotIn("<total_tokens>", normalized["content"])
+        self.assertIn("Please write tests", normalized["content"])
+
 
 if __name__ == "__main__":
     unittest.main()

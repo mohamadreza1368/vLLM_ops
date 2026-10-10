@@ -17,11 +17,118 @@ from ..schemas.openai import (
 from .vllm_client import get_client_for_model, get_vllm_client
 
 
+class StreamTagFilter:
+    """
+    Suppresses unwanted agent tags (like <system-reminder> and <total_tokens>)
+    from the streaming output chunks so that coding agents (Cline, Cursor, etc.)
+    do not receive hallucinated harness reminders that break their tool parsers.
+    """
+
+    def __init__(self, suppressed_tags: Optional[List[str]] = None):
+        self.suppressed_tags = [t.lower() for t in (suppressed_tags or ["system-reminder", "total_tokens"])]
+        self.buffer = ""
+        self.current_tag: Optional[str] = None
+
+    def process(self, chunk_text: str) -> str:
+        if not chunk_text:
+            return ""
+        self.buffer += chunk_text
+        output = ""
+        while self.buffer:
+            if not self.current_tag:
+                tag_start_idx = self.buffer.find("<")
+                if tag_start_idx == -1:
+                    output += self.buffer
+                    self.buffer = ""
+                    break
+                
+                output += self.buffer[:tag_start_idx]
+                self.buffer = self.buffer[tag_start_idx:]
+                buf_lower = self.buffer.lower()
+
+                matched_tag = None
+                is_prefix = False
+
+                for tag in self.suppressed_tags:
+                    open_tag = f"<{tag}"
+                    close_tag = f"</{tag}"
+                    if buf_lower.startswith(open_tag):
+                        matched_tag = tag
+                        break
+                    elif buf_lower.startswith(close_tag):
+                        matched_tag = f"/{tag}"
+                        break
+                    elif open_tag.startswith(buf_lower) or close_tag.startswith(buf_lower):
+                        is_prefix = True
+
+                if matched_tag:
+                    closing_bracket = self.buffer.find(">")
+                    if closing_bracket != -1:
+                        if matched_tag.startswith("/"):
+                            # Stray closing tag, discard it
+                            self.buffer = self.buffer[closing_bracket + 1:]
+                        else:
+                            self.current_tag = matched_tag
+                            self.buffer = self.buffer[closing_bracket + 1:]
+                    else:
+                        # Wait for complete opening tag
+                        break
+                elif is_prefix:
+                    # Buffer is a partial prefix of a suppressed tag (e.g. '<sys')
+                    break
+                else:
+                    # Normal bracket not matching suppressed tag (e.g. '<div>' or '<=')
+                    output += self.buffer[0]
+                    self.buffer = self.buffer[1:]
+            else:
+                close_tag = f"</{self.current_tag}>"
+                buf_lower = self.buffer.lower()
+                close_idx = buf_lower.find(close_tag)
+                if close_idx != -1:
+                    self.buffer = self.buffer[close_idx + len(close_tag):]
+                    self.current_tag = None
+                else:
+                    if len(self.buffer) > 2000:
+                        self.current_tag = None
+                        output += self.buffer
+                        self.buffer = ""
+                    break
+        return output
+
+    def flush(self) -> str:
+        if not self.current_tag:
+            rem = self.buffer
+            self.buffer = ""
+            return rem
+        self.buffer = ""
+        self.current_tag = None
+        return ""
+
+
 class ChatService:
     """
     Coordinates chat completion requests, prompt caching, priority request queues,
     and streaming SSE communication with the vLLM backend.
     """
+
+    @staticmethod
+    def _clean_system_reminders(text: str) -> str:
+        """
+        Strip hallucinated system reminder tags from assistant completions:
+        <system-reminder>
+        <total_tokens>15000000 tokens left</total_tokens>
+        </system-reminder>
+        """
+        if not text or not isinstance(text, str):
+            return text
+        lower = text.lower()
+        if "<system-reminder" not in lower and "<total_tokens" not in lower and "</system-reminder" not in lower and "</total_tokens" not in lower:
+            return text
+        cleaned = re.sub(r"<system-reminder>[\s\S]*?</system-reminder>\s*", "", text, flags=re.IGNORECASE)
+        cleaned = re.sub(r"<total_tokens>[\s\S]*?</total_tokens>\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"</?system-reminder>\s*", "", cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r"</?total_tokens>\s*", "", cleaned, flags=re.IGNORECASE)
+        return cleaned
 
     @staticmethod
     def _normalize_message(msg: Any) -> Dict[str, Any]:
@@ -58,6 +165,21 @@ class ChatService:
                     elif isinstance(part, str):
                         text_parts.append(part)
                 d["content"] = "\n".join(text_parts) if text_parts else ""
+
+        # Clean any total_tokens reminder from incoming content that triggers model hallucination
+        if isinstance(d.get("content"), str) and d["content"]:
+            d["content"] = re.sub(
+                r"<system-reminder>\s*<total_tokens>[\s\S]*?</total_tokens>\s*</system-reminder>",
+                "",
+                d["content"],
+                flags=re.IGNORECASE,
+            )
+            d["content"] = re.sub(
+                r"<total_tokens>[\s\S]*?</total_tokens>",
+                "",
+                d["content"],
+                flags=re.IGNORECASE,
+            )
 
         # 2. Clean tool_calls if empty or None
         if "tool_calls" in d and (not d["tool_calls"] or d["tool_calls"] is None):
@@ -215,14 +337,17 @@ class ChatService:
             payload = cls._prepare_payload(req, stream=False)
             result = await client.chat_completion(payload)
 
-            # Preserve native vLLM reasoning and content cleanly without injecting think tags
+            # Preserve native vLLM reasoning and content cleanly, stripping hallucinated agent system-reminders
             if "choices" in result:
                 for choice in result["choices"]:
                     msg = choice.get("message", {})
+                    if "content" in msg and msg["content"]:
+                        msg["content"] = cls._clean_system_reminders(msg["content"])
                     reasoning = msg.get("reasoning") or msg.get("reasoning_content")
                     if reasoning:
-                        msg["reasoning"] = reasoning
-                        msg["reasoning_content"] = reasoning
+                        clean_r = cls._clean_system_reminders(reasoning)
+                        msg["reasoning"] = clean_r
+                        msg["reasoning_content"] = clean_r
 
             response = ChatCompletionResponse.model_validate(result)
             if requested_model:
@@ -301,6 +426,8 @@ class ChatService:
                 client = get_client_for_model(req.model)
                 payload = cls._prepare_payload(req, stream=True)
                 source = client.chat_completion_stream(payload)
+                content_filter = StreamTagFilter()
+                reasoning_filter = StreamTagFilter()
 
                 async for raw_line in source:
                     if is_disconnected and await is_disconnected():
@@ -314,7 +441,30 @@ class ChatService:
                     # Parse exact token usage and handle reasoning tags in stream chunks
                     if raw_line_stripped.startswith("data:"):
                         payload_str = raw_line_stripped[5:].strip()
-                        if payload_str and payload_str != "[DONE]":
+                        if payload_str == "[DONE]":
+                            # Flush any buffered text before emitting [DONE]
+                            flushed_c = content_filter.flush()
+                            flushed_r = reasoning_filter.flush()
+                            if flushed_c or flushed_r:
+                                flush_delta: Dict[str, Any] = {}
+                                if flushed_c:
+                                    flush_delta["content"] = flushed_c
+                                    completion_text_list.append(flushed_c)
+                                    total_chars_generated += len(flushed_c)
+                                if flushed_r:
+                                    flush_delta["reasoning"] = flushed_r
+                                    flush_delta["reasoning_content"] = flushed_r
+                                    completion_text_list.append(flushed_r)
+                                    total_chars_generated += len(flushed_r)
+                                flush_chunk = {
+                                    "id": f"chatcmpl-flush-{int(time.time())}",
+                                    "object": "chat.completion.chunk",
+                                    "created": int(time.time()),
+                                    "model": requested_model or settings.default_model,
+                                    "choices": [{"index": 0, "delta": flush_delta, "finish_reason": None}],
+                                }
+                                yield f"data: {json.dumps(flush_chunk, ensure_ascii=False)}\n\n"
+                        elif payload_str:
                             try:
                                 chunk_dict = json.loads(payload_str)
                                 if requested_model and "model" in chunk_dict:
@@ -336,26 +486,24 @@ class ChatService:
                                 choices = chunk_dict.get("choices", [])
                                 if choices:
                                     delta = choices[0].get("delta", {})
-                                    
-                                    # Collect generated content for logging
+
+                                    # Filter system-reminder and total_tokens from streaming content
                                     if "content" in delta and delta["content"]:
-                                        completion_text_list.append(delta["content"])
-                                    elif "reasoning_content" in delta and delta["reasoning_content"]:
-                                        completion_text_list.append(delta["reasoning_content"])
-                                    elif "reasoning" in delta and delta["reasoning"]:
-                                        completion_text_list.append(delta["reasoning"])
+                                        filtered_content = content_filter.process(delta["content"])
+                                        delta["content"] = filtered_content
+                                        if filtered_content:
+                                            completion_text_list.append(filtered_content)
+                                            total_chars_generated += len(filtered_content)
 
                                     raw_r = delta.get("reasoning") or delta.get("reasoning_content")
                                     if raw_r:
-                                        delta["reasoning"] = raw_r
-                                        delta["reasoning_content"] = raw_r
-                                        total_chars_generated += len(raw_r)
+                                        filtered_r = reasoning_filter.process(raw_r)
+                                        delta["reasoning"] = filtered_r
+                                        delta["reasoning_content"] = filtered_r
+                                        if filtered_r:
+                                            completion_text_list.append(filtered_r)
+                                            total_chars_generated += len(filtered_r)
 
-                                    if delta.get("content"):
-                                        total_chars_generated += len(delta["content"])
-                                    reasoning = delta.get("reasoning_content") or delta.get("reasoning")
-                                    if reasoning:
-                                        total_chars_generated += len(reasoning)
                                     tool_calls = delta.get("tool_calls")
                                     if tool_calls:
                                         total_chars_generated += len(str(tool_calls))
@@ -372,6 +520,29 @@ class ChatService:
                         yield f"{raw_line}\n\n"
                     else:
                         yield f"data: {raw_line}\n\n"
+
+                # Flush any remaining text held in stream tag filters if stream ended without [DONE]
+                flushed_c = content_filter.flush()
+                flushed_r = reasoning_filter.flush()
+                if flushed_c or flushed_r:
+                    flush_delta = {}
+                    if flushed_c:
+                        flush_delta["content"] = flushed_c
+                        completion_text_list.append(flushed_c)
+                        total_chars_generated += len(flushed_c)
+                    if flushed_r:
+                        flush_delta["reasoning"] = flushed_r
+                        flush_delta["reasoning_content"] = flushed_r
+                        completion_text_list.append(flushed_r)
+                        total_chars_generated += len(flushed_r)
+                    flush_chunk = {
+                        "id": f"chatcmpl-flush-{int(time.time())}",
+                        "object": "chat.completion.chunk",
+                        "created": int(time.time()),
+                        "model": requested_model or settings.default_model,
+                        "choices": [{"index": 0, "delta": flush_delta, "finish_reason": None}],
+                    }
+                    yield f"data: {json.dumps(flush_chunk, ensure_ascii=False)}\n\n"
 
 
 
