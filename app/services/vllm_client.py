@@ -59,17 +59,24 @@ class VLLMClient:
 
     def reset_client(self) -> None:
         """Reset internal HTTP client and connection pool to recover from stale/broken sockets."""
-        if self._client is not None:
+        old_client = self._client
+        self._client = None
+        if old_client is not None:
             try:
-                if not self._client.is_closed:
+                if not old_client.is_closed:
                     try:
                         loop = asyncio.get_running_loop()
-                        loop.create_task(self._client.aclose())
+                        async def _safe_close():
+                            await asyncio.sleep(2.0)
+                            try:
+                                await old_client.aclose()
+                            except Exception:
+                                pass
+                        loop.create_task(_safe_close())
                     except RuntimeError:
                         pass
             except Exception:
                 pass
-            self._client = None
 
     def _get_client(self) -> httpx.AsyncClient:
         current_base = (self._custom_base_url or settings.vllm_base_url).rstrip("/")
@@ -113,10 +120,8 @@ class VLLMClient:
                 return "loading"
             return "offline"
         except (httpx.ConnectError, httpx.ConnectTimeout):
-            self.reset_client()
             return "loading"
         except Exception:
-            self.reset_client()
             return "offline"
 
     async def list_models(self) -> List[Dict[str, Any]]:
@@ -179,7 +184,7 @@ class VLLMClient:
                     raise VLLMConnectionException(f"vLLM request timed out after {self.timeout}s: {exc}")
                 await asyncio.sleep(0.5 * (attempt + 1))
 
-            except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            except (httpx.ConnectError, httpx.ConnectTimeout, RuntimeError) as exc:
                 self.reset_client()
                 if attempt == max_retries - 1:
                     raise VLLMConnectionException(f"Cannot connect to vLLM server at {self.base_url}: {exc}")
@@ -308,7 +313,6 @@ class VLLMClient:
 
             return self._parse_prometheus_metrics(response.text)
         except Exception:
-            self.reset_client()
             return metrics
 
     def _parse_prometheus_metrics(self, text: str) -> Dict[str, Any]:
