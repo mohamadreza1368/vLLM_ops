@@ -49,16 +49,17 @@ services:
       - --mm-encoder-tp-mode
       - ${MM_ENCODER_TP_MODE:-data}
       - --enable-prefix-caching
+      - --enable-chunked-prefill
       - --max-num-batched-tokens
       - ${MAX_NUM_BATCHED_TOKENS:-8192}
       - --max-num-seqs
-      - ${MAX_NUM_SEQS:-248}
+      - ${MAX_NUM_SEQS:-16}
       - --max-model-len
-      - ${MAX_MODEL_LEN:-65536}
+      - ${MAX_MODEL_LEN:-262144}
       - --kv-cache-dtype
       - ${KV_CACHE_DTYPE:-fp8}
       - --gpu-memory-utilization
-      - ${GPU_MEMORY_UTILIZATION:-0.75}
+      - ${GPU_MEMORY_UTILIZATION:-0.85}
 
     healthcheck:
       test:
@@ -108,7 +109,7 @@ services:
       - --tensor-parallel-size
       - "${GEMMA_TENSOR_PARALLEL_SIZE:-1}"
       - --gpu-memory-utilization
-      - "${GEMMA_GPU_MEMORY_UTILIZATION:-0.2}"
+      - "${GEMMA_GPU_MEMORY_UTILIZATION:-0.10}"
       - --max-model-len
       - "${GEMMA_MAX_MODEL_LEN:-8192}"
       - --max-num-seqs
