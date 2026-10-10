@@ -1,11 +1,15 @@
 import asyncio
 import json
+import logging
 import re
+import time
 from typing import Any, AsyncGenerator, Dict, List, Optional
 import httpx
 
 from ..config import settings
 from ..core.exceptions import OpenAIException, VLLMConnectionException
+
+logger = logging.getLogger(__name__)
 
 
 def format_vllm_error(exc: Exception) -> str:
@@ -148,13 +152,13 @@ class VLLMClient:
         """Fetch active models from vLLM standard GET /v1/models."""
         try:
             client = self._get_client()
-            response = await client.get("/v1/models")
+            response = await client.get("/v1/models", timeout=2.0)
             response.raise_for_status()
             data = response.json()
             return data.get("data", [])
-        except httpx.HTTPError as exc:
-            self.reset_client()
-            raise VLLMConnectionException(f"Failed to fetch models from vLLM: {exc}")
+        except Exception as exc:
+            logger.debug(f"Failed to fetch models from vLLM ({self.base_url}): {exc}")
+            return []
 
     @staticmethod
     def _try_adjust_max_tokens_for_context_overflow(
@@ -509,11 +513,19 @@ def _extract_port(url_str: str, default_port: int) -> int:
     return default_port
 
 
-async def get_all_backends_status() -> List[Dict[str, Any]]:
+_backends_status_cache: Dict[str, Any] = {"data": None, "timestamp": 0.0}
+
+
+async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
     """
     Probe all configured vLLM backends (Qwen on 8005 and Gemma on 8006)
     with timeout protection and return comprehensive live telemetry.
+    Cached for 2.0s to avoid hammering backends during concurrent dashboard loads.
     """
+    now = time.time()
+    if not force and _backends_status_cache["data"] is not None and (now - _backends_status_cache["timestamp"]) < 2.0:
+        return _backends_status_cache["data"]
+
     qwen = get_vllm_client()
     gemma = get_gemma_client()
 
@@ -551,7 +563,7 @@ async def get_all_backends_status() -> List[Dict[str, Any]]:
     q_fa, q_online = _format_status(q_status)
     g_fa, g_online = _format_status(g_status)
 
-    return [
+    res = [
         {
             "id": settings.default_model,
             "short_name": settings.model_display_name,
@@ -593,5 +605,8 @@ async def get_all_backends_status() -> List[Dict[str, Any]]:
             },
         },
     ]
+    _backends_status_cache["data"] = res
+    _backends_status_cache["timestamp"] = now
+    return res
 
 
