@@ -114,3 +114,57 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
             self.assertIn("vllm_healthy", data)
         finally:
             app.dependency_overrides.pop(admin_required, None)
+
+    def test_try_adjust_max_tokens_for_context_overflow(self):
+        """Verify _try_adjust_max_tokens_for_context_overflow accurately extracts and calculates available tokens."""
+        err_msg = (
+            '{"error":{"message":"This model\'s maximum context length is 65536 tokens. '
+            'However, you requested 16384 output tokens and your prompt contains at least 49153 input tokens, '
+            'for a total of at least 65537 tokens. Please reduce the length of the input prompt or the number '
+            'of requested output tokens. (parameter=input_tokens, value=49153)","type":"BadRequestError"}}'
+        )
+        payload = {"max_tokens": 16384}
+        adjusted = VLLMClient._try_adjust_max_tokens_for_context_overflow(err_msg, payload)
+        self.assertIsNotNone(adjusted)
+        # 65536 - 49153 - 4 = 16379
+        self.assertEqual(adjusted, 16379)
+
+        # Test prompt larger than model context window
+        overflow_err = (
+            '{"error":{"message":"This model\'s maximum context length is 65536 tokens. '
+            'However, you requested 1000 output tokens and your prompt contains at least 65540 input tokens, '
+            'for a total of at least 66540 tokens."}}'
+        )
+        self.assertIsNone(VLLMClient._try_adjust_max_tokens_for_context_overflow(overflow_err, payload))
+
+    def test_chat_completion_auto_clamps_and_retries(self):
+        """Verify chat_completion intercepts vLLM 400 context overflow, clamps max_tokens and succeeds."""
+        client = VLLMClient(base_url="http://127.0.0.1:8005")
+        
+        err_msg = (
+            '{"error":{"message":"This model\'s maximum context length is 65536 tokens. '
+            'However, you requested 16384 output tokens and your prompt contains at least 49153 input tokens, '
+            'for a total of at least 65537 tokens."}}'
+        )
+
+        mock_http = AsyncMock()
+        # First call returns 400 error response, second call returns 200 success
+        mock_resp_400 = httpx.Response(
+            status_code=400,
+            text=err_msg,
+            request=httpx.Request("POST", "http://127.0.0.1:8005/v1/chat/completions"),
+        )
+        mock_resp_200 = httpx.Response(
+            status_code=200,
+            json={"id": "chat-123", "choices": [{"message": {"content": "Hello!"}}]},
+            request=httpx.Request("POST", "http://127.0.0.1:8005/v1/chat/completions"),
+        )
+        mock_http.post = AsyncMock(side_effect=[mock_resp_400, mock_resp_200])
+
+        with patch.object(client, "_get_client", return_value=mock_http):
+            payload = {"model": "Qwen", "max_tokens": 16384, "messages": [{"role": "user", "content": "hi"}]}
+            result = asyncio.run(client.chat_completion(payload))
+            self.assertEqual(result["id"], "chat-123")
+            self.assertEqual(payload["max_tokens"], 16379)
+            self.assertEqual(mock_http.post.call_count, 2)
+

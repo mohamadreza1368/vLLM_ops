@@ -1,10 +1,11 @@
 import asyncio
+import json
 import re
 from typing import Any, AsyncGenerator, Dict, List, Optional
 import httpx
 
 from ..config import settings
-from ..core.exceptions import VLLMConnectionException
+from ..core.exceptions import OpenAIException, VLLMConnectionException
 
 
 class VLLMClient:
@@ -130,6 +131,32 @@ class VLLMClient:
             self.reset_client()
             raise VLLMConnectionException(f"Failed to fetch models from vLLM: {exc}")
 
+    @staticmethod
+    def _try_adjust_max_tokens_for_context_overflow(
+        error_text: str, payload: Dict[str, Any]
+    ) -> Optional[int]:
+        """
+        If vLLM returns a 400 context length exceeded error, extract token counts
+        and compute the remaining output tokens that fit within the model context window.
+        Returns the adjusted max_tokens, or None if prompt exceeds max_context.
+        """
+        pattern = r"maximum context length is (\d+) tokens.*requested (\d+) output tokens.*prompt contains at least (\d+) input tokens"
+        match = re.search(pattern, error_text, re.IGNORECASE)
+        if not match:
+            return None
+        try:
+            max_context = int(match.group(1))
+            requested_output = int(match.group(2))
+            input_tokens = int(match.group(3))
+
+            # Calculate remaining space with a safe 4-token margin for special tokens (BOS/EOS)
+            remaining = max_context - input_tokens - 4
+            if remaining > 0 and remaining < requested_output:
+                return remaining
+        except Exception:
+            pass
+        return None
+
     async def chat_completion(
         self, request_payload: Dict[str, Any], max_retries: int = 2
     ) -> Dict[str, Any]:
@@ -160,6 +187,29 @@ class VLLMClient:
                 await asyncio.sleep(0.5 * (attempt + 1))
 
             except httpx.HTTPStatusError as exc:
+                if exc.response.status_code == 400:
+                    adjusted = self._try_adjust_max_tokens_for_context_overflow(exc.response.text, request_payload)
+                    if adjusted is not None and request_payload.get("max_tokens") != adjusted:
+                        request_payload["max_tokens"] = adjusted
+                        try:
+                            retry_res = await client.post("/v1/chat/completions", json=request_payload)
+                            retry_res.raise_for_status()
+                            return retry_res.json()
+                        except httpx.HTTPError:
+                            pass
+
+                    try:
+                        err_json = exc.response.json()
+                        err_msg = err_json.get("error", {}).get("message", exc.response.text)
+                    except Exception:
+                        err_msg = exc.response.text
+                    raise OpenAIException(
+                        status_code=400,
+                        message=err_msg,
+                        error_type="invalid_request_error",
+                        code="context_length_exceeded" if "maximum context length" in err_msg.lower() else "bad_request",
+                    )
+
                 if exc.response.status_code in (502, 503, 504):
                     self.reset_client()
                 raise VLLMConnectionException(
@@ -184,8 +234,33 @@ class VLLMClient:
             async with client.stream("POST", "/v1/chat/completions", json=payload) as response:
                 if response.is_error:
                     error_body = await response.aread()
+                    error_text = error_body.decode('utf-8', errors='ignore')
+
+                    if response.status_code == 400:
+                        adjusted = self._try_adjust_max_tokens_for_context_overflow(error_text, payload)
+                        if adjusted is not None and payload.get("max_tokens") != adjusted:
+                            payload["max_tokens"] = adjusted
+                            async with client.stream("POST", "/v1/chat/completions", json=payload) as retry_res:
+                                if not retry_res.is_error:
+                                    async for line in retry_res.aiter_lines():
+                                        if line:
+                                            yield line
+                                    return
+
+                        try:
+                            err_json = json.loads(error_text)
+                            err_msg = err_json.get("error", {}).get("message", error_text)
+                        except Exception:
+                            err_msg = error_text
+                        raise OpenAIException(
+                            status_code=400,
+                            message=err_msg,
+                            error_type="invalid_request_error",
+                            code="context_length_exceeded" if "maximum context length" in err_msg.lower() else "bad_request",
+                        )
+
                     raise VLLMConnectionException(
-                        f"vLLM streaming error (HTTP {response.status_code}): {error_body.decode('utf-8', errors='ignore')}"
+                        f"vLLM streaming error (HTTP {response.status_code}): {error_text}"
                     )
 
                 response.raise_for_status()
@@ -194,6 +269,8 @@ class VLLMClient:
                     if line:
                         yield line
 
+        except OpenAIException:
+            raise
         except httpx.TimeoutException as exc:
             self.reset_client()
             raise VLLMConnectionException(f"vLLM stream timed out after {self.timeout}s: {exc}")
