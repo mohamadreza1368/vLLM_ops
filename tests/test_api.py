@@ -168,6 +168,31 @@ class TestAPI(unittest.TestCase):
             forwarded_payload = mock_chat.call_args[0][0]
             self.assertEqual(forwarded_payload["max_tokens"], 16384)
 
+    def test_admin_reset_and_toggle_endpoints(self):
+        from app.api.deps import admin_required
+        raw_key, rec = ApiKeyRepository.create("ResetUser", db_path=self.db_path)
+        key_id = rec["id"]
+        ApiKeyRepository.record_usage(key_id, tokens_spent=500, db_path=self.db_path)
+
+        self.app.dependency_overrides[admin_required] = lambda: None
+        try:
+            with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
+                 patch("app.api.admin.keys.verify_csrf_token_form", AsyncMock(return_value=None)):
+
+                # 1. Reset daily
+                res_daily = self.client.post(f"/admin/keys/{key_id}/reset-daily", follow_redirects=False)
+                self.assertEqual(res_daily.status_code, 303)
+
+                # 2. Reset total
+                res_total = self.client.post(f"/admin/keys/{key_id}/reset-total", follow_redirects=False)
+                self.assertEqual(res_total.status_code, 303)
+
+                # 3. Toggle logging
+                res_toggle = self.client.post(f"/admin/keys/{key_id}/toggle-logging", follow_redirects=False)
+                self.assertEqual(res_toggle.status_code, 303)
+        finally:
+            self.app.dependency_overrides.pop(admin_required, None)
+
 
 if __name__ == "__main__":
     unittest.main()

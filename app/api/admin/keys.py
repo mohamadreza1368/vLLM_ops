@@ -412,7 +412,7 @@ async def reset_key_daily_usage(request: Request, key_id: int):
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
         ApiKeyRepository.reset_daily_usage(key_id)
-        request.session["flash_success"] = f"مصرف روزانه کاربر «{key.get('user_name', '')}» صفر شد."
+        request.session["flash_success"] = f"مصرف روزانه کاربر «{dict(key).get('user_name', '')}» صفر شد."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -430,7 +430,7 @@ async def reset_key_total_usage(request: Request, key_id: int):
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
         ApiKeyRepository.reset_total_usage(key_id)
-        request.session["flash_success"] = f"مصرف کل کاربر «{key.get('user_name', '')}» صفر شد."
+        request.session["flash_success"] = f"مصرف کل کاربر «{dict(key).get('user_name', '')}» صفر شد."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -450,7 +450,7 @@ async def toggle_key_logging(request: Request, key_id: int):
         current = bool(key["log_requests"]) if "log_requests" in key.keys() else True
         ApiKeyRepository.update_logging_status(key_id, not current)
         status_label = "غیرفعال" if current else "فعال"
-        request.session["flash_success"] = f"ثبت لاگ برای کاربر «{key.get('user_name', '')}» {status_label} شد."
+        request.session["flash_success"] = f"ثبت لاگ برای کاربر «{dict(key).get('user_name', '')}» {status_label} شد."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
