@@ -93,13 +93,17 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
         self.assertIn("Gemma 4-12B", names)
 
     def test_user_dashboard_page_renders_with_backends(self):
-        """Verify /dashboard HTML contains model selector and dropdown."""
+        """Verify /dashboard HTML contains model selector, dropdown, and token notification popup elements."""
         response = self.client.get("/dashboard")
         self.assertEqual(response.status_code, 200)
         html = response.text
         self.assertIn("userModelSelector", html)
         self.assertIn("userModelShortTitle", html)
         self.assertIn("مدل‌های فعال سرور", html)
+        self.assertIn("notificationSection", html)
+        self.assertIn("tokenNotificationModal", html)
+        self.assertIn("شما تا الان 85 درصد توکن های روزانه را مصرف کردید", html)
+        self.assertIn("تمام توکن ها رو مصرف کردید", html)
 
     def test_admin_live_stats_includes_backends(self):
         """Verify admin /admin/api/live-stats endpoint provides backends telemetry."""

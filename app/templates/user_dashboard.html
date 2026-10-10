@@ -124,6 +124,28 @@
             background: #f85149;
             box-shadow: 0 0 10px #f85149;
         }
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes popInModal {
+            from { transform: scale(0.85) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes pulseGlowAmber {
+            0%, 100% { box-shadow: 0 0 25px rgba(210, 153, 34, 0.3), 0 20px 50px rgba(0,0,0,0.7); }
+            50% { box-shadow: 0 0 45px rgba(210, 153, 34, 0.6), 0 20px 50px rgba(0,0,0,0.7); }
+        }
+        @keyframes pulseGlowRed {
+            0%, 100% { box-shadow: 0 0 25px rgba(248, 81, 73, 0.4), 0 20px 50px rgba(0,0,0,0.7); }
+            50% { box-shadow: 0 0 50px rgba(248, 81, 73, 0.7), 0 20px 50px rgba(0,0,0,0.7); }
+        }
+        .glow-amber {
+            animation: pulseGlowAmber 2.5s infinite ease-in-out;
+        }
+        .glow-red {
+            animation: pulseGlowRed 2s infinite ease-in-out;
+        }
     </style>
 </head>
 <body>
@@ -205,6 +227,55 @@
             <h3 style="color: white; margin-bottom: 15px; font-weight: 600;">مصرف روزانه توکن‌ها (امروز)</h3>
             <div id="pieDailyUsage" style="width: 150px; height: 150px; border-radius: 50%; background: #21262d; margin-bottom: 15px;"></div>
             <div id="pieDailyUsageLegend" style="font-size: 13px; width: 100%;"></div>
+        </div>
+    </div>
+
+    <!-- بخش اعلانات و هشدارهای مصرف توکن (Token Notifications Section) -->
+    <div id="notificationSection" style="display: none; background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); margin-bottom: 30px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 20px;">🔔</span>
+                <h3 style="color: white; font-weight: bold; font-size: 16px; margin: 0;">بخش نوتیفیکیشن و هشدارهای مصرف توکن</h3>
+                <span id="notifStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.3);">
+                    🟢 وضعیت عادی
+                </span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button" id="btnBrowserNotif" class="copy-btn" onclick="requestBrowserNotificationPermission()" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px;">
+                    <span id="browserNotifIcon">🔔</span>
+                    <span id="browserNotifText">فعال‌سازی اعلان مرورگر</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- پیام وضعیت فعلی مصرف -->
+        <div id="notifAlertCard" style="background: rgba(22, 27, 34, 0.8); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <span id="notifCardIcon" style="font-size: 26px;">ℹ️</span>
+                <div>
+                    <h4 id="notifCardTitle" style="color: white; font-weight: 700; font-size: 14px; margin: 0 0 4px 0;">وضعیت مصرف روزانه</h4>
+                    <p id="notifCardDesc" style="color: #8b949e; font-size: 13px; margin: 0;">در حال حاضر مصرف روزانه در وضعیت عادی قرار دارد.</p>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="پیش‌نمایش پاپ‌آپ مصرف ۸۵٪" style="color: #d29922; border-color: rgba(210, 153, 34, 0.4); padding: 5px 12px;">
+                    🧪 تست پاپ‌آپ ۸۵٪
+                </button>
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="پیش‌نمایش پاپ‌آپ اتمام توکن‌ها" style="color: #ff7b72; border-color: rgba(255, 123, 114, 0.4); padding: 5px 12px;">
+                    🧪 تست پاپ‌آپ ۱۰۰٪
+                </button>
+            </div>
+        </div>
+
+        <!-- تاریخچه اعلان‌های دریافتی -->
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 12px; color: #8b949e;">تاریخچه اعلان‌های ثبت شده در این نشست:</span>
+                <span id="notifLogCount" style="font-size: 11px; background: #21262d; color: #8b949e; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono);">۰ مورد</span>
+            </div>
+            <div id="notifHistoryList" style="background: #0d1117; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; max-height: 110px; overflow-y: auto; font-size: 12px; color: #8b949e;">
+                هنوز اعلانی ثبت نشده است.
+            </div>
         </div>
     </div>
 
@@ -344,6 +415,49 @@
     </details>
 </div>
 
+<!-- پنجره Modal پاپ‌آپ هشدار مصرف توکن (Token Notification Popup Modal) -->
+<div id="tokenNotificationModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 999999; align-items: center; justify-content: center; padding: 16px;" onclick="onModalOverlayClick(event)">
+    <div id="tokenNotificationCard" class="glow-amber" style="background: #161b22; border-radius: 18px; max-width: 480px; width: 100%; border: 2px solid #d29922; overflow: hidden; text-align: center; padding: 30px 24px; animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+        <!-- دکمه بستن در گوشه پنجره -->
+        <button type="button" onclick="closeTokenModal()" style="position: absolute; top: 14px; left: 16px; background: transparent; border: none; color: #8b949e; font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#8b949e'">✕</button>
+
+        <!-- آیکون مدال -->
+        <div id="modalIconWrapper" style="width: 76px; height: 76px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 38px; background: rgba(210, 153, 34, 0.15); border: 2px solid #d29922;">
+            <span id="modalIcon">⚠️</span>
+        </div>
+
+        <!-- عنوان مدال -->
+        <h3 id="modalTitle" style="color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 10px;">هشدار مصرف توکن‌های روزانه</h3>
+
+        <!-- متن اصلی اعلان دقیقاً مطابق درخواست کاربر -->
+        <p id="modalMessage" style="color: #e6edf3; font-size: 16px; line-height: 1.7; margin-bottom: 20px; font-weight: 600;">
+            شما تا الان 85 درصد توکن های روزانه را مصرف کردید
+        </p>
+
+        <!-- نوار پیشرفت و جزئیات توکن‌ها -->
+        <div style="background: #0d1117; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px; margin-bottom: 22px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+                <span style="color: #8b949e;">میزان مصرف سقف روزانه:</span>
+                <span id="modalPctText" style="font-weight: bold; font-family: var(--font-mono); color: #d29922;">85.0%</span>
+            </div>
+            <div style="width: 100%; background: #21262d; height: 10px; border-radius: 6px; overflow: hidden; margin-bottom: 10px;">
+                <div id="modalProgressBar" style="height: 100%; width: 85%; background: linear-gradient(90deg, #d29922, #f0883e); border-radius: 6px; transition: width 0.5s ease;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: #8b949e; font-family: var(--font-mono);">
+                <span>مصرف شده: <strong id="modalUsedNum" style="color: #ffffff;">0</strong></span>
+                <span>سقف روزانه: <strong id="modalLimitNum" style="color: #ffffff;">0</strong></span>
+            </div>
+        </div>
+
+        <!-- دکمه متوجه شدم -->
+        <div style="display: flex; justify-content: center;">
+            <button type="button" id="modalActionBtn" onclick="closeTokenModal()" style="background: #238636; color: white; border: none; font-weight: bold; font-size: 14px; padding: 11px 36px; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(35, 134, 54, 0.4);" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                متوجه شدم
+            </button>
+        </div>
+    </div>
+</div>
+
 <script>
     function copyContent(elementId, btn) {
         const text = document.getElementById(elementId).textContent;
@@ -361,15 +475,15 @@
         }).catch(() => {});
     }
 
-    async function fetchUsage() {
+    async function fetchUsage(isBackground = false) {
         const apiKey = document.getElementById("apiKeyInput").value.trim();
         const jsonOutput = document.getElementById("jsonOutput");
         const refreshBadge = document.getElementById("refreshBadge");
         const lrCard = document.getElementById('latestRequestCard');
         const noReqCard = document.getElementById('noRequestCard');
         const chartsContainer = document.getElementById('chartsContainer');
-
         const aliasesCard = document.getElementById('aliasesCard');
+        const notifSection = document.getElementById('notificationSection');
 
         if (!apiKey) {
             jsonOutput.textContent = "{\n  \"پیام\": \"لطفاً کلید API خود را در کادر بالا وارد کنید...\"\n}";
@@ -377,8 +491,13 @@
             lrCard.style.display = 'none';
             noReqCard.style.display = 'none';
             if (aliasesCard) aliasesCard.style.display = 'none';
+            if (notifSection) notifSection.style.display = 'none';
             return;
         }
+
+        try {
+            localStorage.setItem("convertot_user_api_key", apiKey);
+        } catch (e) {}
 
         try {
             const response = await fetch("/v1/usage", {
@@ -390,21 +509,27 @@
             });
 
             if (response.status === 401 || response.status === 403) {
-                jsonOutput.textContent = "{\n  \"error\": \"کلید API نامعتبر است یا منقضی شده است.\"\n}";
+                if (!isBackground) {
+                    jsonOutput.textContent = "{\n  \"error\": \"کلید API نامعتبر است یا منقضی شده است.\"\n}";
+                }
                 chartsContainer.style.display = 'none';
                 lrCard.style.display = 'none';
                 noReqCard.style.display = 'none';
                 if (aliasesCard) aliasesCard.style.display = 'none';
+                if (notifSection) notifSection.style.display = 'none';
                 return;
             }
 
             if (!response.ok) {
-                const errData = await response.json().catch(() => ({}));
-                jsonOutput.textContent = JSON.stringify(errData, null, 2);
+                if (!isBackground) {
+                    const errData = await response.json().catch(() => ({}));
+                    jsonOutput.textContent = JSON.stringify(errData, null, 2);
+                }
                 chartsContainer.style.display = 'none';
                 lrCard.style.display = 'none';
                 noReqCard.style.display = 'none';
                 if (aliasesCard) aliasesCard.style.display = 'none';
+                if (notifSection) notifSection.style.display = 'none';
                 return;
             }
 
@@ -465,15 +590,20 @@
                         </div>
                         ${isDailyExhausted ? '<div style="color:#d29922; font-weight:bold; font-size:11px; text-align:center; margin-top:4px; background:rgba(210,153,34,0.15); padding:2px 6px; border-radius:4px;">⚠️ سقف روزانه توکن پر شده است</div>' : ''}
                     `;
+
+                    // بررسی و فعال‌سازی پاپ‌آپ و اعلان‌های مصرف روزانه
+                    checkDailyTokenNotifications(dUsed, dLimit);
                 } else {
                     document.getElementById('pieDailyUsage').style.background = `conic-gradient(#1f6feb 0% 100%)`;
                     document.getElementById('pieDailyUsageLegend').innerHTML = `
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#1f6feb">مصرف شده (امروز):</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
                         <div style="display:flex; justify-content:space-between;"><span style="color:#8b949e">سقف مجاز روزانه:</span> <span>نامحدود</span></div>
                     `;
+                    if (notifSection) notifSection.style.display = 'none';
                 }
             } else {
                 chartsContainer.style.display = 'none';
+                if (notifSection) notifSection.style.display = 'none';
             }
 
             // 2. رندر کردن فقط آخرین ریکوئست ارسال شده زیر دو نمودار
@@ -540,11 +670,14 @@
             }, 2000);
 
         } catch (error) {
-            jsonOutput.textContent = "{\n  \"error\": \"خطا در برقراری ارتباط با سرور.\"\n}";
+            if (!isBackground) {
+                jsonOutput.textContent = "{\n  \"error\": \"خطا در برقراری ارتباط با سرور.\"\n}";
+            }
             chartsContainer.style.display = 'none';
             lrCard.style.display = 'none';
             noReqCard.style.display = 'none';
             if (aliasesCard) aliasesCard.style.display = 'none';
+            if (notifSection) notifSection.style.display = 'none';
         }
     }
 
@@ -754,13 +887,320 @@
     setInterval(refreshPublicModelsStatus, 8000);
     setTimeout(refreshPublicModelsStatus, 600);
 
-    // بازخوانی خودکار هر 1 ساعت
+    // ==========================================
+    // بخش مدیریت اعلان‌ها و هشدارهای پاپ‌آپ مصرف توکن (Token Notifications)
+    // ==========================================
+
+    let notifHistory = [];
+
+    function playNotificationSound(type) {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            if (type === 'exhausted') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(260, ctx.currentTime);
+                osc.frequency.setValueAtTime(180, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.45);
+            } else {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+                osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.4);
+            }
+        } catch (e) {}
+    }
+
+    function openTokenModal(type, used, limit, pct) {
+        const modal = document.getElementById("tokenNotificationModal");
+        const card = document.getElementById("tokenNotificationCard");
+        const iconWrapper = document.getElementById("modalIconWrapper");
+        const icon = document.getElementById("modalIcon");
+        const title = document.getElementById("modalTitle");
+        const msg = document.getElementById("modalMessage");
+        const pctText = document.getElementById("modalPctText");
+        const progressBar = document.getElementById("modalProgressBar");
+        const usedNum = document.getElementById("modalUsedNum");
+        const limitNum = document.getElementById("modalLimitNum");
+        const actionBtn = document.getElementById("modalActionBtn");
+
+        if (!modal) return;
+
+        pctText.textContent = `${pct.toFixed(1)}%`;
+        progressBar.style.width = `${Math.min(pct, 100)}%`;
+        usedNum.textContent = Number(used).toLocaleString();
+        limitNum.textContent = Number(limit).toLocaleString();
+
+        if (type === 'exhausted') {
+            card.style.borderColor = '#ff7b72';
+            card.className = 'glow-red';
+            iconWrapper.style.borderColor = '#ff7b72';
+            iconWrapper.style.background = 'rgba(255, 123, 114, 0.18)';
+            icon.textContent = '🛑';
+            title.textContent = 'اتمام سقف مصرف توکن‌های روزانه';
+            msg.textContent = 'تمام توکن ها رو مصرف کردید';
+            pctText.style.color = '#ff7b72';
+            progressBar.style.background = 'linear-gradient(90deg, #ff7b72, #cf222e)';
+            actionBtn.style.background = '#cf222e';
+        } else {
+            card.style.borderColor = '#d29922';
+            card.className = 'glow-amber';
+            iconWrapper.style.borderColor = '#d29922';
+            iconWrapper.style.background = 'rgba(210, 153, 34, 0.18)';
+            icon.textContent = '⚠️';
+            title.textContent = 'هشدار مصرف توکن‌های روزانه';
+            msg.textContent = 'شما تا الان 85 درصد توکن های روزانه را مصرف کردید';
+            pctText.style.color = '#d29922';
+            progressBar.style.background = 'linear-gradient(90deg, #d29922, #f0883e)';
+            actionBtn.style.background = '#238636';
+        }
+
+        modal.style.display = 'flex';
+        playNotificationSound(type);
+    }
+
+    function closeTokenModal() {
+        const modal = document.getElementById("tokenNotificationModal");
+        if (modal) {
+            modal.style.display = 'none';
+        }
+    }
+
+    function onModalOverlayClick(e) {
+        if (e.target.id === 'tokenNotificationModal') {
+            closeTokenModal();
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeTokenModal();
+        }
+    });
+
+    function requestBrowserNotificationPermission() {
+        if (!("Notification" in window)) {
+            alert("مرورگر شما از قابلیت اعلان‌های دسکتاپ پشتیبانی نمی‌کند.");
+            return;
+        }
+        Notification.requestPermission().then(perm => {
+            updateBrowserNotifButtonUI();
+            if (perm === "granted") {
+                showBrowserNotification("Convertot vLLM", "اعلان‌های مرورگر با موفقیت فعال شدند.");
+            }
+        });
+    }
+
+    function updateBrowserNotifButtonUI() {
+        const btn = document.getElementById("btnBrowserNotif");
+        const text = document.getElementById("browserNotifText");
+        const icon = document.getElementById("browserNotifIcon");
+        if (!btn || !text) return;
+
+        if (!("Notification" in window)) {
+            text.textContent = "اعلان مرورگر پشتیبانی نمی‌شود";
+            btn.style.opacity = "0.5";
+            btn.disabled = true;
+            return;
+        }
+
+        if (Notification.permission === "granted") {
+            text.textContent = "اعلان مرورگر فعال است ✓";
+            icon.textContent = "✅";
+            btn.style.color = "var(--success)";
+            btn.style.borderColor = "rgba(63, 185, 80, 0.4)";
+        } else if (Notification.permission === "denied") {
+            text.textContent = "اعلان مرورگر مسدود شده ✕";
+            icon.textContent = "🚫";
+            btn.style.color = "#ff7b72";
+            btn.style.borderColor = "rgba(255, 123, 114, 0.4)";
+        } else {
+            text.textContent = "فعال‌سازی اعلان مرورگر";
+            icon.textContent = "🔔";
+            btn.style.color = "#8b949e";
+            btn.style.borderColor = "var(--border-color)";
+        }
+    }
+
+    function showBrowserNotification(title, body) {
+        if ("Notification" in window && Notification.permission === "granted") {
+            try {
+                new Notification(title, {
+                    body: body,
+                    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>"
+                });
+            } catch (e) {
+                console.error("Browser notification error:", e);
+            }
+        }
+    }
+
+    function addNotificationLog(text) {
+        const list = document.getElementById("notifHistoryList");
+        const count = document.getElementById("notifLogCount");
+        if (!list) return;
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('fa-IR');
+        notifHistory.unshift({ text, time: timeStr });
+
+        if (count) {
+            count.textContent = `${notifHistory.length} مورد`;
+        }
+
+        list.innerHTML = notifHistory.map(item => `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                <span style="color: #c9d1d9;">${item.text}</span>
+                <span style="color: #8b949e; font-family: var(--font-mono); font-size: 11px; direction: ltr;">${item.time}</span>
+            </div>
+        `).join('');
+    }
+
+    function triggerTestPopup(threshold) {
+        if (threshold === 85) {
+            openTokenModal('warning', 85000, 100000, 85.0);
+            showBrowserNotification("⚠️ هشدار مصرف توکن روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
+            addNotificationLog("🧪 تست: شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
+        } else {
+            openTokenModal('exhausted', 100000, 100000, 100.0);
+            showBrowserNotification("🛑 اتمام سقف توکن روزانه", "تمام توکن ها رو مصرف کردید");
+            addNotificationLog("🧪 تست: تمام توکن ها رو مصرف کردید");
+        }
+    }
+
+    function checkDailyTokenNotifications(dUsed, dLimit) {
+        const notifSection = document.getElementById("notificationSection");
+        const badge = document.getElementById("notifStatusBadge");
+        const cardIcon = document.getElementById("notifCardIcon");
+        const cardTitle = document.getElementById("notifCardTitle");
+        const cardDesc = document.getElementById("notifCardDesc");
+
+        if (!notifSection) return;
+
+        if (dLimit <= 0) {
+            notifSection.style.display = 'none';
+            return;
+        }
+
+        notifSection.style.display = 'block';
+
+        const pct = (dUsed / dLimit) * 100;
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const apiKey = document.getElementById("apiKeyInput").value.trim();
+        const keyHashPrefix = apiKey.slice(-6);
+
+        const dateKey = `conv_notif_date_${keyHashPrefix}`;
+        const notified85Key = `conv_notif_85_${keyHashPrefix}`;
+        const notified100Key = `conv_notif_100_${keyHashPrefix}`;
+
+        if (sessionStorage.getItem(dateKey) !== todayStr) {
+            sessionStorage.setItem(dateKey, todayStr);
+            sessionStorage.removeItem(notified85Key);
+            sessionStorage.removeItem(notified100Key);
+        }
+
+        if (pct >= 100) {
+            // حالت اتمام ۱۰۰٪ توکن‌ها
+            if (badge) {
+                badge.textContent = '🔴 سقف پر شد (۱۰۰٪)';
+                badge.style.background = 'rgba(248, 81, 73, 0.15)';
+                badge.style.color = '#ff7b72';
+                badge.style.border = '1px solid rgba(248, 81, 73, 0.3)';
+            }
+            if (cardIcon) cardIcon.textContent = '🛑';
+            if (cardTitle) {
+                cardTitle.textContent = 'تمام توکن ها رو مصرف کردید';
+                cardTitle.style.color = '#ff7b72';
+            }
+            if (cardDesc) {
+                cardDesc.textContent = `سقف مجاز روزانه شما (${dLimit.toLocaleString()} توکن) پر شده است. درخواست‌های بعدی تا فردا (۰۰:۰۰ UTC) با خطای سقف مواجه می‌شوند.`;
+            }
+
+            if (!sessionStorage.getItem(notified100Key)) {
+                openTokenModal('exhausted', dUsed, dLimit, pct);
+                showBrowserNotification("🛑 اتمام سقف توکن‌های روزانه", "تمام توکن ها رو مصرف کردید");
+                addNotificationLog("🛑 اتمام سقف مصرف: تمام توکن ها رو مصرف کردید");
+                sessionStorage.setItem(notified100Key, "true");
+                sessionStorage.setItem(notified85Key, "true");
+            }
+        } else if (pct >= 85) {
+            // حالت هشدار ۸۵٪ مصرف
+            if (badge) {
+                badge.textContent = `🟡 هشدار مصرف (${pct.toFixed(1)}%)`;
+                badge.style.background = 'rgba(210, 153, 34, 0.15)';
+                badge.style.color = '#d29922';
+                badge.style.border = '1px solid rgba(210, 153, 34, 0.3)';
+            }
+            if (cardIcon) cardIcon.textContent = '⚠️';
+            if (cardTitle) {
+                cardTitle.textContent = 'شما تا الان 85 درصد توکن های روزانه را مصرف کردید';
+                cardTitle.style.color = '#d29922';
+            }
+            if (cardDesc) {
+                cardDesc.textContent = `تاکنون ${dUsed.toLocaleString()} توکن از سقف روزانه ${dLimit.toLocaleString()} مصرف شده است (تنها ${(dLimit - dUsed).toLocaleString()} توکن باقی‌مانده است).`;
+            }
+
+            if (!sessionStorage.getItem(notified85Key)) {
+                openTokenModal('warning', dUsed, dLimit, pct);
+                showBrowserNotification("⚠️ هشدار مصرف توکن‌های روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
+                addNotificationLog("⚠️ هشدار مصرف: شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
+                sessionStorage.setItem(notified85Key, "true");
+            }
+        } else {
+            // وضعیت عادی
+            if (badge) {
+                badge.textContent = `🟢 وضعیت عادی (${pct.toFixed(1)}%)`;
+                badge.style.background = 'rgba(63, 185, 80, 0.15)';
+                badge.style.color = '#3fb950';
+                badge.style.border = '1px solid rgba(63, 185, 80, 0.3)';
+            }
+            if (cardIcon) cardIcon.textContent = '🟢';
+            if (cardTitle) {
+                cardTitle.textContent = 'مصرف در محدوده مجاز';
+                cardTitle.style.color = '#3fb950';
+            }
+            if (cardDesc) {
+                cardDesc.textContent = `مصرف توکن‌های روزانه زیر ۸۵٪ است (${dUsed.toLocaleString()} از ${dLimit.toLocaleString()} توکن مصرف شده).`;
+            }
+
+            sessionStorage.removeItem(notified85Key);
+            sessionStorage.removeItem(notified100Key);
+        }
+    }
+
+    // بررسی اولیه در هنگام لود صفحه و بازیابی کلید ذخیره‌شده
+    window.addEventListener("DOMContentLoaded", () => {
+        updateBrowserNotifButtonUI();
+        try {
+            const savedKey = localStorage.getItem("convertot_user_api_key");
+            if (savedKey) {
+                const input = document.getElementById("apiKeyInput");
+                if (input && !input.value) {
+                    input.value = savedKey;
+                    fetchUsage(false);
+                }
+            }
+        } catch (e) {}
+    });
+
+    // بازخوانی خودکار مصرف هر 15 ثانیه جهت بررسی لحظه‌ای مصرف و نمایش پاپ‌آپ
     setInterval(() => {
         const apiKey = document.getElementById("apiKeyInput").value.trim();
         if (apiKey) {
-            fetchUsage();
+            fetchUsage(true);
         }
-    }, 3600000);
+    }, 15000);
 </script>
 </body>
 </html>
