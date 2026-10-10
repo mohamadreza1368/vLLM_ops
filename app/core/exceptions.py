@@ -90,6 +90,9 @@ class VLLMConnectionException(OpenAIException):
 
 async def openai_exception_handler(request: Request, exc: OpenAIException) -> JSONResponse:
     """FastAPI global exception handler formatting all custom exceptions into OpenAI spec."""
+    if exc.status_code >= 500:
+        import logging
+        logging.error(f"[Gateway Error {exc.status_code}] {exc.message}")
     return JSONResponse(
         status_code=exc.status_code,
         content=exc.to_dict(),
