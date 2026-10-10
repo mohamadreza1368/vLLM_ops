@@ -21,6 +21,7 @@ services:
       HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
       HF_TOKEN: ${HF_TOKEN:-}
       VLLM_LOGGING_LEVEL: ${VLLM_LOGGING_LEVEL:-INFO}
+      OMP_NUM_THREADS: ${OMP_NUM_THREADS:-16}
 
     volumes:
       - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
@@ -60,6 +61,10 @@ services:
       - ${KV_CACHE_DTYPE:-fp8}
       - --gpu-memory-utilization
       - ${GPU_MEMORY_UTILIZATION:-0.85}
+      - --cpu-offload-gb
+      - "${CPU_OFFLOAD_GB:-30}"
+      - --swap-space
+      - "${SWAP_SPACE:-32}"
 
     healthcheck:
       test:
