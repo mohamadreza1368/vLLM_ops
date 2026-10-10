@@ -60,9 +60,9 @@ services:
       - --kv-cache-dtype
       - ${KV_CACHE_DTYPE:-fp8}
       - --gpu-memory-utilization
-      - ${GPU_MEMORY_UTILIZATION:-0.85}
+      - ${GPU_MEMORY_UTILIZATION:-0.95}
       - --cpu-offload-gb
-      - "${CPU_OFFLOAD_GB:-30}"
+      - "${CPU_OFFLOAD_GB:-0}"
 
     healthcheck:
       test:
@@ -81,87 +81,7 @@ services:
 
 
   # =========================================================================
-  # 2. Gemma 4 - EXACT Docker command configuration
-  # =========================================================================
-  vllm-gemma:
-    image: ${GEMMA_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:latest}
-    container_name: convertot-vllm-gemma
-    restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
-
-    privileged: true
-    runtime: nvidia
-    network_mode: host
-    ipc: host
-
-    environment:
-      VLLM_ALLOW_LONG_MAX_MODEL_LEN: ${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
-      OMP_NUM_THREADS: ${OMP_NUM_THREADS:-16}
-      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
-      TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
-      HF_ENDPOINT: ${HF_ENDPOINT:-}
-      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
-      HF_TOKEN: ${HF_TOKEN:-}
-      VLLM_LOGGING_LEVEL: ${VLLM_LOGGING_LEVEL:-INFO}
-
-    volumes:
-      - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
-      - ${MODELS_LOCAL_DIR:-./models}:/models:ro
-
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities:
-                - gpu
-
-    command:
-      - ${GEMMA_MODEL_NAME:-google/gemma-4-12B-it-qat-w4a16-ct}
-      - --port
-      - "${GEMMA_PORT:-8006}"
-      - --tensor-parallel-size
-      - "${GEMMA_TENSOR_PARALLEL_SIZE:-1}"
-      - --gpu-memory-utilization
-      - "${GEMMA_GPU_MEMORY_UTILIZATION:-0.10}"
-      - --max-model-len
-      - "${GEMMA_MAX_MODEL_LEN:-65536}"
-      - --max-num-seqs
-      - "${GEMMA_MAX_NUM_SEQS:-16}"
-      - --cpu-offload-gb
-      - "${GEMMA_CPU_OFFLOAD_GB:-30}"
-      - --kv-cache-dtype
-      - "${GEMMA_KV_CACHE_DTYPE:-fp8}"
-      - --enable-chunked-prefill
-      - --max-num-batched-tokens
-      - "${GEMMA_MAX_NUM_BATCHED_TOKENS:-8192}"
-      - --enable-prefix-caching
-      - --enable-auto-tool-choice
-      - --tool-call-parser
-      - ${GEMMA_TOOL_CALL_PARSER:-gemma4}
-      - --reasoning-parser
-      - ${GEMMA_REASONING_PARSER:-gemma4}
-      - --chat-template
-      - ${GEMMA_CHAT_TEMPLATE:-examples/tool_chat_template_gemma4.jinja}
-
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          curl -f http://localhost:${GEMMA_PORT:-8006}/health ||
-          python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:${GEMMA_PORT:-8006}/health')" ||
-          exit 1
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 600s
-
-    labels:
-      autoheal: "true"
-
-
-  # =========================================================================
-  # 3. Gateway
+  # 2. Gateway
   # =========================================================================
   gateway:
     build:
@@ -182,7 +102,6 @@ services:
 
     depends_on:
       - vllm
-      - vllm-gemma
 
     environment:
       NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
@@ -260,7 +179,7 @@ services:
 
 
   # =========================================================================
-  # 4. Autoheal
+  # 3. Autoheal
   # =========================================================================
   autoheal:
     image: ${AUTOHEAL_IMAGE:-dockerhub.ime.co.ir/willfarrell/autoheal:latest}
