@@ -60,7 +60,7 @@ class VLLMClient:
         limits = httpx.Limits(
             max_connections=settings.http_max_connections,
             max_keepalive_connections=settings.http_max_keepalive,
-            keepalive_expiry=3.0,  # Must be strictly less than Uvicorn's 5.0s keepalive to prevent sending requests on half-closed sockets
+            keepalive_expiry=2.0,  # 2.0s is strictly less than Uvicorn's 5.0s keepalive to prevent stale socket reuse
         )
         return httpx.AsyncClient(
             base_url=base_url,
@@ -83,8 +83,8 @@ class VLLMClient:
     def reset_client(self) -> None:
         """
         Reset internal HTTP client and connection pool to recover from stale/broken sockets.
-        Retires old_client gracefully with generous timeout to avoid forcibly severing in-flight
-        requests of concurrent users.
+        Retires old_client gracefully with 300s timeout so that active in-flight LLM generations
+        are never abruptly severed while concurrent users stream responses.
         """
         old_client = self._client
         self._client = None
@@ -94,7 +94,8 @@ class VLLMClient:
                     try:
                         loop = asyncio.get_running_loop()
                         async def _safe_close():
-                            await asyncio.sleep(5.0)  # Allow in-flight requests to complete naturally
+                            # Generous 300s grace period allows active LLM generations to finish cleanly
+                            await asyncio.sleep(300.0)
                             try:
                                 await old_client.aclose()
                             except Exception:

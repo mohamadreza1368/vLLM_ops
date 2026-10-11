@@ -408,7 +408,6 @@ class ChatService:
         Streams chunks seamlessly with standard SSE format and handles reasoning <think> tags.
         """
         interval = settings.sse_keep_alive_interval
-        waiter = await request_queue._enter_queue(priority=priority)
         prompt_tokens_logged = 0
         completion_tokens_logged = 0
         total_tokens_logged = 0
@@ -416,22 +415,17 @@ class ChatService:
         total_chars_generated = 0
         on_complete_called = False
         completion_text_list: List[str] = []
+        slot_acquired = False
 
         try:
             # 1. Wait for queue slot while emitting periodic SSE keep-alive comments
-            if waiter is not None:
-                while not waiter.event.is_set():
-                    if is_disconnected and await is_disconnected():
-                        await request_queue._cancel_wait(waiter)
-                        return
-                    try:
-                        await asyncio.wait_for(waiter.event.wait(), timeout=interval)
-                        break
-                    except asyncio.TimeoutError:
-                        if is_disconnected and await is_disconnected():
-                            await request_queue._cancel_wait(waiter)
-                            return
-                        yield ": keep-alive\n\n"
+            async for keep_alive in request_queue.wait_in_queue(
+                priority=priority,
+                interval=interval,
+                is_disconnected=is_disconnected,
+            ):
+                yield keep_alive
+            slot_acquired = True
 
             # 2. Stream chunks from vLLM backend
             try:
@@ -614,13 +608,9 @@ class ChatService:
                     finally:
                         on_complete_called = True
 
-                await request_queue._release_slot()
-
-        except asyncio.CancelledError:
-            if waiter is not None and not waiter.acquired:
-                await request_queue._cancel_wait(waiter)
+                if slot_acquired:
+                    await request_queue._release_slot()
+        except (asyncio.CancelledError, GeneratorExit):
             raise
         except Exception:
-            if waiter is not None and not waiter.acquired:
-                await request_queue._cancel_wait(waiter)
             raise

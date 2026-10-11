@@ -143,17 +143,53 @@ class RequestQueue:
     async def acquire(self, priority: int = 2):
         """Acquire a processing slot with priority scheduling."""
         waiter = await self._enter_queue(priority=priority)
-        if waiter is not None:
+        acquired = False
+        if waiter is None:
+            acquired = True
+        else:
             try:
                 await waiter.event.wait()
-            except (asyncio.CancelledError, Exception):
+                acquired = True
+            except BaseException:
                 await self._cancel_wait(waiter)
                 raise
 
         try:
             yield
         finally:
-            await self._release_slot()
+            if acquired:
+                await self._release_slot()
+
+    async def wait_in_queue(
+        self,
+        priority: int = 2,
+        interval: float = 3.0,
+        is_disconnected: Optional[Any] = None,
+    ):
+        """
+        Enter queue and yield ': keep-alive\\n\\n' while waiting.
+        When slot is acquired, generator completes cleanly.
+        Guarantees safe cancellation and slot cleanup without double-releases.
+        """
+        waiter = await self._enter_queue(priority=priority)
+        if waiter is None:
+            # Acquired immediate slot
+            return
+
+        try:
+            while not waiter.event.is_set():
+                if is_disconnected and await is_disconnected():
+                    raise asyncio.CancelledError()
+                try:
+                    await asyncio.wait_for(waiter.event.wait(), timeout=interval)
+                    break
+                except asyncio.TimeoutError:
+                    if is_disconnected and await is_disconnected():
+                        raise asyncio.CancelledError()
+                    yield ": keep-alive\n\n"
+        except BaseException:
+            await self._cancel_wait(waiter)
+            raise
 
 
 request_queue = RequestQueue()

@@ -42,6 +42,38 @@ class TestRequestQueue(unittest.TestCase):
 
         asyncio.run(run_test())
 
+    def test_wait_in_queue_cancellation_does_not_leak_or_double_release(self):
+        """Verify client cancellation while waiting in queue does not release extra slots."""
+        async def run_test():
+            with patch.dict(os.environ, {
+                "MAX_CONCURRENT_REQUESTS": "1",
+                "QUEUE_TYPE": "priority",
+                "MAX_QUEUE_SIZE": "10",
+            }):
+                q = RequestQueue()
+
+                # Slot 1 acquired
+                async with q.acquire(priority=2):
+                    self.assertEqual(q.active_count, 1)
+
+                    # Waiter 2 starts waiting in queue
+                    client_disconnected = True
+                    async def is_disc():
+                        return client_disconnected
+
+                    with self.assertRaises(asyncio.CancelledError):
+                        async for _ in q.wait_in_queue(priority=1, interval=0.1, is_disconnected=is_disc):
+                            pass
+
+                    # Waiter 2 was cancelled; queue should be empty and active_count should still be 1!
+                    self.assertEqual(q.queued_count, 0)
+                    self.assertEqual(q.active_count, 1)
+
+                # Now slot 1 is released
+                self.assertEqual(q.active_count, 0)
+
+        asyncio.run(run_test())
+
 
 if __name__ == "__main__":
     unittest.main()
