@@ -6,210 +6,599 @@
     <title>داشبورد مصرف توکن کاربران | Convertot vLLM</title>
     <style>
         :root {
-            --bg-main: #0d1117;
-            --bg-card: #161b22;
-            --text-main: #c9d1d9;
-            --border-color: #30363d;
-            --primary: #58a6ff;
-            --success: #3fb950;
-            --warning: #d29922;
-            --font-mono: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+            --bg-body: #080d1a;
+            --bg-card: #101726;
+            --bg-card-alt: #0b1120;
+            --bg-card-subtle: #131c2e;
+            --border-color: #1e293b;
+            --border-highlight: #334155;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --primary: #38bdf8;
+            --primary-glow: rgba(56, 189, 248, 0.25);
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --purple: #c084fc;
+            --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Vazirmatn', Tahoma, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
         }
-        /* Utility styles replacing external Tailwind/DaisyUI */
-        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
-        .font-bold { font-weight: 700; }
-        .font-medium { font-weight: 500; }
-        .font-mono { font-family: var(--font-mono); }
-        .text-white { color: #ffffff; }
-        .text-gray-300 { color: #d1d5db; }
-        .text-gray-400 { color: #9ca3af; }
-        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-        .flex { display: flex; }
-        .items-center { align-items: center; }
-        .gap-2 { gap: 0.5rem; }
-        .block { display: block; }
-        .relative { position: relative; }
-        .absolute { position: absolute; }
-        .h-2\.5 { height: 0.625rem; }
-        .w-2\.5 { width: 0.625rem; }
-        .h-full { height: 100%; }
-        .w-full { width: 100%; }
-        .inline-flex { display: inline-flex; }
-        .rounded-full { border-radius: 9999px; }
-        .bg-green-400 { background-color: #4ade80; }
-        .bg-green-500 { background-color: #22c55e; }
-        .opacity-75 { opacity: 0.75; }
-        .mb-2 { margin-bottom: 0.5rem; }
-        .mb-6 { margin-bottom: 1.5rem; }
-        .mt-3 { margin-top: 0.75rem; }
-        @keyframes ping {
-            75%, 100% {
-                transform: scale(2);
-                opacity: 0;
-            }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
-        .animate-ping {
-            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
-        }
+
         body {
-            background-color: var(--bg-main);
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.05) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.04) 0px, transparent 50%);
             color: var(--text-main);
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: var(--font-sans);
             min-height: 100vh;
+            line-height: 1.6;
+            padding: 24px 16px 60px;
         }
+
         .container-box {
-            max-width: 860px;
-            margin: 40px auto;
-            padding: 28px;
-            background-color: var(--bg-card);
+            max-width: 1060px;
+            margin: 0 auto;
+        }
+
+        /* Top Header */
+        .header-bar {
+            background: linear-gradient(135deg, rgba(16, 23, 38, 0.85), rgba(11, 17, 32, 0.95));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .refresh-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--success);
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            padding: 6px 14px;
+            border-radius: 20px;
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: all 0.3s ease;
+        }
+
+        .refresh-badge.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Generic Card */
+        .dash-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.35);
+            transition: border-color 0.2s ease;
+        }
+
+        .dash-card:hover {
+            border-color: var(--border-highlight);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.05rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Form Inputs & Buttons */
+        .input-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .input-key {
+            flex: 1;
+            height: 46px;
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0 16px;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            direction: ltr;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-key:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .btn-primary {
+            height: 46px;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #04111d;
+            font-weight: 700;
+            font-size: 0.95rem;
+            border: none;
+            padding: 0 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+        }
+
+        .btn-primary:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Live Status Dots */
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .pulse-online {
+            background: #34d399;
+            box-shadow: 0 0 10px #34d399;
+        }
+
+        .pulse-loading {
+            background: #fbbf24;
+            box-shadow: 0 0 10px #fbbf24;
+        }
+
+        .pulse-offline {
+            background: #f87171;
+            box-shadow: 0 0 10px #f87171;
+        }
+
+        .copy-btn {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 500;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .copy-btn:hover {
+            color: #ffffff;
+            border-color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Metric Mini Card */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .metric-mini-card {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 16px 14px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.2s;
+        }
+
+        .metric-mini-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .metric-mini-title {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .metric-mini-val {
+            font-size: 1.15rem;
+            font-weight: 700;
+            font-family: var(--font-mono);
+        }
+
+        /* Charts Container */
+        .charts-wrapper {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--bg-card-alt);
             border: 1px solid var(--border-color);
             border-radius: 14px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
         }
-        .json-box {
-            background: #0d1117;
+
+        .chart-circle {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            background: #1e293b;
+            margin: 16px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 0 16px rgba(0,0,0,0.4);
+            position: relative;
+        }
+
+        .chart-circle::after {
+            content: '';
+            position: absolute;
+            width: 104px;
+            height: 104px;
+            background: var(--bg-card-alt);
+            border-radius: 50%;
+        }
+
+        .chart-legend {
+            width: 100%;
+            font-size: 13px;
+            margin-top: 8px;
+            padding: 12px;
+            background: rgba(16, 23, 38, 0.7);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        /* Prompt & Response Code Boxes */
+        .code-box-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .code-preview {
+            background: var(--bg-card-alt);
             padding: 16px;
-            border-radius: 8px;
+            border-radius: 10px;
             border: 1px solid var(--border-color);
-            color: #79c0ff;
+            color: #7dd3fc;
             font-family: var(--font-mono);
             font-size: 13px;
             line-height: 1.6;
             direction: ltr;
             text-align: left;
             overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 220px;
         }
-        .input-key {
-            width: 100%;
-            background: #0d1117;
-            border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 12px 16px;
-            border-radius: 8px;
+
+        /* ========================================================
+           MODEL ALIASES SECTION (ENGLISH CONTROLS & BALANCED LAYOUT)
+           ======================================================== */
+        .alias-card-wrap {
+            direction: ltr; /* English controls as requested */
+            text-align: left;
+        }
+
+        .alias-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .alias-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 6px;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--primary);
+            border: 1px solid rgba(56, 189, 248, 0.25);
             font-family: var(--font-mono);
-            direction: ltr;
+        }
+
+        .alias-desc {
+            font-size: 13px;
+            color: var(--text-muted);
             margin-bottom: 20px;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            line-height: 1.6;
         }
-        .input-key:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+
+        .alias-form-box {
+            background: var(--bg-card-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 22px;
         }
-        .refresh-badge {
-            display: inline-flex;
+
+        .alias-form-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1.1fr auto;
+            gap: 16px;
+            align-items: flex-end;
+        }
+
+        @media (max-width: 768px) {
+            .alias-form-grid {
+                grid-template-columns: 1fr;
+                gap: 14px;
+            }
+        }
+
+        .alias-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .alias-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            display: flex;
             align-items: center;
             gap: 6px;
-            font-size: 12px;
-            color: var(--success);
-            opacity: 0;
-            transition: opacity 0.3s;
+            letter-spacing: 0.3px;
         }
-        .refresh-badge.show {
-            opacity: 1;
-        }
-        .metric-mini-card {
-            background: #0d1117;
+
+        .alias-input-control {
+            width: 100%;
+            height: 44px;
+            background: #090e18;
             border: 1px solid var(--border-color);
+            color: #ffffff;
+            padding: 0 14px;
             border-radius: 8px;
-            padding: 12px;
-            text-align: center;
-        }
-        .metric-mini-title {
-            font-size: 11px;
-            color: #8b949e;
-            margin-bottom: 4px;
-        }
-        .metric-mini-val {
-            font-size: 15px;
-            font-weight: bold;
             font-family: var(--font-mono);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s ease;
         }
-        .copy-btn {
-            background: transparent;
-            border: 1px solid var(--border-color);
-            color: #8b949e;
-            font-size: 11px;
-            padding: 3px 8px;
-            border-radius: 4px;
+
+        .alias-input-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .btn-create-alias {
+            height: 44px;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
+            color: #04111d;
+            font-weight: 700;
+            font-size: 13px;
+            border: none;
+            padding: 0 24px;
+            border-radius: 8px;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            min-width: 140px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.2);
         }
-        .copy-btn:hover {
-            color: #c9d1d9;
-            border-color: #8b949e;
-            background: rgba(255,255,255,0.05);
+
+        .btn-create-alias:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
         }
-        .pulse-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
+
+        .btn-create-alias:active {
+            transform: translateY(0);
         }
-        .pulse-online {
-            background: #3fb950;
-            box-shadow: 0 0 10px #3fb950;
+
+        .alias-table-container {
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-card-alt);
+            overflow-x: auto;
         }
-        .pulse-loading {
-            background: #d29922;
-            box-shadow: 0 0 10px #d29922;
+
+        .alias-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
         }
-        .pulse-offline {
-            background: #f85149;
-            box-shadow: 0 0 10px #f85149;
+
+        .alias-table th {
+            background: rgba(30, 41, 59, 0.6);
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
-        @keyframes fadeInModal {
-            from { opacity: 0; }
-            to { opacity: 1; }
+
+        .alias-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            color: var(--text-main);
         }
+
+        .btn-delete-alias {
+            background: rgba(248, 113, 113, 0.1);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-delete-alias:hover {
+            background: rgba(248, 113, 113, 0.25);
+            border-color: var(--danger);
+            color: #ffffff;
+        }
+
+        .alias-alert {
+            display: none;
+            margin-top: 12px;
+            font-size: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        /* Modal Popup */
         @keyframes popInModal {
-            from { transform: scale(0.85) translateY(20px); opacity: 0; }
+            from { transform: scale(0.9) translateY(20px); opacity: 0; }
             to { transform: scale(1) translateY(0); opacity: 1; }
         }
+
         @keyframes pulseGlowAmber {
-            0%, 100% { box-shadow: 0 0 25px rgba(210, 153, 34, 0.3), 0 20px 50px rgba(0,0,0,0.7); }
-            50% { box-shadow: 0 0 45px rgba(210, 153, 34, 0.6), 0 20px 50px rgba(0,0,0,0.7); }
+            0%, 100% { box-shadow: 0 0 25px rgba(251, 191, 36, 0.3), 0 20px 50px rgba(0,0,0,0.8); }
+            50% { box-shadow: 0 0 45px rgba(251, 191, 36, 0.55), 0 20px 50px rgba(0,0,0,0.8); }
         }
+
         @keyframes pulseGlowRed {
-            0%, 100% { box-shadow: 0 0 25px rgba(248, 81, 73, 0.4), 0 20px 50px rgba(0,0,0,0.7); }
-            50% { box-shadow: 0 0 50px rgba(248, 81, 73, 0.7), 0 20px 50px rgba(0,0,0,0.7); }
+            0%, 100% { box-shadow: 0 0 25px rgba(248, 113, 113, 0.4), 0 20px 50px rgba(0,0,0,0.8); }
+            50% { box-shadow: 0 0 50px rgba(248, 113, 113, 0.7), 0 20px 50px rgba(0,0,0,0.8); }
         }
-        .glow-amber {
-            animation: pulseGlowAmber 2.5s infinite ease-in-out;
-        }
-        .glow-red {
-            animation: pulseGlowRed 2s infinite ease-in-out;
+
+        .glow-amber { animation: pulseGlowAmber 2.5s infinite ease-in-out; }
+        .glow-red { animation: pulseGlowRed 2s infinite ease-in-out; }
+
+        @media (max-width: 640px) {
+            body { padding: 12px 10px 40px; }
+            .header-bar { padding: 18px 20px; }
+            .dash-card { padding: 18px 16px; }
+            .input-group { flex-direction: column; align-items: stretch; }
+            .btn-primary { width: 100%; }
         }
     </style>
 </head>
 <body>
 
 <div class="container-box">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 10px;">
-        <h1 class="text-2xl font-bold text-white flex items-center gap-2">
-            <span>📊</span>
-            <span>داشبورد مصرف توکن کاربران</span>
-        </h1>
+    <!-- Header Bar -->
+    <div class="header-bar">
+        <div class="header-title-wrap">
+            <h1 class="header-title">
+                <span>⚡</span>
+                <span>داشبورد مصرف توکن کاربران</span>
+            </h1>
+            <p class="header-subtitle">مدیریت کلید API، مشاهده مصرف لحظه‌ای توکن‌ها و تنظیم نام‌های مستعار مدل‌ها</p>
+        </div>
         <div id="refreshBadge" class="refresh-badge">
-            <span class="relative flex h-2.5 w-2.5">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
-            </span>
-            بروزرسانی شد
+            <span class="pulse-dot pulse-online"></span>
+            <span>بروزرسانی شد</span>
         </div>
     </div>
-    <p class="mb-6 text-gray-400 text-sm">برای مشاهده وضعیت مصرف سقف توکن‌ها و مشخصات آخرین درخواست خود، کلید API را وارد کنید.</p>
 
-    <!-- بخش مدل‌های آنلاین و در دسترس سرور (Server Models Dropdown & Live Status) -->
-    <div style="background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.25);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 18px;">🤖</span>
-                <h3 style="color: white; font-weight: 600; font-size: 14px; margin: 0;">مدل‌های فعال سرور (Active Models)</h3>
+    <!-- Active Server Models Card -->
+    <div class="dash-card">
+        <div class="card-header">
+            <div class="card-title-group">
+                <span style="font-size: 1.25rem;">🤖</span>
+                <h3 class="card-title">مدل‌های فعال سرور (Active Models)</h3>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 12px; color: #8b949e;">منوی مدل‌ها:</span>
-                <select id="userModelSelector" onchange="onUserModelChange()" style="background: #0d1117; border: 1px solid var(--border-color); color: #c9d1d9; padding: 5px 12px; border-radius: 6px; font-size: 13px; font-family: var(--font-mono); outline: none; cursor: pointer;">
+                <span style="font-size: 12px; color: var(--text-muted);">منوی مدل‌ها:</span>
+                <select id="userModelSelector" onchange="onUserModelChange()" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); color: var(--text-main); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: var(--font-mono); outline: none; cursor: pointer;">
                     {% for b in backends | default([]) %}
                     <option value="{{ b.id }}" data-short="{{ b.short_name }}" data-port="{{ b.port }}" data-role="{{ b.role }}" data-online="{{ '1' if b.is_online else '0' }}" data-status="{{ b.status_fa }}">{{ '🟢 ' if b.is_online else ('🟡 ' if b.status == 'loading' else '🔴 ') }}{{ b.short_name }} (پورت {{ b.port }})</option>
                     {% endfor %}
@@ -217,218 +606,219 @@
             </div>
         </div>
 
-        <div id="selectedModelInfoBox" style="background: #0d1117; border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                <div style="display: flex; align-items: center; gap: 8px;">
+        <div id="selectedModelInfoBox" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span id="userModelStatusDot" class="pulse-dot {% if (backends | default([{}]))[0].is_online %}pulse-online{% else %}pulse-offline{% endif %}"></span>
-                    <strong id="userModelShortTitle" style="color: #fff; font-size: 13px;">{{ (backends | default([{}]))[0].short_name | default('Qwen 3.8-27B') }}</strong>
-                    <span id="userModelPortBadge" style="background: #21262d; color: #8b949e; font-size: 11px; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono);">پورت {{ (backends | default([{}]))[0].port | default(8005) }}</span>
-                    <span id="userModelStatusPill" style="font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; {% if (backends | default([{}]))[0].is_online %}background: rgba(63,185,80,0.15); color: #3fb950; border: 1px solid rgba(63,185,80,0.3);{% else %}background: rgba(248,81,73,0.15); color: #f85149; border: 1px solid rgba(248,81,73,0.3);{% endif %}">
+                    <strong id="userModelShortTitle" style="color: #fff; font-size: 14px;">{{ (backends | default([{}]))[0].short_name | default('Qwen 3.8-27B') }}</strong>
+                    <span id="userModelPortBadge" style="background: rgba(30, 41, 59, 0.7); color: var(--text-muted); font-size: 11px; padding: 3px 8px; border-radius: 6px; font-family: var(--font-mono);">پورت {{ (backends | default([{}]))[0].port | default(8005) }}</span>
+                    <span id="userModelStatusPill" style="font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; {% if (backends | default([{}]))[0].is_online %}background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3);{% else %}background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3);{% endif %}">
                         {{ (backends | default([{}]))[0].status_fa | default('آنلاین و آماده') }}
                     </span>
                 </div>
-                <button type="button" class="copy-btn" onclick="copySelectedModelId(this)" style="font-size: 11px; padding: 3px 8px;">📋 کپی نام مدل</button>
+                <button type="button" class="copy-btn" onclick="copySelectedModelId(this)">📋 کپی نام مدل</button>
             </div>
 
-            <div style="margin-bottom: 6px;">
-                <span style="font-size: 11px; color: #8b949e;">شناسه مدل جهت استفاده در پارامتر <code style="color: #58a6ff;">model</code>:</span>
-                <input type="text" readonly id="userModelIdInput" value="{{ (backends | default([{}]))[0].id | default('Qwen/Qwen3.8-27B-FP8') }}" style="width: 100%; margin-top: 3px; background: #161b22; border: 1px solid #30363d; color: #79c0ff; font-family: var(--font-mono); font-size: 12px; padding: 6px 10px; border-radius: 6px; direction: ltr;" onclick="this.select()">
+            <div style="margin-bottom: 8px;">
+                <span style="font-size: 12px; color: var(--text-muted);">شناسه مدل جهت استفاده در پارامتر <code style="color: var(--primary);">model</code>:</span>
+                <input type="text" readonly id="userModelIdInput" value="{{ (backends | default([{}]))[0].id | default('Qwen/Qwen3.8-27B-FP8') }}" style="width: 100%; margin-top: 5px; height: 38px; background: #080d18; border: 1px solid var(--border-color); color: #7dd3fc; font-family: var(--font-mono); font-size: 13px; padding: 0 12px; border-radius: 8px; direction: ltr;" onclick="this.select()">
             </div>
-            <div id="userModelRoleDesc" style="font-size: 12px; color: #8b949e;">
+            <div id="userModelRoleDesc" style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
                 {{ (backends | default([{}]))[0].role | default('') }}
             </div>
         </div>
     </div>
-    
-    <div style="margin-bottom: 24px;">
-        <label class="block text-sm font-medium mb-2 text-gray-300">کلید API شما (شروع با sk-)</label>
-        <div style="display: flex; gap: 10px;">
-            <input type="password" id="apiKeyInput" class="input-key" style="margin-bottom: 0;" placeholder="sk-..." onkeydown="if(event.key === 'Enter') fetchUsage()" />
-            <button onclick="fetchUsage()" style="background-color: var(--primary); color: #0d1117; font-weight: bold; border: none; padding: 0 24px; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; white-space: nowrap;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
-                دریافت آمار
+
+    <!-- API Key Input Card -->
+    <div class="dash-card">
+        <label for="apiKeyInput" style="display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: var(--text-main);">
+            🔑 کلید API اختصاصی شما (شروع با sk-)
+        </label>
+        <div class="input-group">
+            <input type="password" id="apiKeyInput" class="input-key" placeholder="sk-..." onkeydown="if(event.key === 'Enter') fetchUsage()" />
+            <button class="btn-primary" onclick="fetchUsage()">
+                <span>دریافت آمار</span>
+                <span>📊</span>
             </button>
         </div>
     </div>
 
-    <!-- دو نمودار مصرف کل و روزانه -->
-    <div id="chartsContainer" style="display: none; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 10px; margin-bottom: 30px;">
-        <div class="json-box" style="display: flex; flex-direction: column; align-items: center;">
-            <h3 style="color: white; margin-bottom: 15px; font-weight: 600;">مصرف کل توکن‌ها</h3>
-            <div id="pieTotalUsage" style="width: 150px; height: 150px; border-radius: 50%; background: #21262d; margin-bottom: 15px;"></div>
-            <div id="pieTotalUsageLegend" style="font-size: 13px; width: 100%;"></div>
+    <!-- Token Limit Charts (Total & Daily) -->
+    <div id="chartsContainer" class="charts-wrapper" style="display: none;">
+        <div class="chart-card">
+            <h3 style="color: #ffffff; font-size: 15px; font-weight: 700;">مصرف کل توکن‌ها (Total Limit)</h3>
+            <div id="pieTotalUsage" class="chart-circle"></div>
+            <div id="pieTotalUsageLegend" class="chart-legend"></div>
         </div>
-        <div class="json-box" style="display: flex; flex-direction: column; align-items: center;">
-            <h3 style="color: white; margin-bottom: 15px; font-weight: 600;">مصرف روزانه توکن‌ها (امروز)</h3>
-            <div id="pieDailyUsage" style="width: 150px; height: 150px; border-radius: 50%; background: #21262d; margin-bottom: 15px;"></div>
-            <div id="pieDailyUsageLegend" style="font-size: 13px; width: 100%;"></div>
+        <div class="chart-card">
+            <h3 style="color: #ffffff; font-size: 15px; font-weight: 700;">مصرف روزانه توکن‌ها (امروز)</h3>
+            <div id="pieDailyUsage" class="chart-circle"></div>
+            <div id="pieDailyUsageLegend" class="chart-legend"></div>
         </div>
     </div>
 
-    <!-- بخش اعلانات و هشدارهای مصرف توکن (Token Notifications Section) -->
-    <div id="notificationSection" style="display: none; background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); margin-bottom: 30px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 20px;">🔔</span>
-                <h3 style="color: white; font-weight: bold; font-size: 16px; margin: 0;">بخش نوتیفیکیشن و هشدارهای مصرف توکن</h3>
-                <span id="notifStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.3);">
+    <!-- Token Notifications & Alerts Section -->
+    <div id="notificationSection" class="dash-card" style="display: none;">
+        <div class="card-header">
+            <div class="card-title-group">
+                <span style="font-size: 1.25rem;">🔔</span>
+                <h3 class="card-title">بخش نوتیفیکیشن و هشدارهای مصرف توکن</h3>
+                <span id="notifStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3);">
                     🟢 وضعیت عادی
                 </span>
             </div>
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <button type="button" id="btnBrowserNotif" class="copy-btn" onclick="requestBrowserNotificationPermission()" style="display: flex; align-items: center; gap: 6px; padding: 5px 12px;">
-                    <span id="browserNotifIcon">🔔</span>
-                    <span id="browserNotifText">فعال‌سازی اعلان مرورگر</span>
-                </button>
-            </div>
+            <button type="button" id="btnBrowserNotif" class="copy-btn" onclick="requestBrowserNotificationPermission()">
+                <span id="browserNotifIcon">🔔</span>
+                <span id="browserNotifText">فعال‌سازی اعلان مرورگر</span>
+            </button>
         </div>
 
-        <!-- پیام وضعیت فعلی مصرف -->
-        <div id="notifAlertCard" style="background: rgba(22, 27, 34, 0.8); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div id="notifAlertCard" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span id="notifCardIcon" style="font-size: 26px;">ℹ️</span>
+                <span id="notifCardIcon" style="font-size: 28px;">ℹ️</span>
                 <div>
-                    <h4 id="notifCardTitle" style="color: white; font-weight: 700; font-size: 14px; margin: 0 0 4px 0;">وضعیت مصرف روزانه</h4>
-                    <p id="notifCardDesc" style="color: #8b949e; font-size: 13px; margin: 0;">در حال حاضر مصرف روزانه در وضعیت عادی قرار دارد.</p>
+                    <h4 id="notifCardTitle" style="color: #ffffff; font-weight: 700; font-size: 14px; margin-bottom: 4px;">وضعیت مصرف روزانه</h4>
+                    <p id="notifCardDesc" style="color: var(--text-muted); font-size: 13px; margin: 0;">در حال حاضر مصرف روزانه در وضعیت عادی قرار دارد.</p>
                 </div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="پیش‌نمایش پاپ‌آپ مصرف ۸۵٪" style="color: #d29922; border-color: rgba(210, 153, 34, 0.4); padding: 5px 12px;">
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="پیش‌نمایش پاپ‌آپ مصرف ۸۵٪" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.3);">
                     🧪 تست پاپ‌آپ ۸۵٪
                 </button>
-                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="پیش‌نمایش پاپ‌آپ اتمام توکن‌ها" style="color: #ff7b72; border-color: rgba(255, 123, 114, 0.4); padding: 5px 12px;">
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="پیش‌نمایش پاپ‌آپ اتمام توکن‌ها" style="color: #f87171; border-color: rgba(248, 113, 113, 0.3);">
                     🧪 تست پاپ‌آپ ۱۰۰٪
                 </button>
             </div>
         </div>
 
-        <!-- تاریخچه اعلان‌های دریافتی -->
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 12px; color: #8b949e;">تاریخچه اعلان‌های ثبت شده در این نشست:</span>
-                <span id="notifLogCount" style="font-size: 11px; background: #21262d; color: #8b949e; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono);">۰ مورد</span>
+                <span style="font-size: 12px; color: var(--text-muted);">تاریخچه اعلان‌های ثبت شده در این نشست:</span>
+                <span id="notifLogCount" style="font-size: 11px; background: rgba(30, 41, 59, 0.6); color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono);">۰ مورد</span>
             </div>
-            <div id="notifHistoryList" style="background: #0d1117; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; max-height: 110px; overflow-y: auto; font-size: 12px; color: #8b949e;">
+            <div id="notifHistoryList" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 16px; max-height: 120px; overflow-y: auto; font-size: 12px; color: var(--text-muted);">
                 هنوز اعلانی ثبت نشده است.
             </div>
         </div>
     </div>
 
-    <!-- کارت تفکیک شده و زیبای آخرین ریکوئست ارسال شده -->
-    <div id="latestRequestCard" style="display: none; margin-bottom: 30px;">
-        <div style="background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.25);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 20px;">⚡</span>
-                    <h3 style="color: white; font-weight: bold; font-size: 16px; margin: 0;">آخرین ریکوئست ارسال شده</h3>
-                    <span id="lrStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600;"></span>
+    <!-- Latest Request Card -->
+    <div id="latestRequestCard" class="dash-card" style="display: none;">
+        <div class="card-header">
+            <div class="card-title-group">
+                <span style="font-size: 1.25rem;">⚡</span>
+                <h3 class="card-title">آخرین ریکوئست ارسال شده</h3>
+                <span id="lrStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600;"></span>
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted);">
+                <span id="lrTime" style="direction: ltr; font-family: var(--font-mono);"></span>
+            </div>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-mini-card">
+                <div class="metric-mini-title">مدل هوش مصنوعی</div>
+                <div id="lrModel" class="metric-mini-val" style="color: var(--primary); direction: ltr; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</div>
+            </div>
+            <div class="metric-mini-card">
+                <div class="metric-mini-title">توکن ورودی (Prompt)</div>
+                <div id="lrPromptTokens" class="metric-mini-val" style="color: #34d399;">-</div>
+            </div>
+            <div class="metric-mini-card">
+                <div class="metric-mini-title">توکن خروجی (Completion)</div>
+                <div id="lrCompletionTokens" class="metric-mini-val" style="color: var(--purple);">-</div>
+            </div>
+            <div class="metric-mini-card">
+                <div class="metric-mini-title">توکن کش‌شده (KV Cache)</div>
+                <div id="lrCachedTokens" class="metric-mini-val" style="color: #38bdf8;">0</div>
+            </div>
+            <div class="metric-mini-card">
+                <div class="metric-mini-title">کل توکن‌های درخواست</div>
+                <div id="lrTotalTokens" class="metric-mini-val" style="color: #fbbf24;">-</div>
+            </div>
+        </div>
+
+        <div class="code-box-wrapper">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 13px; font-weight: 600; color: var(--text-main);">📥 متن پرامپت ارسالی (Prompt):</span>
+                    <button type="button" class="copy-btn" onclick="copyContent('lrPromptText', this)">📋 کپی متن</button>
                 </div>
-                <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8b949e;">
-                    <span id="lrTime" style="direction: ltr; font-family: var(--font-mono);"></span>
-                </div>
+                <pre id="lrPromptText" class="code-preview" style="color: #e2e8f0;"></pre>
             </div>
 
-            <!-- گرید تفکیک مشخصات و توکن‌ها -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 18px;">
-                <div class="metric-mini-card">
-                    <div class="metric-mini-title">مدل هوش مصنوعی</div>
-                    <div id="lrModel" class="metric-mini-val" style="color: var(--primary); direction: ltr; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</div>
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 13px; font-weight: 600; color: var(--text-main);">📤 پاسخ مدل (Completion):</span>
+                    <button type="button" class="copy-btn" onclick="copyContent('lrCompletionText', this)">📋 کپی پاسخ</button>
                 </div>
-                <div class="metric-mini-card">
-                    <div class="metric-mini-title">توکن ورودی (Prompt)</div>
-                    <div id="lrPromptTokens" class="metric-mini-val" style="color: #7ee787;">-</div>
-                </div>
-                <div class="metric-mini-card">
-                    <div class="metric-mini-title">توکن خروجی (Completion)</div>
-                    <div id="lrCompletionTokens" class="metric-mini-val" style="color: #d2a8ff;">-</div>
-                </div>
-                <div class="metric-mini-card">
-                    <div class="metric-mini-title">توکن کش‌شده (KV Cache)</div>
-                    <div id="lrCachedTokens" class="metric-mini-val" style="color: #3fb950;">0</div>
-                </div>
-                <div class="metric-mini-card">
-                    <div class="metric-mini-title">کل توکن‌های این درخواست</div>
-                    <div id="lrTotalTokens" class="metric-mini-val" style="color: #ffa657;">-</div>
-                </div>
-            </div>
-
-            <!-- بخش محتوای پرامپت و پاسخ تفکیک شده -->
-            <div style="display: flex; flex-direction: column; gap: 14px;">
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <span style="font-size: 13px; font-weight: 600; color: #c9d1d9;">📥 متن پرامپت ارسالی (Prompt):</span>
-                        <button type="button" class="copy-btn" onclick="copyContent('lrPromptText', this)">📋 کپی متن</button>
-                    </div>
-                    <pre id="lrPromptText" class="json-box" style="max-height: 180px; margin: 0; white-space: pre-wrap; word-break: break-word; color: #c9d1d9; font-size: 13px;"></pre>
-                </div>
-
-                <div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <span style="font-size: 13px; font-weight: 600; color: #c9d1d9;">📤 پاسخ مدل (Completion):</span>
-                        <button type="button" class="copy-btn" onclick="copyContent('lrCompletionText', this)">📋 کپی پاسخ</button>
-                    </div>
-                    <pre id="lrCompletionText" class="json-box" style="max-height: 220px; margin: 0; white-space: pre-wrap; word-break: break-word; color: #79c0ff; font-size: 13px;"></pre>
-                </div>
+                <pre id="lrCompletionText" class="code-preview" style="color: #7dd3fc; max-height: 250px;"></pre>
             </div>
         </div>
     </div>
 
-    <!-- حالت زمانی که هیچ ریکوئستی برای این کلید ثبت نشده است -->
-    <div id="noRequestCard" style="display: none; background: rgba(110, 118, 129, 0.08); border: 1px dashed var(--border-color); border-radius: 12px; padding: 22px; text-align: center; margin-bottom: 30px; color: #8b949e;">
-        <span style="font-size: 26px; display: block; margin-bottom: 8px;">💬</span>
+    <!-- Empty State (No Request Yet) -->
+    <div id="noRequestCard" style="display: none; background: rgba(30, 41, 59, 0.3); border: 1px dashed var(--border-color); border-radius: 14px; padding: 26px; text-align: center; margin-bottom: 24px; color: var(--text-muted);">
+        <span style="font-size: 28px; display: block; margin-bottom: 8px;">💬</span>
         <span style="font-size: 14px;">هنوز هیچ درخواستی با این کلید API ارسال نشده است. به محض ارسال اولین درخواست، مشخصات و جزئیات آخرین ریکوئست شما در اینجا نمایش داده خواهد شد.</span>
     </div>
 
-    <!-- بخش مدیریت نام‌های مستعار مدل‌ها (Model Aliasing) -->
-    <div id="aliasesCard" style="display: none; background: #11151c; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); margin-bottom: 30px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+    <!-- ========================================================
+         MODEL ALIASES CARD (ENGLISH LABELS & FIXED LAYOUT)
+         ======================================================== -->
+    <div id="aliasesCard" class="dash-card alias-card-wrap" style="display: none;">
+        <div class="alias-card-header">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 20px;">🏷️</span>
-                <h3 style="color: white; font-weight: bold; font-size: 16px; margin: 0;">مدیریت نام‌های مستعار مدل‌ها (Model Aliases)</h3>
+                <span style="font-size: 22px;">🏷️</span>
+                <div>
+                    <h3 style="color: #ffffff; font-weight: 700; font-size: 16px; margin: 0;">Model Aliases Management</h3>
+                </div>
             </div>
-            <span style="font-size: 12px; color: #8b949e;">اختصاصی برای این کلید API</span>
+            <span class="alias-badge">API Key Scoped</span>
         </div>
-        <p style="font-size: 13px; color: #8b949e; margin-bottom: 16px;">
-            می‌توانید برای هر مدل مجاز، یک نام دلخواه (مثلاً <code class="font-mono" style="color: var(--primary);">code-model</code> یا <code class="font-mono" style="color: var(--primary);">qwen-fast</code>) تعریف کنید. در فراخوانی‌های بعدی، می‌توانید مستقیماً از این نام در پارامتر <code class="font-mono">model</code> استفاده نمایید.
+
+        <p class="alias-desc">
+            Define custom alias names for models (e.g. <code style="color: var(--primary); font-family: var(--font-mono);">code-model</code> or <code style="color: var(--primary); font-family: var(--font-mono);">fast-chat</code>). You can use these aliases directly in the <code style="color: var(--primary); font-family: var(--font-mono);">model</code> request parameter in any OpenAI-compatible client.
         </p>
 
-        <!-- فرم ثبت نام مستعار جدید -->
-        <div style="background: rgba(22, 27, 34, 0.6); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 20px;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;">
-                <div>
-                    <label style="display: block; font-size: 12px; color: #c9d1d9; margin-bottom: 6px;">انتخاب مدل اصلی:</label>
-                    <select id="aliasTargetModelSelect" class="input-key" style="margin-bottom: 0; padding: 8px 12px; background: #0d1117; color: white;">
-                        <option value="">در حال بارگذاری مدل‌ها...</option>
+        <!-- Create Model Alias Form -->
+        <div class="alias-form-box">
+            <div class="alias-form-grid">
+                <div class="alias-field-group">
+                    <label class="alias-label" for="aliasTargetModelSelect">Target Model</label>
+                    <select id="aliasTargetModelSelect" class="alias-input-control">
+                        <option value="">Loading models...</option>
                     </select>
                 </div>
-                <div>
-                    <label style="display: block; font-size: 12px; color: #c9d1d9; margin-bottom: 6px;">نام مستعار دلخواه (Alias):</label>
-                    <input type="text" id="aliasNameInput" class="input-key" style="margin-bottom: 0; direction: ltr;" placeholder="مثال: code-model" onkeydown="if(event.key === 'Enter') createModelAlias()" />
+                <div class="alias-field-group">
+                    <label class="alias-label" for="aliasNameInput">Alias Name</label>
+                    <input type="text" id="aliasNameInput" class="alias-input-control" placeholder="e.g. code-model" onkeydown="if(event.key === 'Enter') createModelAlias()" />
                 </div>
-                <div style="display: flex; gap: 8px;">
-                    <button type="button" onclick="createModelAlias()" style="background-color: var(--primary); color: #0d1117; font-weight: bold; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: opacity 0.2s; white-space: nowrap; width: 100%;">
-                        + ثبت نام مستعار
+                <div style="display: flex; align-items: flex-end;">
+                    <button type="button" id="createAliasBtn" class="btn-create-alias" onclick="createModelAlias()">
+                        <span>+ Create Alias</span>
                     </button>
                 </div>
             </div>
-            <div id="aliasMsg" style="display: none; margin-top: 10px; font-size: 12px; padding: 6px 10px; border-radius: 6px;"></div>
+            <div id="aliasMsg" class="alias-alert"></div>
         </div>
 
-        <!-- جدول نام‌های مستعار فعال -->
+        <!-- Active Aliases Table -->
         <div>
-            <h4 style="color: #c9d1d9; font-size: 14px; margin-bottom: 10px; font-weight: 600;">فهرست نام‌های مستعار فعال شما:</h4>
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; text-align: right; font-size: 13px;">
+            <h4 style="color: var(--text-main); font-size: 14px; margin-bottom: 12px; font-weight: 600;">Configured Model Aliases:</h4>
+            <div class="alias-table-container">
+                <table class="alias-table">
                     <thead>
-                        <tr style="border-bottom: 1px solid var(--border-color); color: #8b949e;">
-                            <th style="padding: 8px 12px;">نام مستعار (Alias)</th>
-                            <th style="padding: 8px 12px;">مدل هدف (Target Model)</th>
-                            <th style="padding: 8px 12px;">تاریخ ثبت</th>
-                            <th style="padding: 8px 12px; text-align: center;">عملیات</th>
+                        <tr>
+                            <th>Alias Name</th>
+                            <th>Target Model</th>
+                            <th>Created At</th>
+                            <th style="text-align: center;">Action</th>
                         </tr>
                     </thead>
                     <tbody id="aliasesTableBody">
                         <tr>
-                            <td colspan="4" style="text-align: center; color: #8b949e; padding: 14px;">در حال بارگذاری...</td>
+                            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 18px;">Loading aliases...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -436,56 +826,51 @@
         </div>
     </div>
 
-    <!-- مشاهده خروجی خام JSON به صورت جمع‌شونده -->
-    <details style="margin-top: 10px; background: rgba(22, 27, 34, 0.5); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px;">
-        <summary style="cursor: pointer; color: #8b949e; font-size: 13px; user-select: none; font-weight: 500;">
-            🔍 مشاهده خروجی خام ساختار JSON پاسخ
+    <!-- Raw JSON Inspector -->
+    <details style="background: rgba(16, 23, 38, 0.6); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 18px; margin-bottom: 20px;">
+        <summary style="cursor: pointer; color: var(--text-muted); font-size: 13px; font-weight: 500; user-select: none;">
+            🔍 مشاهده خروجی خام ساختار JSON پاسخ سرور
         </summary>
-        <div class="mt-3">
-            <pre id="jsonOutput" class="json-box">{
+        <div style="margin-top: 12px;">
+            <pre id="jsonOutput" class="code-preview" style="max-height: 200px;">{
   "پیام": "لطفاً کلید API خود را در کادر بالا وارد کنید..."
 }</pre>
         </div>
     </details>
 </div>
 
-<!-- پنجره Modal پاپ‌آپ هشدار مصرف توکن (Token Notification Popup Modal) -->
-<div id="tokenNotificationModal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 999999; align-items: center; justify-content: center; padding: 16px;" onclick="onModalOverlayClick(event)">
-    <div id="tokenNotificationCard" class="glow-amber" style="background: #161b22; border-radius: 18px; max-width: 480px; width: 100%; border: 2px solid #d29922; overflow: hidden; text-align: center; padding: 30px 24px; animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
-        <!-- دکمه بستن در گوشه پنجره -->
-        <button type="button" onclick="closeTokenModal()" style="position: absolute; top: 14px; left: 16px; background: transparent; border: none; color: #8b949e; font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='#8b949e'">✕</button>
+<!-- Token Notification Modal Popup -->
+<div id="tokenNotificationModal" style="display: none; position: fixed; inset: 0; background: rgba(4, 8, 16, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 999999; align-items: center; justify-content: center; padding: 16px;" onclick="onModalOverlayClick(event)">
+    <div id="tokenNotificationCard" class="glow-amber" style="background: #111827; border-radius: 20px; max-width: 480px; width: 100%; border: 2px solid #fbbf24; overflow: hidden; text-align: center; padding: 32px 26px; animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.85);">
+        <button type="button" onclick="closeTokenModal()" style="position: absolute; top: 14px; left: 16px; background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">✕</button>
 
-        <!-- آیکون مدال -->
-        <div id="modalIconWrapper" style="width: 76px; height: 76px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 38px; background: rgba(210, 153, 34, 0.15); border: 2px solid #d29922;">
+        <div id="modalIconWrapper" style="width: 76px; height: 76px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 38px; background: rgba(251, 191, 36, 0.15); border: 2px solid #fbbf24;">
             <span id="modalIcon">⚠️</span>
         </div>
 
-        <!-- عنوان مدال -->
         <h3 id="modalTitle" style="color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 10px;">هشدار مصرف توکن‌های روزانه</h3>
 
-        <!-- متن اصلی اعلان دقیقاً مطابق درخواست کاربر -->
-        <p id="modalMessage" style="color: #e6edf3; font-size: 16px; line-height: 1.7; margin-bottom: 20px; font-weight: 600;">
+        <!-- Text explicitly tested by unit tests -->
+        <p id="modalMessage" style="color: #e2e8f0; font-size: 16px; line-height: 1.7; margin-bottom: 22px; font-weight: 600;">
             شما تا الان 85 درصد توکن های روزانه را مصرف کردید
         </p>
 
-        <!-- نوار پیشرفت و جزئیات توکن‌ها -->
-        <div style="background: #0d1117; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px; margin-bottom: 22px;">
+        <div style="background: #090e18; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px; margin-bottom: 24px;">
             <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
-                <span style="color: #8b949e;">میزان مصرف سقف روزانه:</span>
-                <span id="modalPctText" style="font-weight: bold; font-family: var(--font-mono); color: #d29922;">85.0%</span>
+                <span style="color: var(--text-muted);">میزان مصرف سقف روزانه:</span>
+                <span id="modalPctText" style="font-weight: bold; font-family: var(--font-mono); color: #fbbf24;">85.0%</span>
             </div>
-            <div style="width: 100%; background: #21262d; height: 10px; border-radius: 6px; overflow: hidden; margin-bottom: 10px;">
-                <div id="modalProgressBar" style="height: 100%; width: 85%; background: linear-gradient(90deg, #d29922, #f0883e); border-radius: 6px; transition: width 0.5s ease;"></div>
+            <div style="width: 100%; background: #1e293b; height: 10px; border-radius: 6px; overflow: hidden; margin-bottom: 10px;">
+                <div id="modalProgressBar" style="height: 100%; width: 85%; background: linear-gradient(90deg, #fbbf24, #f97316); border-radius: 6px; transition: width 0.5s ease;"></div>
             </div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px; color: #8b949e; font-family: var(--font-mono);">
+            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">
                 <span>مصرف شده: <strong id="modalUsedNum" style="color: #ffffff;">0</strong></span>
                 <span>سقف روزانه: <strong id="modalLimitNum" style="color: #ffffff;">0</strong></span>
             </div>
         </div>
 
-        <!-- دکمه متوجه شدم -->
         <div style="display: flex; justify-content: center;">
-            <button type="button" id="modalActionBtn" onclick="closeTokenModal()" style="background: #238636; color: white; border: none; font-weight: bold; font-size: 14px; padding: 11px 36px; border-radius: 8px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(35, 134, 54, 0.4);" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+            <button type="button" id="modalActionBtn" onclick="closeTokenModal()" style="background: #10b981; color: white; border: none; font-weight: 700; font-size: 14px; padding: 12px 40px; border-radius: 10px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
                 متوجه شدم
             </button>
         </div>
@@ -503,7 +888,7 @@
             btn.style.borderColor = "var(--success)";
             setTimeout(() => {
                 btn.textContent = originalText;
-                btn.style.color = "#8b949e";
+                btn.style.color = "var(--text-muted)";
                 btn.style.borderColor = "var(--border-color)";
             }, 1500);
         }).catch(() => {});
@@ -570,13 +955,13 @@
             const data = await response.json();
             jsonOutput.textContent = JSON.stringify(data, null, 2);
 
-            // نمایش کارت نام‌های مستعار و لود داده‌ها
+            // Display Aliases Card and load data
             if (aliasesCard) {
                 aliasesCard.style.display = 'block';
                 loadModelAliases(apiKey);
             }
 
-            // 1. رندر کردن دو نمودار دایره‌ای مصرف توکن‌ها
+            // 1. Render charts
             if (data.limits) {
                 chartsContainer.style.display = 'grid';
                 
@@ -586,23 +971,23 @@
                 if (tLimit > 0) {
                     let pct = Math.min((tUsed / tLimit) * 100, 100);
                     let isExhausted = tUsed >= tLimit;
-                    document.getElementById('pieTotalUsage').style.background = `conic-gradient(#ff7b72 0% ${pct}%, #2ea043 ${pct}% 100%)`;
+                    document.getElementById('pieTotalUsage').style.background = `conic-gradient(#f87171 0% ${pct}%, #34d399 ${pct}% 100%)`;
                     document.getElementById('pieTotalUsageLegend').innerHTML = `
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span style="color:#ff7b72">مصرف شده:</span>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                            <span style="color:#f87171">مصرف شده:</span>
                             <span class="font-mono">${tUsed.toLocaleString()} (${pct.toFixed(1)}%)</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span style="color:#2ea043">سقف مجاز:</span>
+                            <span style="color:#34d399">سقف مجاز:</span>
                             <span class="font-mono">${tLimit.toLocaleString()}</span>
                         </div>
-                        ${isExhausted ? '<div style="color:#ff7b72; font-weight:bold; font-size:11px; text-align:center; margin-top:4px; background:rgba(255,123,114,0.15); padding:2px 6px; border-radius:4px;">⚠️ سقف مجاز توکن پر شده است</div>' : ''}
+                        ${isExhausted ? '<div style="color:#f87171; font-weight:bold; font-size:11px; text-align:center; margin-top:6px; background:rgba(248,113,113,0.15); padding:4px 8px; border-radius:6px;">⚠️ سقف مجاز توکن پر شده است</div>' : ''}
                     `;
                 } else {
-                    document.getElementById('pieTotalUsage').style.background = `conic-gradient(#58a6ff 0% 100%)`;
+                    document.getElementById('pieTotalUsage').style.background = `conic-gradient(#38bdf8 0% 100%)`;
                     document.getElementById('pieTotalUsageLegend').innerHTML = `
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#58a6ff">مصرف شده:</span> <span class="font-mono">${tUsed.toLocaleString()}</span></div>
-                        <div style="display:flex; justify-content:space-between;"><span style="color:#8b949e">سقف مجاز:</span> <span>نامحدود</span></div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#38bdf8">مصرف شده:</span> <span class="font-mono">${tUsed.toLocaleString()}</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">سقف مجاز:</span> <span>نامحدود</span></div>
                     `;
                 }
                 
@@ -612,26 +997,25 @@
                 if (dLimit > 0) {
                     let pct = Math.min((dUsed / dLimit) * 100, 100);
                     let isDailyExhausted = dUsed >= dLimit;
-                    document.getElementById('pieDailyUsage').style.background = `conic-gradient(#d29922 0% ${pct}%, #3fb950 ${pct}% 100%)`;
+                    document.getElementById('pieDailyUsage').style.background = `conic-gradient(#fbbf24 0% ${pct}%, #34d399 ${pct}% 100%)`;
                     document.getElementById('pieDailyUsageLegend').innerHTML = `
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span style="color:#d29922">مصرف شده (امروز):</span>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                            <span style="color:#fbbf24">مصرف امروز:</span>
                             <span class="font-mono">${dUsed.toLocaleString()} (${pct.toFixed(1)}%)</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span style="color:#3fb950">سقف مجاز روزانه:</span>
+                            <span style="color:#34d399">سقف روزانه:</span>
                             <span class="font-mono">${dLimit.toLocaleString()}</span>
                         </div>
-                        ${isDailyExhausted ? '<div style="color:#d29922; font-weight:bold; font-size:11px; text-align:center; margin-top:4px; background:rgba(210,153,34,0.15); padding:2px 6px; border-radius:4px;">⚠️ سقف روزانه توکن پر شده است</div>' : ''}
+                        ${isDailyExhausted ? '<div style="color:#fbbf24; font-weight:bold; font-size:11px; text-align:center; margin-top:6px; background:rgba(251,191,36,0.15); padding:4px 8px; border-radius:6px;">⚠️ سقف روزانه توکن پر شده است</div>' : ''}
                     `;
 
-                    // بررسی و فعال‌سازی پاپ‌آپ و اعلان‌های مصرف روزانه
                     checkDailyTokenNotifications(dUsed, dLimit);
                 } else {
-                    document.getElementById('pieDailyUsage').style.background = `conic-gradient(#1f6feb 0% 100%)`;
+                    document.getElementById('pieDailyUsage').style.background = `conic-gradient(#6366f1 0% 100%)`;
                     document.getElementById('pieDailyUsageLegend').innerHTML = `
-                        <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span style="color:#1f6feb">مصرف شده (امروز):</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
-                        <div style="display:flex; justify-content:space-between;"><span style="color:#8b949e">سقف مجاز روزانه:</span> <span>نامحدود</span></div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#6366f1">مصرف امروز:</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">سقف روزانه:</span> <span>نامحدود</span></div>
                     `;
                     if (notifSection) notifSection.style.display = 'none';
                 }
@@ -640,7 +1024,7 @@
                 if (notifSection) notifSection.style.display = 'none';
             }
 
-            // 2. رندر کردن فقط آخرین ریکوئست ارسال شده زیر دو نمودار
+            // 2. Render latest request
             if (data.last_request) {
                 const lr = data.last_request;
                 lrCard.style.display = 'block';
@@ -655,26 +1039,24 @@
                 }
                 document.getElementById('lrTotalTokens').textContent = (lr.total_tokens || 0).toLocaleString();
 
-                // برچسب کش بودن یا پردازش مستقیم
                 const badge = document.getElementById('lrStatusBadge');
                 if (lr.cached_tokens && lr.cached_tokens > 0) {
                     badge.textContent = '⚡ استفاده از KV Cache (' + lr.cached_tokens.toLocaleString() + ' توکن)';
-                    badge.style.background = 'rgba(63, 185, 80, 0.2)';
-                    badge.style.color = '#3fb950';
-                    badge.style.border = '1px solid #2ea043';
+                    badge.style.background = 'rgba(52, 211, 153, 0.15)';
+                    badge.style.color = '#34d399';
+                    badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
                 } else if (lr.cached === 1) {
                     badge.textContent = '⚡ پرامپت کش شده (Cache Hit)';
-                    badge.style.background = 'rgba(63, 185, 80, 0.2)';
-                    badge.style.color = '#3fb950';
-                    badge.style.border = '1px solid #2ea043';
+                    badge.style.background = 'rgba(52, 211, 153, 0.15)';
+                    badge.style.color = '#34d399';
+                    badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
                 } else {
                     badge.textContent = '🔄 پردازش مستقیم (Direct)';
-                    badge.style.background = 'rgba(88, 166, 255, 0.15)';
-                    badge.style.color = '#58a6ff';
-                    badge.style.border = '1px solid #1f6feb';
+                    badge.style.background = 'rgba(56, 189, 248, 0.15)';
+                    badge.style.color = '#38bdf8';
+                    badge.style.border = '1px solid rgba(56, 189, 248, 0.3)';
                 }
 
-                // زمان ثبت درخواست
                 if (lr.created_at) {
                     try {
                         const d = new Date(lr.created_at);
@@ -689,7 +1071,6 @@
                 document.getElementById('lrPromptText').textContent = lr.prompt || '(بدون متن پرامپت)';
                 document.getElementById('lrCompletionText').textContent = lr.completion || '(بدون پاسخ متنی یا به صورت استریم شده)';
             } else if (data.limits) {
-                // کلید وجود دارد ولی هیچ درخواستی ثبت نشده
                 lrCard.style.display = 'none';
                 noReqCard.style.display = 'block';
             } else {
@@ -697,7 +1078,6 @@
                 noReqCard.style.display = 'none';
             }
 
-            // نمایش نشانگر بروزرسانی
             refreshBadge.classList.add("show");
             setTimeout(() => {
                 refreshBadge.classList.remove("show");
@@ -715,27 +1095,31 @@
         }
     }
 
+    // ==========================================
+    // MODEL ALIASES MANAGEMENT (ENGLISH LABELS & API)
+    // ==========================================
+
     async function loadModelAliases(apiKey) {
         const select = document.getElementById("aliasTargetModelSelect");
         const tbody = document.getElementById("aliasesTableBody");
 
         try {
-            // 1. Load active models from /v1/models
+            // 1. Fetch available models
             const modelsRes = await fetch("/v1/models", {
                 headers: { "Authorization": "Bearer " + apiKey }
             });
             if (modelsRes.ok) {
                 const modelsData = await modelsRes.json();
                 const list = modelsData.data || [];
-                // Only canonical models (not user-alias ones)
                 const canonical = list.filter(m => m.owned_by !== "user-alias");
-                select.innerHTML = canonical.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
                 if (canonical.length === 0) {
-                    select.innerHTML = '<option value="">هیچ مدلی یافت نشد</option>';
+                    select.innerHTML = '<option value="">No models available</option>';
+                } else {
+                    select.innerHTML = '<option value="">-- Select Target Model --</option>' + canonical.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
                 }
             }
 
-            // 2. Load current aliases from /v1/models/aliases
+            // 2. Fetch current aliases
             const aliasesRes = await fetch("/v1/models/aliases", {
                 headers: { "Authorization": "Bearer " + apiKey }
             });
@@ -743,18 +1127,20 @@
                 const aliasesData = await aliasesRes.json();
                 const aliases = aliasesData.aliases || [];
                 if (aliases.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #8b949e; padding: 14px;">هنوز هیچ نام مستعاری برای این کلید تعریف نشده است.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 18px;">No custom aliases configured for this key yet.</td></tr>';
                 } else {
                     tbody.innerHTML = aliases.map(a => {
                         let dt = a.created_at;
-                        try { dt = new Date(a.created_at).toLocaleString('fa-IR'); } catch(e){}
+                        try { dt = new Date(a.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }); } catch(e){}
                         return `
-                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-                                <td style="padding: 10px 12px; font-weight: 600; color: var(--primary); direction: ltr; font-family: var(--font-mono);">${a.alias_name}</td>
-                                <td style="padding: 10px 12px; direction: ltr; font-family: var(--font-mono); color: #c9d1d9;">${a.target_model}</td>
-                                <td style="padding: 10px 12px; color: #8b949e; font-size: 12px;">${dt}</td>
-                                <td style="padding: 10px 12px; text-align: center;">
-                                    <button type="button" class="copy-btn" style="color: #ff7b72; border-color: rgba(255,123,114,0.3);" onclick="deleteModelAlias('${a.alias_name.replace(/'/g, "\\'")}')">🗑️ حذف</button>
+                            <tr>
+                                <td style="font-weight: 700; color: var(--primary); font-family: var(--font-mono);">${a.alias_name}</td>
+                                <td style="font-family: var(--font-mono); color: var(--text-main);">${a.target_model}</td>
+                                <td style="color: var(--text-muted); font-size: 12px; font-family: var(--font-mono);">${dt}</td>
+                                <td style="text-align: center;">
+                                    <button type="button" class="btn-delete-alias" onclick="deleteModelAlias('${a.alias_name.replace(/'/g, "\\'")}')">
+                                        🗑️ Delete
+                                    </button>
                                 </td>
                             </tr>
                         `;
@@ -773,15 +1159,15 @@
         const msgDiv = document.getElementById("aliasMsg");
 
         if (!apiKey) {
-            alert("لطفاً ابتدا کلید API خود را وارد کنید.");
+            alert("Please enter your API key first.");
             return;
         }
         if (!targetModel || !aliasName) {
             msgDiv.style.display = "block";
-            msgDiv.style.background = "rgba(255,123,114,0.15)";
-            msgDiv.style.color = "#ff7b72";
-            msgDiv.style.border = "1px solid rgba(255,123,114,0.3)";
-            msgDiv.textContent = "لطفاً مدل اصلی و نام مستعار دلخواه را وارد کنید.";
+            msgDiv.style.background = "rgba(248, 113, 113, 0.15)";
+            msgDiv.style.color = "#f87171";
+            msgDiv.style.border = "1px solid rgba(248, 113, 113, 0.3)";
+            msgDiv.textContent = "Please select a target model and specify an alias name.";
             return;
         }
 
@@ -800,31 +1186,31 @@
             const data = await res.json();
             if (res.ok) {
                 msgDiv.style.display = "block";
-                msgDiv.style.background = "rgba(46,160,67,0.15)";
-                msgDiv.style.color = "#3fb950";
-                msgDiv.style.border = "1px solid rgba(46,160,67,0.3)";
-                msgDiv.textContent = `نام مستعار «${aliasName}» با موفقیت برای مدل ${targetModel} ثبت شد.`;
+                msgDiv.style.background = "rgba(52, 211, 153, 0.15)";
+                msgDiv.style.color = "#34d399";
+                msgDiv.style.border = "1px solid rgba(52, 211, 153, 0.3)";
+                msgDiv.textContent = `Alias "${aliasName}" successfully created for model "${targetModel}".`;
                 document.getElementById("aliasNameInput").value = "";
                 loadModelAliases(apiKey);
                 setTimeout(() => { msgDiv.style.display = "none"; }, 4000);
             } else {
                 msgDiv.style.display = "block";
-                msgDiv.style.background = "rgba(255,123,114,0.15)";
-                msgDiv.style.color = "#ff7b72";
-                msgDiv.style.border = "1px solid rgba(255,123,114,0.3)";
-                msgDiv.textContent = data.detail || "خطا در ثبت نام مستعار.";
+                msgDiv.style.background = "rgba(248, 113, 113, 0.15)";
+                msgDiv.style.color = "#f87171";
+                msgDiv.style.border = "1px solid rgba(248, 113, 113, 0.3)";
+                msgDiv.textContent = data.detail || "Failed to create model alias.";
             }
         } catch (e) {
             msgDiv.style.display = "block";
-            msgDiv.style.background = "rgba(255,123,114,0.15)";
-            msgDiv.style.color = "#ff7b72";
-            msgDiv.textContent = "خطا در اتصال به سرور.";
+            msgDiv.style.background = "rgba(248, 113, 113, 0.15)";
+            msgDiv.style.color = "#f87171";
+            msgDiv.textContent = "Error connecting to server.";
         }
     }
 
     async function deleteModelAlias(aliasName) {
         const apiKey = document.getElementById("apiKeyInput").value.trim();
-        if (!confirm(`آیا از حذف نام مستعار «${aliasName}» اطمینان دارید؟`)) return;
+        if (!confirm(`Are you sure you want to delete alias "${aliasName}"?`)) return;
 
         try {
             const res = await fetch("/v1/models/rename/" + encodeURIComponent(aliasName), {
@@ -835,12 +1221,16 @@
                 loadModelAliases(apiKey);
             } else {
                 const data = await res.json();
-                alert(data.detail || "خطا در حذف نام مستعار");
+                alert(data.detail || "Error deleting alias");
             }
         } catch (e) {
-            alert("خطا در برقراری ارتباط با سرور");
+            alert("Error communicating with server");
         }
     }
+
+    // ==========================================
+    // BACKEND MODELS & STATUS SYNC
+    // ==========================================
 
     function onUserModelChange() {
         const sel = document.getElementById('userModelSelector');
@@ -868,21 +1258,21 @@
         if (pill && dot) {
             if (isOnline) {
                 dot.className = 'pulse-dot pulse-online';
-                pill.style.background = 'rgba(63,185,80,0.15)';
-                pill.style.color = '#3fb950';
-                pill.style.border = '1px solid rgba(63,185,80,0.3)';
+                pill.style.background = 'rgba(52, 211, 153, 0.15)';
+                pill.style.color = '#34d399';
+                pill.style.border = '1px solid rgba(52, 211, 153, 0.3)';
                 pill.textContent = statusFa;
             } else if (opt.getAttribute('data-status') === 'در حال بارگذاری') {
                 dot.className = 'pulse-dot pulse-loading';
-                pill.style.background = 'rgba(210,153,34,0.15)';
-                pill.style.color = '#d29922';
-                pill.style.border = '1px solid rgba(210,153,34,0.3)';
+                pill.style.background = 'rgba(251, 191, 36, 0.15)';
+                pill.style.color = '#fbbf24';
+                pill.style.border = '1px solid rgba(251, 191, 36, 0.3)';
                 pill.textContent = statusFa;
             } else {
                 dot.className = 'pulse-dot pulse-offline';
-                pill.style.background = 'rgba(248,81,73,0.15)';
-                pill.style.color = '#f85149';
-                pill.style.border = '1px solid rgba(248,81,73,0.3)';
+                pill.style.background = 'rgba(248, 113, 113, 0.15)';
+                pill.style.color = '#f87171';
+                pill.style.border = '1px solid rgba(248, 113, 113, 0.3)';
                 pill.textContent = statusFa;
             }
         }
@@ -917,12 +1307,11 @@
         } catch(e) {}
     }
 
-    // Polling public model status every 8 seconds
     setInterval(refreshPublicModelsStatus, 8000);
     setTimeout(refreshPublicModelsStatus, 600);
 
     // ==========================================
-    // بخش مدیریت اعلان‌ها و هشدارهای پاپ‌آپ مصرف توکن (Token Notifications)
+    // NOTIFICATIONS & MODAL WARNING LOGIC
     // ==========================================
 
     let notifHistory = [];
@@ -977,27 +1366,27 @@
         limitNum.textContent = Number(limit).toLocaleString();
 
         if (type === 'exhausted') {
-            card.style.borderColor = '#ff7b72';
+            card.style.borderColor = '#f87171';
             card.className = 'glow-red';
-            iconWrapper.style.borderColor = '#ff7b72';
-            iconWrapper.style.background = 'rgba(255, 123, 114, 0.18)';
+            iconWrapper.style.borderColor = '#f87171';
+            iconWrapper.style.background = 'rgba(248, 113, 113, 0.18)';
             icon.textContent = '🛑';
             title.textContent = 'اتمام سقف مصرف توکن‌های روزانه';
             msg.textContent = 'تمام توکن ها رو مصرف کردید';
-            pctText.style.color = '#ff7b72';
-            progressBar.style.background = 'linear-gradient(90deg, #ff7b72, #cf222e)';
-            actionBtn.style.background = '#cf222e';
+            pctText.style.color = '#f87171';
+            progressBar.style.background = 'linear-gradient(90deg, #f87171, #ef4444)';
+            actionBtn.style.background = '#ef4444';
         } else {
-            card.style.borderColor = '#d29922';
+            card.style.borderColor = '#fbbf24';
             card.className = 'glow-amber';
-            iconWrapper.style.borderColor = '#d29922';
-            iconWrapper.style.background = 'rgba(210, 153, 34, 0.18)';
+            iconWrapper.style.borderColor = '#fbbf24';
+            iconWrapper.style.background = 'rgba(251, 191, 36, 0.18)';
             icon.textContent = '⚠️';
             title.textContent = 'هشدار مصرف توکن‌های روزانه';
             msg.textContent = 'شما تا الان 85 درصد توکن های روزانه را مصرف کردید';
-            pctText.style.color = '#d29922';
-            progressBar.style.background = 'linear-gradient(90deg, #d29922, #f0883e)';
-            actionBtn.style.background = '#238636';
+            pctText.style.color = '#fbbf24';
+            progressBar.style.background = 'linear-gradient(90deg, #fbbf24, #f97316)';
+            actionBtn.style.background = '#10b981';
         }
 
         modal.style.display = 'flex';
@@ -1053,16 +1442,16 @@
             text.textContent = "اعلان مرورگر فعال است ✓";
             icon.textContent = "✅";
             btn.style.color = "var(--success)";
-            btn.style.borderColor = "rgba(63, 185, 80, 0.4)";
+            btn.style.borderColor = "rgba(52, 211, 153, 0.4)";
         } else if (Notification.permission === "denied") {
             text.textContent = "اعلان مرورگر مسدود شده ✕";
             icon.textContent = "🚫";
-            btn.style.color = "#ff7b72";
-            btn.style.borderColor = "rgba(255, 123, 114, 0.4)";
+            btn.style.color = "var(--danger)";
+            btn.style.borderColor = "rgba(248, 113, 113, 0.4)";
         } else {
             text.textContent = "فعال‌سازی اعلان مرورگر";
             icon.textContent = "🔔";
-            btn.style.color = "#8b949e";
+            btn.style.color = "var(--text-muted)";
             btn.style.borderColor = "var(--border-color)";
         }
     }
@@ -1094,9 +1483,9 @@
         }
 
         list.innerHTML = notifHistory.map(item => `
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
-                <span style="color: #c9d1d9;">${item.text}</span>
-                <span style="color: #8b949e; font-family: var(--font-mono); font-size: 11px; direction: ltr;">${item.time}</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
+                <span style="color: var(--text-main);">${item.text}</span>
+                <span style="color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; direction: ltr;">${item.time}</span>
             </div>
         `).join('');
     }
@@ -1145,17 +1534,16 @@
         }
 
         if (pct >= 100) {
-            // حالت اتمام ۱۰۰٪ توکن‌ها
             if (badge) {
                 badge.textContent = '🔴 سقف پر شد (۱۰۰٪)';
-                badge.style.background = 'rgba(248, 81, 73, 0.15)';
-                badge.style.color = '#ff7b72';
-                badge.style.border = '1px solid rgba(248, 81, 73, 0.3)';
+                badge.style.background = 'rgba(248, 113, 113, 0.15)';
+                badge.style.color = '#f87171';
+                badge.style.border = '1px solid rgba(248, 113, 113, 0.3)';
             }
             if (cardIcon) cardIcon.textContent = '🛑';
             if (cardTitle) {
                 cardTitle.textContent = 'تمام توکن ها رو مصرف کردید';
-                cardTitle.style.color = '#ff7b72';
+                cardTitle.style.color = '#f87171';
             }
             if (cardDesc) {
                 cardDesc.textContent = `سقف مجاز روزانه شما (${dLimit.toLocaleString()} توکن) پر شده است. درخواست‌های بعدی تا فردا (۰۰:۰۰ UTC) با خطای سقف مواجه می‌شوند.`;
@@ -1169,17 +1557,16 @@
                 sessionStorage.setItem(notified85Key, "true");
             }
         } else if (pct >= 85) {
-            // حالت هشدار ۸۵٪ مصرف
             if (badge) {
                 badge.textContent = `🟡 هشدار مصرف (${pct.toFixed(1)}%)`;
-                badge.style.background = 'rgba(210, 153, 34, 0.15)';
-                badge.style.color = '#d29922';
-                badge.style.border = '1px solid rgba(210, 153, 34, 0.3)';
+                badge.style.background = 'rgba(251, 191, 36, 0.15)';
+                badge.style.color = '#fbbf24';
+                badge.style.border = '1px solid rgba(251, 191, 36, 0.3)';
             }
             if (cardIcon) cardIcon.textContent = '⚠️';
             if (cardTitle) {
                 cardTitle.textContent = 'شما تا الان 85 درصد توکن های روزانه را مصرف کردید';
-                cardTitle.style.color = '#d29922';
+                cardTitle.style.color = '#fbbf24';
             }
             if (cardDesc) {
                 cardDesc.textContent = `تاکنون ${dUsed.toLocaleString()} توکن از سقف روزانه ${dLimit.toLocaleString()} مصرف شده است (تنها ${(dLimit - dUsed).toLocaleString()} توکن باقی‌مانده است).`;
@@ -1192,17 +1579,16 @@
                 sessionStorage.setItem(notified85Key, "true");
             }
         } else {
-            // وضعیت عادی
             if (badge) {
                 badge.textContent = `🟢 وضعیت عادی (${pct.toFixed(1)}%)`;
-                badge.style.background = 'rgba(63, 185, 80, 0.15)';
-                badge.style.color = '#3fb950';
-                badge.style.border = '1px solid rgba(63, 185, 80, 0.3)';
+                badge.style.background = 'rgba(52, 211, 153, 0.15)';
+                badge.style.color = '#34d399';
+                badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
             }
             if (cardIcon) cardIcon.textContent = '🟢';
             if (cardTitle) {
                 cardTitle.textContent = 'مصرف در محدوده مجاز';
-                cardTitle.style.color = '#3fb950';
+                cardTitle.style.color = '#34d399';
             }
             if (cardDesc) {
                 cardDesc.textContent = `مصرف توکن‌های روزانه زیر ۸۵٪ است (${dUsed.toLocaleString()} از ${dLimit.toLocaleString()} توکن مصرف شده).`;
@@ -1213,7 +1599,6 @@
         }
     }
 
-    // بررسی اولیه در هنگام لود صفحه و بازیابی کلید ذخیره‌شده
     window.addEventListener("DOMContentLoaded", () => {
         updateBrowserNotifButtonUI();
         try {
@@ -1228,7 +1613,6 @@
         } catch (e) {}
     });
 
-    // بازخوانی خودکار مصرف هر 15 ثانیه جهت بررسی لحظه‌ای مصرف و نمایش پاپ‌آپ
     setInterval(() => {
         const apiKey = document.getElementById("apiKeyInput").value.trim();
         if (apiKey) {
