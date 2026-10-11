@@ -589,6 +589,23 @@
         </div>
     </div>
 
+    <!-- Browser Notification Permission Prompt Banner -->
+    <div id="browserNotifBanner" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 24px;">🔔</span>
+            <div>
+                <strong style="color: #38bdf8; font-size: 13.5px; display: block; margin-bottom: 2px;">فعال‌سازی اعلان‌های دسکتاپ و ویندوز</strong>
+                <span style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">
+                    برای این‌که هنگام رسیدن به <strong>۸۵٪</strong> یا <strong>۱۰۰٪</strong> سقف توکن حتی حین کار در ادیتور کد (مانند VS Code و Cursor) یا سایر تب‌ها با پاپ‌آپ ویندوز مطلع شوید، اعلان را فعال کنید.
+                </span>
+            </div>
+        </div>
+        <button type="button" class="btn-primary" onclick="requestBrowserNotificationPermission()" style="padding: 8px 18px; font-size: 12.5px; border-radius: 8px; white-space: nowrap;">
+            <span>فعال‌سازی اعلان ویندوز / مرورگر</span>
+            <span>🔔</span>
+        </button>
+    </div>
+
     <!-- Active Server Models Card -->
     <div class="dash-card">
         <div class="card-header">
@@ -916,6 +933,12 @@
         try {
             localStorage.setItem("convertot_user_api_key", apiKey);
         } catch (e) {}
+
+        if (!isBackground && ("Notification" in window) && Notification.permission === "default") {
+            try {
+                Notification.requestPermission().then(updateBrowserNotifButtonUI);
+            } catch (e) {}
+        }
 
         try {
             const response = await fetch("/v1/usage", {
@@ -1408,6 +1431,31 @@
         }
     });
 
+    let titleBlinkerTimer = null;
+    const defaultPageTitle = document.title || "داشبورد مصرف توکن کاربران";
+
+    function startTitleBlinking(alertText) {
+        if (titleBlinkerTimer) clearInterval(titleBlinkerTimer);
+        let toggle = false;
+        titleBlinkerTimer = setInterval(() => {
+            document.title = toggle ? alertText : defaultPageTitle;
+            toggle = !toggle;
+        }, 900);
+    }
+
+    function stopTitleBlinking() {
+        if (titleBlinkerTimer) {
+            clearInterval(titleBlinkerTimer);
+            titleBlinkerTimer = null;
+            document.title = defaultPageTitle;
+        }
+    }
+
+    window.addEventListener("focus", stopTitleBlinking);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) stopTitleBlinking();
+    });
+
     function requestBrowserNotificationPermission() {
         if (!("Notification" in window)) {
             alert("مرورگر شما از قابلیت اعلان‌های دسکتاپ پشتیبانی نمی‌کند.");
@@ -1416,7 +1464,7 @@
         Notification.requestPermission().then(perm => {
             updateBrowserNotifButtonUI();
             if (perm === "granted") {
-                showBrowserNotification("Convertor vLLM", "اعلان‌های مرورگر با موفقیت فعال شدند.");
+                showBrowserNotification("⚡ Convertor vLLM", "اعلان‌های مرورگر با موفقیت فعال شدند. از این پس هشدارهای ۸۵٪ و ۱۰۰٪ توکن به صورت اعلان سیستمی نمایش داده می‌شوند.", "info");
             }
         });
     }
@@ -1425,43 +1473,89 @@
         const btn = document.getElementById("btnBrowserNotif");
         const text = document.getElementById("browserNotifText");
         const icon = document.getElementById("browserNotifIcon");
-        if (!btn || !text) return;
+        const banner = document.getElementById("browserNotifBanner");
 
         if (!("Notification" in window)) {
-            text.textContent = "اعلان مرورگر پشتیبانی نمی‌شود";
-            btn.style.opacity = "0.5";
-            btn.disabled = true;
+            if (text) text.textContent = "اعلان مرورگر پشتیبانی نمی‌شود";
+            if (btn) { btn.style.opacity = "0.5"; btn.disabled = true; }
+            if (banner) banner.style.display = "none";
             return;
         }
 
         if (Notification.permission === "granted") {
-            text.textContent = "اعلان مرورگر فعال است ✓";
-            icon.textContent = "✅";
-            btn.style.color = "var(--success)";
-            btn.style.borderColor = "rgba(52, 211, 153, 0.4)";
+            if (text) text.textContent = "اعلان مرورگر فعال است ✓";
+            if (icon) icon.textContent = "✅";
+            if (btn) {
+                btn.style.color = "var(--success)";
+                btn.style.borderColor = "rgba(52, 211, 153, 0.4)";
+            }
+            if (banner) banner.style.display = "none";
         } else if (Notification.permission === "denied") {
-            text.textContent = "اعلان مرورگر مسدود شده ✕";
-            icon.textContent = "🚫";
-            btn.style.color = "var(--danger)";
-            btn.style.borderColor = "rgba(248, 113, 113, 0.4)";
+            if (text) text.textContent = "اعلان مرورگر مسدود شده ✕";
+            if (icon) icon.textContent = "🚫";
+            if (btn) {
+                btn.style.color = "var(--danger)";
+                btn.style.borderColor = "rgba(248, 113, 113, 0.4)";
+            }
+            if (banner) banner.style.display = "none";
         } else {
-            text.textContent = "فعال‌سازی اعلان مرورگر";
-            icon.textContent = "🔔";
-            btn.style.color = "var(--text-muted)";
-            btn.style.borderColor = "var(--border-color)";
+            if (text) text.textContent = "فعال‌سازی اعلان مرورگر";
+            if (icon) icon.textContent = "🔔";
+            if (btn) {
+                btn.style.color = "var(--text-muted)";
+                btn.style.borderColor = "var(--border-color)";
+            }
+            if (banner) banner.style.display = "flex";
         }
     }
 
-    function showBrowserNotification(title, body) {
-        if ("Notification" in window && Notification.permission === "granted") {
+    function showBrowserNotification(title, body, type = 'warning') {
+        // 1. Play immediate audio alert chime (audible even in background tab)
+        playNotificationSound(type);
+
+        // 2. Start title blinking if user is not currently viewing this tab
+        if (document.hidden) {
+            startTitleBlinking(type === 'exhausted' ? '🛑 اتمام توکن روزانه!' : '⚠️ هشدار: ۸۵٪ توکن مصرف شد!');
+        }
+
+        // 3. Native Desktop Web Notification (stays on screen via requireInteraction)
+        if (!("Notification" in window)) {
+            return;
+        }
+
+        const iconSvg = type === 'exhausted'
+            ? "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛑</text></svg>"
+            : "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚠️</text></svg>";
+
+        const fire = () => {
             try {
-                new Notification(title, {
+                const notif = new Notification(title, {
                     body: body,
-                    icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>"
+                    icon: iconSvg,
+                    tag: "convertor-" + type,
+                    renotify: true,
+                    requireInteraction: true, // Remains on screen in Windows/macOS notification area until user dismisses!
+                    silent: false,
                 });
+                notif.onclick = function() {
+                    window.focus();
+                    stopTitleBlinking();
+                    this.close();
+                };
             } catch (e) {
                 console.error("Browser notification error:", e);
             }
+        };
+
+        if (Notification.permission === "granted") {
+            fire();
+        } else if (Notification.permission !== "denied") {
+            Notification.requestPermission().then(perm => {
+                updateBrowserNotifButtonUI();
+                if (perm === "granted") {
+                    fire();
+                }
+            });
         }
     }
 
@@ -1488,12 +1582,12 @@
 
     function triggerTestPopup(threshold) {
         if (threshold === 85) {
+            showBrowserNotification("⚠️ هشدار مصرف توکن روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید", "warning");
             openTokenModal('warning', 85000, 100000, 85.0);
-            showBrowserNotification("⚠️ هشدار مصرف توکن روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
             addNotificationLog("🧪 تست: شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
         } else {
+            showBrowserNotification("🛑 اتمام سقف توکن روزانه", "تمام توکن ها رو مصرف کردید", "exhausted");
             openTokenModal('exhausted', 100000, 100000, 100.0);
-            showBrowserNotification("🛑 اتمام سقف توکن روزانه", "تمام توکن ها رو مصرف کردید");
             addNotificationLog("🧪 تست: تمام توکن ها رو مصرف کردید");
         }
     }
@@ -1546,8 +1640,8 @@
             }
 
             if (!sessionStorage.getItem(notified100Key)) {
+                showBrowserNotification("🛑 اتمام سقف توکن‌های روزانه", "تمام توکن ها رو مصرف کردید", "exhausted");
                 openTokenModal('exhausted', dUsed, dLimit, pct);
-                showBrowserNotification("🛑 اتمام سقف توکن‌های روزانه", "تمام توکن ها رو مصرف کردید");
                 addNotificationLog("🛑 اتمام سقف مصرف: تمام توکن ها رو مصرف کردید");
                 sessionStorage.setItem(notified100Key, "true");
                 sessionStorage.setItem(notified85Key, "true");
@@ -1569,8 +1663,8 @@
             }
 
             if (!sessionStorage.getItem(notified85Key)) {
+                showBrowserNotification("⚠️ هشدار مصرف توکن‌های روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید", "warning");
                 openTokenModal('warning', dUsed, dLimit, pct);
-                showBrowserNotification("⚠️ هشدار مصرف توکن‌های روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
                 addNotificationLog("⚠️ هشدار مصرف: شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
                 sessionStorage.setItem(notified85Key, "true");
             }
