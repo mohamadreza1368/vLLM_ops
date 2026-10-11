@@ -30,7 +30,7 @@ def build_html() -> str:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>راهنمای جامع کاربری سامانه هوش مصنوعی (Convertot AI Gateway)</title>
+    <title>راهنمای جامع کاربری سامانه هوش مصنوعی (Convertor AI Gateway)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -373,7 +373,7 @@ def build_html() -> str:
     <!-- ================= PAGE 1 ================= -->
     <div class="header-banner">
         <div class="header-badge">🚀 هوش مصنوعی سازمانی • نگارش ۳.۰</div>
-        <h1 class="header-title">🌟 راهنمای جامع و خودمانی استفاده از سامانه هوش مصنوعی (Convertot AI Gateway)</h1>
+        <h1 class="header-title">🌟 راهنمای جامع و خودمانی استفاده از سامانه هوش مصنوعی (Convertor AI Gateway)</h1>
         <p class="header-desc">
             به سامانه پردازش هوش مصنوعی سازمان خوش آمدید! این سامانه مانند یک نسخه اختصاصی، فوق‌سریع، امن و بدون فیلتر از <strong>ChatGPT</strong> است که روی سرورهای قدرتمند داخلی شرکت با شتاب‌دهنده‌های GPU اجرا می‌شود. با استفاده از این راهنما، بدون نیاز به داشتن دانش فنی، می‌توانید به‌راحتی از امکانات سامانه و داشبورد کاربری آن بهره‌مند شوید.
         </p>

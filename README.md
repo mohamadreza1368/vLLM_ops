@@ -1,4 +1,4 @@
-# Convertot vLLM 🚀
+# Convertor vLLM 🚀
 
 > **High-Performance, Production-Ready OpenAI-Compatible API Gateway & Management Dashboard for vLLM (GPU Accelerated)**
 
@@ -7,7 +7,7 @@
 [![FastAPI](https://img.shields.io/badge/gateway-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20v1%20Compatible-412991.svg)](https://platform.openai.com/docs/api-reference)
 
-**Convertot vLLM** is an enterprise-grade API Gateway and Governance Platform designed to front high-throughput **vLLM** inference servers. It bridges autonomous AI coding agents (such as **Cline**, **Cursor**, **Roo Code**, **Mimo**, **LangChain**, and **LlamaIndex**) and production clients directly to your local GPU-accelerated LLMs.
+**Convertor vLLM** is an enterprise-grade API Gateway and Governance Platform designed to front high-throughput **vLLM** inference servers. It bridges autonomous AI coding agents (such as **Cline**, **Cursor**, **Roo Code**, **Mimo**, **LangChain**, and **LlamaIndex**) and production clients directly to your local GPU-accelerated LLMs.
 
 ---
 
@@ -107,7 +107,7 @@ convertot-vllm/
 2. **Docker Engine** & **Docker Compose** with `nvidia-container-toolkit` installed.
 
 ### 1. Launch Services
-Run single command to start both vLLM (GPU) and Convertot Gateway:
+Run single command to start both vLLM (GPU) and Convertor Gateway:
 
 ```bash
 docker compose up -d
@@ -142,7 +142,7 @@ Once loaded, access:
 | `HF_TOKEN` | `""` | Hugging Face Token (required for gated models like Llama 3) |
 | `HF_CACHE_DIR` | `~/.cache/huggingface` | Host directory to store downloaded model weights |
 | `TOOL_CALL_PARSER` | `hermes` | Parser for function calling (`hermes`, `mistral`, `llama3_json`) |
-| `GATEWAY_PORT` | `8080` | Port exposed by Convertot Gateway |
+| `GATEWAY_PORT` | `8080` | Port exposed by Convertor Gateway |
 | `ADMIN_USERNAME` | `admin` | Admin dashboard username |
 | `ADMIN_PASSWORD` | `admin123456` | Admin dashboard password |
 | `SESSION_SECRET` | `...` | Secret key for dashboard cookie encryption |
