@@ -61,8 +61,6 @@ services:
       - ${KV_CACHE_DTYPE:-fp8}
       - --gpu-memory-utilization
       - ${GPU_MEMORY_UTILIZATION:-0.95}
-      - --swap-space
-      - ${SWAP_SPACE:-64}
       - --cpu-offload-gb
       - "${CPU_OFFLOAD_GB:-0}"
       - --timeout-keep-alive
