@@ -56,20 +56,23 @@ class VLLMClient:
             headers["Authorization"] = f"Bearer {settings.vllm_api_key}"
         return headers
 
+    def _create_client(self, base_url: str) -> httpx.AsyncClient:
+        limits = httpx.Limits(
+            max_connections=settings.http_max_connections,
+            max_keepalive_connections=settings.http_max_keepalive,
+            keepalive_expiry=3.0,  # Must be strictly less than Uvicorn's 5.0s keepalive to prevent sending requests on half-closed sockets
+        )
+        return httpx.AsyncClient(
+            base_url=base_url,
+            timeout=self._build_timeout(),
+            limits=limits,
+            headers=self._get_headers(),
+        )
+
     async def start(self) -> None:
         """Initialize shared HTTP connection pool."""
         if self._client is None or self._client.is_closed:
-            limits = httpx.Limits(
-                max_connections=settings.http_max_connections,
-                max_keepalive_connections=settings.http_max_keepalive,
-                keepalive_expiry=3.0,  # Must be strictly less than Uvicorn's 5.0s keepalive to prevent sending requests on half-closed sockets
-            )
-            self._client = httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=self._build_timeout(),
-                limits=limits,
-                headers=self._get_headers(),
-            )
+            self._client = self._create_client(self.base_url)
 
     async def close(self) -> None:
         """Gracefully close HTTP connection pool."""
@@ -110,17 +113,7 @@ class VLLMClient:
 
         if self._client is None or self._client.is_closed:
             self.base_url = current_base
-            limits = httpx.Limits(
-                max_connections=settings.http_max_connections,
-                max_keepalive_connections=min(settings.http_max_keepalive, 20),
-                keepalive_expiry=30.0,
-            )
-            self._client = httpx.AsyncClient(
-                base_url=self.base_url,
-                timeout=self._build_timeout(),
-                limits=limits,
-                headers=self._get_headers(),
-            )
+            self._client = self._create_client(self.base_url)
         return self._client
 
     async def check_health(self) -> bool:
@@ -260,10 +253,12 @@ class VLLMClient:
 
             except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError, httpx.PoolTimeout) as exc:
                 last_error = exc
-                logger.warning(f"vLLM socket/protocol disconnect (attempt {attempt + 1}/{max_retries}): {format_vllm_error(exc)}")
                 self.reset_client()
                 if attempt < max_retries - 1:
-                    await asyncio.sleep(0.5 * (attempt + 1))
+                    retry_delay = 0.05 if attempt == 0 else 0.5 * attempt
+                    logger.warning(f"vLLM socket/protocol disconnect (attempt {attempt + 1}/{max_retries}), retrying: {format_vllm_error(exc)}")
+                    if retry_delay > 0:
+                        await asyncio.sleep(retry_delay)
                     continue
                 raise VLLMConnectionException(f"vLLM request error: {format_vllm_error(exc)}")
 
@@ -343,8 +338,10 @@ class VLLMClient:
             except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError, httpx.ConnectError, httpx.ConnectTimeout) as exc:
                 self.reset_client()
                 if not has_yielded and attempt < max_stream_retries - 1:
-                    logger.warning(f"vLLM stream socket disconnect before token yield (attempt {attempt + 1}/{max_stream_retries}): {format_vllm_error(exc)}")
-                    await asyncio.sleep(0.5 * (attempt + 1))
+                    retry_delay = 0.05 if attempt == 0 else 0.5 * attempt
+                    logger.warning(f"vLLM stream socket disconnect before token yield (attempt {attempt + 1}/{max_stream_retries}), retrying: {format_vllm_error(exc)}")
+                    if retry_delay > 0:
+                        await asyncio.sleep(retry_delay)
                     continue
                 raise VLLMConnectionException(f"Cannot connect to vLLM stream: {format_vllm_error(exc)}")
             except httpx.TimeoutException as exc:
