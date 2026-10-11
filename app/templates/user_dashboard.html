@@ -600,7 +600,7 @@
                 <span style="font-size: 12px; color: var(--text-muted);">منوی مدل‌ها:</span>
                 <select id="userModelSelector" onchange="onUserModelChange()" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); color: var(--text-main); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: var(--font-mono); outline: none; cursor: pointer;">
                     {% for b in backends | default([]) %}
-                    <option value="{{ b.id }}" data-short="{{ b.short_name }}" data-port="{{ b.port }}" data-role="{{ b.role }}" data-online="{{ '1' if b.is_online else '0' }}" data-status="{{ b.status_fa }}">{{ '🟢 ' if b.is_online else ('🟡 ' if b.status == 'loading' else '🔴 ') }}{{ b.short_name }} (پورت {{ b.port }})</option>
+                    <option value="{{ b.id }}" data-short="{{ b.short_name }}" data-role="{{ b.role }}" data-online="{{ '1' if b.is_online else '0' }}" data-status="{{ b.status_fa }}">{{ '🟢 ' if b.is_online else ('🟡 ' if b.status == 'loading' else '🔴 ') }}{{ b.short_name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -611,7 +611,6 @@
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span id="userModelStatusDot" class="pulse-dot {% if (backends | default([{}]))[0].is_online %}pulse-online{% else %}pulse-offline{% endif %}"></span>
                     <strong id="userModelShortTitle" style="color: #fff; font-size: 14px;">{{ (backends | default([{}]))[0].short_name | default('Qwen 3.8-27B') }}</strong>
-                    <span id="userModelPortBadge" style="background: rgba(30, 41, 59, 0.7); color: var(--text-muted); font-size: 11px; padding: 3px 8px; border-radius: 6px; font-family: var(--font-mono);">پورت {{ (backends | default([{}]))[0].port | default(8005) }}</span>
                     <span id="userModelStatusPill" style="font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; {% if (backends | default([{}]))[0].is_online %}background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3);{% else %}background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3);{% endif %}">
                         {{ (backends | default([{}]))[0].status_fa | default('آنلاین و آماده') }}
                     </span>
@@ -1238,20 +1237,17 @@
         const opt = sel.selectedOptions[0];
         const modelId = opt.value;
         const shortName = opt.getAttribute('data-short') || modelId;
-        const port = opt.getAttribute('data-port') || '';
         const role = opt.getAttribute('data-role') || '';
         const isOnline = opt.getAttribute('data-online') === '1';
         const statusFa = opt.getAttribute('data-status') || (isOnline ? 'آنلاین و آماده' : 'آفلاین');
 
         const shortTitle = document.getElementById('userModelShortTitle');
-        const portBadge = document.getElementById('userModelPortBadge');
         const idInput = document.getElementById('userModelIdInput');
         const roleDesc = document.getElementById('userModelRoleDesc');
         const pill = document.getElementById('userModelStatusPill');
         const dot = document.getElementById('userModelStatusDot');
 
         if (shortTitle) shortTitle.textContent = shortName;
-        if (portBadge) portBadge.textContent = 'پورت ' + port;
         if (idInput) idInput.value = modelId;
         if (roleDesc) roleDesc.textContent = role;
 
@@ -1299,7 +1295,7 @@
                 const currVal = sel.value;
                 sel.innerHTML = data.backends.map(b => {
                     const icon = b.is_online ? '🟢 ' : (b.status === 'loading' ? '🟡 ' : '🔴 ');
-                    return `<option value="${b.id}" data-short="${b.short_name}" data-port="${b.port}" data-role="${b.role}" data-online="${b.is_online ? '1' : '0'}" data-status="${b.status_fa}">${icon}${b.short_name} (پورت ${b.port})</option>`;
+                    return `<option value="${b.id}" data-short="${b.short_name}" data-role="${b.role}" data-online="${b.is_online ? '1' : '0'}" data-status="${b.status_fa}">${icon}${b.short_name}</option>`;
                 }).join('');
                 if (currVal) sel.value = currVal;
                 onUserModelChange();
