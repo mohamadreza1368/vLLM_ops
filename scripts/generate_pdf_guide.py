@@ -432,7 +432,7 @@ def build_html() -> str:
     <p>داشبورد کاربری به شما اجازه می‌دهد در هر لحظه وضعیت مصرف، سهمیه روزانه و مدل‌های آنلاین را بدون لاگین پیچیده مشاهده کنید.</p>
     <div class="callout-box">
         🌐 <strong>آدرس دسترسی به داشبورد:</strong>
-        <span class="code-tag" style="font-size: 9.5pt; margin-right: 8px;">http://&lt;آدرس-سرور&gt;:8080/dashboard</span>
+        <span class="code-tag" style="font-size: 9.5pt; margin-right: 8px;">http://172.25.47.2:8080/dashboard</span>
     </div>
 
     <div class="screenshot-card">
@@ -462,9 +462,9 @@ def build_html() -> str:
     </div>
 
     <h3>نحوه ثبت نام مستعار در ۳ مرحله ساده:</h3>
-    <p style="margin-bottom: 5px;"><span class="step-badge">۱</span> در بخش <strong>«انتخاب مدل اصلی»</strong>، مدل مورد نظر را انتخاب کنید (مثلاً Qwen).</p>
-    <p style="margin-bottom: 5px;"><span class="step-badge">۲</span> در کادر <strong>«نام مستعار دلخواه (Alias)»</strong>، نام مورد نظرتان را بنویسید (مثلاً: <code>fast-model</code> یا <code>my-qwen</code>).</p>
-    <p style="margin-bottom: 10px;"><span class="step-badge">۳</span> روی دکمه آبی‌رنگ <strong>«+ ثبت نام مستعار»</strong> کلیک کنید.</p>
+    <p style="margin-bottom: 5px;"><span class="step-badge">۱</span> در بخش <strong>«Target Model»</strong>، مدل مورد نظر را انتخاب کنید (مثلاً Qwen).</p>
+    <p style="margin-bottom: 5px;"><span class="step-badge">۲</span> در کادر <strong>«Alias Name»</strong>، نام مورد نظرتان را بنویسید (مثلاً: <code>fast-model</code> یا <code>my-qwen</code>).</p>
+    <p style="margin-bottom: 10px;"><span class="step-badge">۳</span> روی دکمه آبی‌رنگ <strong>«+ Create Alias»</strong> کلیک کنید.</p>
 
     <div class="callout-box tip">
         💡 <strong>نکته امنیتی و شخصی‌سازی:</strong> این نام مستعار فقط متعلق به کلید API اختصاصی شماست و برای سایر کاربران تداخلی ایجاد نمی‌کند. از این پس در هر برنامه‌ای کافی است همین نام کوتاه را وارد کنید.
@@ -478,7 +478,7 @@ def build_html() -> str:
     <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr); margin: 10px 0;">
         <div class="concept-card">
             <div class="concept-title">📍 ۱. آدرس سرور (Base URL)</div>
-            <div class="concept-body"><span class="code-tag">http://&lt;آدرس-سرور&gt;:8080/v1</span></div>
+            <div class="concept-body"><span class="code-tag">http://172.25.47.2:8080/v1</span></div>
         </div>
         <div class="concept-card accent-green">
             <div class="concept-title">🔑 ۲. کلید دسترسی (API Key)</div>
@@ -494,7 +494,7 @@ def build_html() -> str:
     <ul>
         <li>وارد بخش <strong>Settings</strong> برنامه شوید.</li>
         <li>ارائه‌دهنده (Provider) را روی <strong>OpenAI API</strong> بگذارید.</li>
-        <li>فیلد <strong>API Host / Base URL</strong> را برابر <code>http://&lt;آدرس-سرور&gt;:8080/v1</code> قرار دهید.</li>
+        <li>فیلد <strong>API Host / Base URL</strong> را برابر <code>http://172.25.47.2:8080/v1</code> قرار دهید.</li>
         <li>فیلد <strong>API Key</strong> را با کلید خودتان پر کنید و شروع به چت کنید!</li>
     </ul>
 
@@ -507,7 +507,7 @@ def build_html() -> str:
         <pre><span class="code-keyword">from</span> openai <span class="code-keyword">import</span> OpenAI
 
 client = OpenAI(
-    base_url=<span class="code-string">"http://&lt;آدرس-سرور&gt;:8080/v1"</span>,
+    base_url=<span class="code-string">"http://172.25.47.2:8080/v1"</span>,
     api_key=<span class="code-string">"sk-your-personal-api-key"</span>
 )
 
