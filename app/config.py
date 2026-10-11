@@ -108,15 +108,15 @@ class Settings:
 
     @property
     def default_rpm_limit(self) -> int:
-        return int(os.getenv("DEFAULT_RPM_LIMIT", "60"))
+        return int(os.getenv("DEFAULT_RPM_LIMIT", "120"))
 
     @property
     def max_concurrent_requests(self) -> int:
-        return max(1, int(os.getenv("MAX_CONCURRENT_REQUESTS", "20")))
+        return max(1, int(os.getenv("MAX_CONCURRENT_REQUESTS", "64")))
 
     @property
     def max_queue_size(self) -> int:
-        return max(1, int(os.getenv("MAX_QUEUE_SIZE", "200")))
+        return max(1, int(os.getenv("MAX_QUEUE_SIZE", "500")))
 
     @property
     def queue_type(self) -> str:
