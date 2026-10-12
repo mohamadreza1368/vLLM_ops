@@ -7,12 +7,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-    <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral', fontFamily: 'Vazirmatn' });</script>
     <style>
         @page {
             size: A4 portrait;
-            margin: 12mm 14mm 12mm 14mm;
+            margin: 14mm 14mm 14mm 14mm;
         }
 
         * {
@@ -23,10 +21,10 @@
 
         body {
             font-family: 'Vazirmatn', 'Segoe UI', Tahoma, -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #ffffff;
-            color: #1e293b;
-            line-height: 1.75;
-            font-size: 9.5pt;
+            background-color: #f8fafc;
+            color: #0f172a;
+            line-height: 1.7;
+            font-size: 9.2pt;
             direction: rtl;
             text-align: right;
             -webkit-print-color-adjust: exact;
@@ -34,66 +32,77 @@
         }
 
         code, pre {
-            font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
             direction: ltr;
             text-align: left;
         }
 
-        /* Header Banner */
-        .header-banner {
-            background: linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #4338ca 100%);
+        /* Header Document Hero */
+        .hero-banner {
+            background: linear-gradient(135deg, #090d16 0%, #111827 40%, #1e1b4b 100%);
             color: #ffffff;
-            padding: 24px 26px;
+            padding: 24px 28px;
             border-radius: 14px;
-            margin-bottom: 20px;
-            box-shadow: 0 10px 25px -5px rgba(67, 56, 202, 0.25);
+            margin-bottom: 18px;
+            border: 1px solid #312e81;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.4);
             page-break-inside: avoid;
         }
 
-        .header-badge {
-            display: inline-block;
-            background: rgba(255, 255, 255, 0.18);
-            color: #c7d2fe;
-            font-size: 8.5pt;
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(99, 102, 241, 0.2);
+            color: #a5b4fc;
+            font-size: 8pt;
             font-weight: 700;
             padding: 3px 12px;
             border-radius: 20px;
-            margin-bottom: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.25);
+            margin-bottom: 10px;
+            border: 1px solid rgba(165, 180, 252, 0.3);
         }
 
-        .header-title {
-            font-size: 16pt;
+        .hero-title {
+            font-size: 16.5pt;
             font-weight: 900;
             margin-bottom: 6px;
-            letter-spacing: -0.5px;
-            line-height: 1.4;
-        }
-
-        .header-desc {
-            font-size: 10pt;
-            color: #e0e7ff;
-            line-height: 1.6;
-            margin-bottom: 12px;
-        }
-
-        .header-meta {
-            display: flex;
-            gap: 15px;
-            flex-wrap: wrap;
-            background: rgba(0, 0, 0, 0.25);
-            padding: 8px 14px;
-            border-radius: 8px;
-            font-size: 8.5pt;
-            color: #c7d2fe;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .header-meta strong {
+            line-height: 1.35;
             color: #ffffff;
         }
 
-        /* Section Styling */
+        .hero-subtitle {
+            font-size: 9.8pt;
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        .hero-specs-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 8pt;
+        }
+
+        .spec-item span {
+            display: block;
+            color: #94a3b8;
+            font-size: 7.5pt;
+            margin-bottom: 2px;
+        }
+
+        .spec-item strong {
+            color: #38bdf8;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 8.5pt;
+        }
+
+        /* Section Cards */
         .section-card {
             background: #ffffff;
             border: 1px solid #e2e8f0;
@@ -101,7 +110,7 @@
             padding: 16px 20px;
             margin-bottom: 16px;
             page-break-inside: avoid;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
         }
 
         .section-header {
@@ -110,22 +119,22 @@
             gap: 10px;
             margin-bottom: 12px;
             padding-bottom: 8px;
-            border-bottom: 2px solid #f1f5f9;
+            border-bottom: 1.5px solid #f1f5f9;
         }
 
         .section-icon {
-            font-size: 18pt;
+            font-size: 17pt;
             line-height: 1;
         }
 
         .section-title {
-            font-size: 12.5pt;
+            font-size: 12pt;
             font-weight: 800;
             color: #0f172a;
         }
 
         .section-subtitle {
-            font-size: 8.5pt;
+            font-size: 8.2pt;
             color: #64748b;
             font-weight: 500;
             margin-right: auto;
@@ -141,88 +150,147 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            margin: 10px 0 14px 0;
-            font-size: 8.8pt;
+            margin: 10px 0 12px 0;
+            font-size: 8.5pt;
         }
 
         th {
-            background-color: #f8fafc;
+            background-color: #f1f5f9;
             color: #1e293b;
             font-weight: 700;
             text-align: right;
-            padding: 8px 12px;
+            padding: 7px 10px;
             border-bottom: 2px solid #cbd5e1;
         }
 
         td {
-            padding: 8px 12px;
+            padding: 7px 10px;
             border-bottom: 1px solid #e2e8f0;
             vertical-align: middle;
         }
 
         tr:nth-child(even) {
-            background-color: #fbfcfe;
+            background-color: #f8fafc;
+        }
+
+        /* Vector SVG Diagram Styles */
+        .svg-container {
+            width: 100%;
+            margin: 12px 0;
+            display: flex;
+            justify-content: center;
+            page-break-inside: avoid;
+        }
+
+        .svg-container svg {
+            width: 100%;
+            height: auto;
+            max-width: 720px;
+            display: block;
+        }
+
+        /* Vector UI Mockup Cards */
+        .mockup-window {
+            background: #090d16;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 12px 0;
+            box-shadow: 0 8px 20px -4px rgba(0,0,0,0.3);
+            page-break-inside: avoid;
+        }
+
+        .mockup-header {
+            background: #0f172a;
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .mockup-dots {
+            display: flex;
+            gap: 6px;
+        }
+
+        .mockup-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .mockup-title {
+            color: #94a3b8;
+            font-size: 7.5pt;
+            font-family: 'JetBrains Mono', monospace;
+            direction: ltr;
+        }
+
+        .mockup-body {
+            padding: 14px 16px;
+            color: #f8fafc;
         }
 
         /* Callouts / Alerts */
-        .alert-box {
+        .callout {
             padding: 10px 14px;
             border-radius: 8px;
             margin: 10px 0;
-            font-size: 8.8pt;
+            font-size: 8.5pt;
             display: flex;
             align-items: flex-start;
             gap: 10px;
         }
 
-        .alert-info {
-            background-color: #eff6ff;
-            border-right: 4px solid #3b82f6;
-            color: #1e40af;
+        .callout-purple {
+            background: #f5f3ff;
+            border-right: 4px solid #6366f1;
+            color: #3730a3;
         }
 
-        .alert-warning {
-            background-color: #fefce8;
-            border-right: 4px solid #eab308;
-            color: #854d0e;
+        .callout-amber {
+            background: #fffbeb;
+            border-right: 4px solid #f59e0b;
+            color: #92400e;
         }
 
-        .alert-success {
-            background-color: #f0fdf4;
-            border-right: 4px solid #22c55e;
-            color: #166534;
+        .callout-blue {
+            background: #f0f9ff;
+            border-right: 4px solid #0284c7;
+            color: #075985;
         }
 
-        .alert-purple {
-            background-color: #faf5ff;
-            border-right: 4px solid #a855f7;
-            color: #6b21a8;
+        .callout-green {
+            background: #f0fdf4;
+            border-right: 4px solid #10b981;
+            color: #065f46;
         }
 
         /* Code Blocks */
         pre {
-            background-color: #0f172a;
-            color: #f8fafc;
+            background-color: #090d16;
+            color: #e2e8f0;
             padding: 12px 14px;
             border-radius: 8px;
             overflow-x: auto;
-            font-size: 8pt;
+            font-size: 7.8pt;
             line-height: 1.5;
-            margin: 8px 0 12px 0;
-            border: 1px solid #334155;
+            margin: 8px 0 10px 0;
+            border: 1px solid #1e293b;
         }
 
         code.inline {
             background-color: #f1f5f9;
-            color: #4338ca;
+            color: #4f46e5;
             padding: 2px 6px;
             border-radius: 4px;
-            font-size: 8.5pt;
+            font-size: 8pt;
             font-weight: 600;
             border: 1px solid #e2e8f0;
         }
 
-        /* Agent Card Grid */
+        /* Agent 2-Col Grid */
         .agent-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -230,16 +298,16 @@
             margin: 10px 0;
         }
 
-        .agent-card {
+        .agent-box {
             border: 1px solid #e2e8f0;
             border-radius: 8px;
             padding: 12px;
-            background: #fafafa;
+            background: #ffffff;
         }
 
-        .agent-card-title {
+        .agent-box-title {
             font-weight: 700;
-            font-size: 10pt;
+            font-size: 9.5pt;
             color: #0f172a;
             display: flex;
             align-items: center;
@@ -247,38 +315,13 @@
             margin-bottom: 6px;
         }
 
-        .agent-card-badge {
-            font-size: 7.5pt;
+        .agent-pill {
+            font-size: 7pt;
             background: #e0e7ff;
             color: #3730a3;
             padding: 1px 7px;
-            border-radius: 12px;
+            border-radius: 10px;
             font-weight: 600;
-        }
-
-        .param-list {
-            list-style: none;
-            font-size: 8.2pt;
-            color: #475569;
-        }
-
-        .param-list li {
-            margin-bottom: 4px;
-        }
-
-        .param-list strong {
-            color: #1e293b;
-        }
-
-        /* Images */
-        .doc-image {
-            max-width: 100%;
-            height: auto;
-            border-radius: 8px;
-            border: 1px solid #cbd5e1;
-            margin: 8px 0;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-            display: block;
         }
 
         /* FAQ Details */
@@ -288,7 +331,7 @@
             padding: 8px 12px;
             margin-bottom: 6px;
             background: #ffffff;
-            font-size: 8.8pt;
+            font-size: 8.5pt;
         }
 
         summary {
@@ -300,99 +343,145 @@
 
         details[open] summary {
             margin-bottom: 6px;
-            color: #4338ca;
+            color: #4f46e5;
         }
 
-        /* Footer */
-        .footer-banner {
+        .doc-footer {
             text-align: center;
             font-size: 8pt;
             color: #64748b;
-            margin-top: 20px;
+            margin-top: 18px;
             padding-top: 10px;
             border-top: 1px solid #e2e8f0;
             page-break-inside: avoid;
-        }
-
-        .mermaid {
-            margin: 10px 0;
-            display: flex;
-            justify-content: center;
         }
     </style>
 </head>
 <body>
 
-    <!-- Header Banner -->
-    <div class="header-banner">
-        <div class="header-badge">مستندات فنی و مهندسی نرم‌افزار — ویژه برنامه‌نویسان و تیم‌های توسعه</div>
-        <h1 class="header-title">راهنمای اتصال و استفاده از سامانه Convertor AI در ایجنت‌های کدنویسی</h1>
-        <div class="header-desc">
-            پیکربندی گام‌به‌گام ایجنت‌های خودکار و دستیارهای برنامه‌نویسی نظیر Cline، Roo Code، Continue.dev، Aider، Cursor و اسکریپت‌های پایتون با بهره‌گیری از شتاب‌دهنده KV Cache و حریم خصوصی ۱۰۰٪ سازمانی.
+    <!-- Header Document Hero -->
+    <div class="hero-banner">
+        <div class="hero-pill">
+            <span>⚡</span>
+            <span>مستندات مهندسی نرم‌افزار — ویژه توسعه‌دهندگان و ایجنت‌های کدنویسی هوشمند</span>
         </div>
-        <div class="header-meta">
-            <div>🌐 <strong>Base URL:</strong> <code style="color: #a5f3fc;">http://172.25.47.2:8080/v1</code></div>
-            <div>📊 <strong>User Dashboard:</strong> <code style="color: #a5f3fc;">http://172.25.47.2:8080/dashboard</code></div>
-            <div>🤖 <strong>Default Model:</strong> <code style="color: #a5f3fc;">Qwen/Qwen3.8-27B-FP8</code></div>
-            <div>⚡ <strong>Protocol:</strong> <code>OpenAI Compatible (SSE Streaming)</code></div>
+        <h1 class="hero-title">راهنمای اتصال و استفاده از سامانه Convertor AI در ایجنت‌های کدنویسی</h1>
+        <div class="hero-subtitle">
+            پیکربندی گام‌به‌گام و مصور ایجنت‌های خودکار و ادیتورها (Cline، Roo Code، Continue.dev، Aider، Cursor و اسکریپت‌های پایتون) با شتاب‌دهنده سخت‌افزاری KV Cache و امنیت ۱۰۰٪ سازمانی.
+        </div>
+        <div class="hero-specs-grid">
+            <div class="spec-item">
+                <span>آدرس پایه سرویس (Base URL):</span>
+                <strong>http://172.25.47.2:8080/v1</strong>
+            </div>
+            <div class="spec-item">
+                <span>داشبورد مانیتورینگ آنلاین:</span>
+                <strong>http://172.25.47.2:8080/dashboard</strong>
+            </div>
+            <div class="spec-item">
+                <span>مدل پیش‌فرض سرور:</span>
+                <strong>Qwen/Qwen3.8-27B-FP8</strong>
+            </div>
+            <div class="spec-item">
+                <span>پروتکل و فرمت استریم:</span>
+                <strong style="color: #34d399;">OpenAI Compatible / SSE</strong>
+            </div>
         </div>
     </div>
 
-    <!-- Section 1: Overview & Architecture -->
+    <!-- Section 1: Architecture & Value -->
     <div class="section-card">
         <div class="section-header">
             <span class="section-icon">🎯</span>
-            <h2 class="section-title">۱. معرفی و ارزش افزوده برای ایجنت‌های کدنویسی (Architecture & Value)</h2>
-            <span class="section-subtitle">چرا این درگاه برای ابزارهای توسعه ایده‌آل است؟</span>
+            <h2 class="section-title">۱. معماری درگاه و ارزش افزوده برای ایجنت‌های کدنویسی</h2>
+            <span class="section-subtitle">چرا این درگاه برای لوپ‌های سنگین توسعه ایده‌آل است؟</span>
         </div>
         <p>
-            توسعه‌دهندگان امروزی از <strong>ایجنت‌های کدنویسی خودمختار (Autonomous Coding Agents)</strong> برای تحلیل درخت پروژه، خواندن چندین فایل سورس، نوشتن تست و رفع باگ‌های پیچیده استفاده می‌کنند. این ایجنت‌ها رفتاری متفاوت از چت‌بات‌های متنی عادی دارند: در هر دور (Turn) از تعامل، صدها خط از فایل‌های باز، تاریخچه چت و ساختار پروژه مجدداً به سرور ارسال می‌شود.
+            توسعه‌دهندگان امروزی از <strong>ایجنت‌های کدنویسی خودمختار (Autonomous Coding Agents)</strong> برای تحلیل درخت پروژه، خواندن چندین فایل سورس، نوشتن تست‌های واحد و اصلاح خودکار باگ‌ها استفاده می‌کنند. این ایجنت‌ها در هر گام تعامل، صدها خط از فایل‌های باز، قوانین پروژه و سابقه چت را مجدداً ارسال می‌نمایند.
         </p>
 
-        <div class="mermaid">
-        flowchart LR
-            subgraph IDE ["محیط توسعه شما (VS Code / JetBrains / Terminal)"]
-                C1["Cline / Roo Code"]
-                C2["Continue.dev"]
-                C3["Aider CLI"]
-                C4["Cursor"]
-            end
+        <!-- Vector SVG Architecture Diagram -->
+        <div class="svg-container">
+            <svg viewBox="0 0 760 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="ideGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#1e1b4b"/>
+                        <stop offset="100%" stop-color="#312e81"/>
+                    </linearGradient>
+                    <linearGradient id="gwGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#0f172a"/>
+                        <stop offset="100%" stop-color="#1e293b"/>
+                    </linearGradient>
+                    <linearGradient id="gpuGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#064e3b"/>
+                        <stop offset="100%" stop-color="#047857"/>
+                    </linearGradient>
+                </defs>
 
-            subgraph GW ["درگاه Convertor vLLM Gateway (172.25.47.2:8080)"]
-                AUTH["احراز هویت و سهمیه توکن"]
-                ALIAS["نگاشت نام مستعار (Model Aliases)"]
-                APC["شتاب‌دهنده پرسرعت KV Cache (APC)"]
-                QUEUE["صف اولویت‌دار ریکوئست‌ها"]
-            end
+                <!-- Box 1: Developer IDEs -->
+                <rect x="10" y="15" width="200" height="190" rx="10" fill="url(#ideGrad)" stroke="#4338ca" stroke-width="1.5"/>
+                <text x="110" y="42" fill="#c7d2fe" font-size="12" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">محیط توسعه شما (IDEs & CLI)</text>
+                
+                <rect x="25" y="58" width="170" height="26" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                <text x="110" y="75" fill="#f8fafc" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">🤖 Cline / Roo Code (VS Code)</text>
 
-            subgraph GPU ["کلاستر اختصاصی کارت‌های گرافیک GPU"]
-                VLLM["Qwen 2.5 / 3.8 FP8 Engine"]
-            end
+                <rect x="25" y="94" width="170" height="26" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                <text x="110" y="111" fill="#f8fafc" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">⚡ Continue.dev (VS & JetBrains)</text>
 
-            IDE -->|"OpenAI API (/v1/chat/completions)"| GW
-            GW -->|"پایدار، بدون تاخیر، ایزوله"| GPU
+                <rect x="25" y="130" width="170" height="26" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                <text x="110" y="147" fill="#f8fafc" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">💻 Aider (Terminal & Git)</text>
+
+                <rect x="25" y="166" width="170" height="26" rx="6" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+                <text x="110" y="183" fill="#f8fafc" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">🎯 Cursor & Python Scripts</text>
+
+                <!-- Arrow 1 -->
+                <path d="M 215 110 L 265 110" stroke="#6366f1" stroke-width="2.5" stroke-dasharray="4 4"/>
+                <polygon points="268,110 260,105 260,115" fill="#6366f1"/>
+                <rect x="218" y="85" width="46" height="18" rx="4" fill="#312e81"/>
+                <text x="241" y="98" fill="#e0e7ff" font-size="8" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">/v1 API</text>
+
+                <!-- Box 2: Gateway -->
+                <rect x="275" y="15" width="250" height="190" rx="10" fill="url(#gwGrad)" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="400" y="42" fill="#7dd3fc" font-size="12" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">درگاه هوشمند Convertor Gateway</text>
+
+                <rect x="290" y="58" width="220" height="26" rx="6" fill="#0b1329" stroke="#0284c7" stroke-width="1"/>
+                <text x="400" y="75" fill="#38bdf8" font-size="9.5" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">⚡ شتاب‌دهنده پرسرعت KV Cache (APC)</text>
+
+                <rect x="290" y="94" width="220" height="26" rx="6" fill="#0b1329" stroke="#334155" stroke-width="1"/>
+                <text x="400" y="111" fill="#e2e8f0" font-size="9.5" text-anchor="middle" font-family="Vazirmatn">🏷️ موتور نگاشت نام مستعار (Model Aliases)</text>
+
+                <rect x="290" y="130" width="220" height="26" rx="6" fill="#0b1329" stroke="#334155" stroke-width="1"/>
+                <text x="400" y="147" fill="#e2e8f0" font-size="9.5" text-anchor="middle" font-family="Vazirmatn">🔒 اعتبارسنجی کلید API و سهمیه توکن</text>
+
+                <rect x="290" y="166" width="220" height="26" rx="6" fill="#0b1329" stroke="#334155" stroke-width="1"/>
+                <text x="400" y="183" fill="#e2e8f0" font-size="9.5" text-anchor="middle" font-family="Vazirmatn">⏱️ صف اولویت‌دار درخواست‌ها (Priority Queue)</text>
+
+                <!-- Arrow 2 -->
+                <path d="M 530 110 L 575 110" stroke="#34d399" stroke-width="2.5" stroke-dasharray="4 4"/>
+                <polygon points="578,110 570,105 570,115" fill="#34d399"/>
+                <rect x="532" y="85" width="44" height="18" rx="4" fill="#064e3b"/>
+                <text x="554" y="98" fill="#a7f3d0" font-size="8" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">vLLM IPC</text>
+
+                <!-- Box 3: GPU Cluster -->
+                <rect x="585" y="15" width="165" height="190" rx="10" fill="url(#gpuGrad)" stroke="#10b981" stroke-width="1.5"/>
+                <text x="667" y="42" fill="#a7f3d0" font-size="12" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">موتور پردازش گرافیکی GPU</text>
+
+                <rect x="600" y="65" width="135" height="42" rx="6" fill="#022c22" stroke="#059669" stroke-width="1"/>
+                <text x="667" y="84" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">Qwen 2.5 / 3.8</text>
+                <text x="667" y="99" fill="#a7f3d0" font-size="8" text-anchor="middle" font-family="JetBrains Mono">FP8 High-Speed</text>
+
+                <rect x="600" y="125" width="135" height="60" rx="6" fill="#022c22" stroke="#059669" stroke-width="1"/>
+                <text x="667" y="145" fill="#6ee7b7" font-size="9" font-weight="bold" text-anchor="middle" font-family="Vazirmatn">حافظه پیشرفته VRAM</text>
+                <text x="667" y="162" fill="#a7f3d0" font-size="8" text-anchor="middle" font-family="Vazirmatn">مدیریت خودکار PagedAttention</text>
+                <text x="667" y="176" fill="#34d399" font-size="7.5" text-anchor="middle" font-family="Vazirmatn">تاخیر صفر در خواندن مجدد</text>
+            </svg>
         </div>
 
-        <div class="alert-box alert-purple">
-            <span style="font-size: 16pt;">⚡</span>
+        <div class="callout callout-purple">
+            <span style="font-size: 15pt;">⚡</span>
             <div>
-                <strong>شتاب‌دهنده شگفت‌انگیز KV Cache (Automatic Prefix Caching):</strong><br>
-                ایجنت‌های کدنویسی متن دستورالعمل‌های پایه (System Prompts) و درخت فایل‌ها را در هر پیام مجدداً تکرار می‌کنند. سامانه با کش کردن این پیشوندها در حافظه فوق‌سریع GPU، زمان پاسخ‌دهی ایجنت را تا <strong>۵ الی ۱۰ برابر سریع‌تر</strong> کرده و سربار پردازش را به صفر نزدیک می‌کند!
-            </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px;">
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
-                <strong style="color: #0f172a; font-size: 9pt; display: block; margin-bottom: 4px;">🔒 امنیت ۱۰۰٪ کدهای سورس</strong>
-                <span style="font-size: 8pt; color: #64748b;">کدهای محرمانه و ساختار دیتابیس هرگز از شبکه داخلی سازمان خارج نشده و به سرورهای خارجی ارسال نمی‌شوند.</span>
-            </div>
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
-                <strong style="color: #0f172a; font-size: 9pt; display: block; margin-bottom: 4px;">🏷️ سازگاری کامل با Model Aliases</strong>
-                <span style="font-size: 8pt; color: #64748b;">امکان نگاشت نام‌های دلخواه مانند <code>gpt-4o</code> یا <code>claude-3-5-sonnet</code> برای ایجنت‌های حساس به نام مدل.</span>
-            </div>
-            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
-                <strong style="color: #0f172a; font-size: 9pt; display: block; margin-bottom: 4px;">🔔 هشدار هوشمند ویندوز در ۸۵٪ و ۱۰۰٪</strong>
-                <span style="font-size: 8pt; color: #64748b;">آلارم صوتی و پاپ‌آپ گوشه ویندوز شما را قبل از توقف ناگهانی تسک در ادیتور کد مطلع می‌سازد.</span>
+                <strong>شتاب‌دهنده پرسرعت KV Cache (Automatic Prefix Caching):</strong><br>
+                ایجنت‌های کدنویسی فایل‌های پروژه و دستورات راهنما را در هر مرحله ارسال می‌کنند. درگاه Convertor این پیشوندها را در حافظه فوق‌سریع کارت‌های گرافیک نگهداری می‌کند؛ در نتیجه در مراحل بعدی، توکن‌ها بدون پردازش مجدد از کش خوانده شده و سرعت پاسخ‌دهی تا <strong>۵ الی ۱۰ برابر سریع‌تر</strong> می‌شود!
             </div>
         </div>
     </div>
@@ -401,108 +490,97 @@
     <div class="section-card">
         <div class="section-header">
             <span class="section-icon">⚙️</span>
-            <h2 class="section-title">۲. مشخصات پایه اتصال به درگاه (Connection Specs)</h2>
-            <span class="section-subtitle">پارامترهای عمومی مورد نیاز در تمام ابزارها</span>
+            <h2 class="section-title">۲. پارامترهای اصلی اتصال (Connection Specs)</h2>
+            <span class="section-subtitle">مقادیر استاندارد و مورد نیاز جهت وارد کردن در تنظیمات ایجنت‌ها</span>
         </div>
-        
+
         <table>
             <thead>
                 <tr>
-                    <th>نام فیلد در تنظیمات ایجنت</th>
-                    <th>مقدار صحیح برای این سرور</th>
-                    <th>توضیحات و نکات کلیدی</th>
+                    <th style="width: 25%;">نام فیلد در تنظیمات ایجنت</th>
+                    <th style="width: 35%;">مقدار صحیح برای این سرور</th>
+                    <th style="width: 40%;">نکات و توصیه‌های فنی</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
                     <td><strong>API Provider / Type</strong></td>
                     <td><code class="inline">OpenAI Compatible</code> یا <code class="inline">Generic OpenAI</code></td>
-                    <td>پروتکل رسمی استاندارد چت OpenAI با متد <code class="inline">/v1/chat/completions</code></td>
+                    <td>پروتکل رسمی چت استاندارد با اندپوینت <code class="inline">/v1/chat/completions</code></td>
                 </tr>
                 <tr>
                     <td><strong>Base URL / API Host</strong></td>
                     <td><code class="inline">http://172.25.47.2:8080/v1</code></td>
-                    <td>حتماً دقت فرمایید پسوند <code class="inline">/v1</code> در انتهای آدرس قید شده باشد.</td>
+                    <td>دقت فرمایید پسوند <code class="inline">/v1</code> حتماً در انتهای آدرس قید شود.</td>
                 </tr>
                 <tr>
                     <td><strong>API Key</strong></td>
                     <td><code class="inline">sk-...</code></td>
-                    <td>کلید رمزی اختصاصی شما که دارای سهمیه مصرف روزانه است.</td>
+                    <td>کلید رمزی اختصاصی که سهمیه توکن شما روی آن تعریف شده است.</td>
                 </tr>
                 <tr>
                     <td><strong>Model ID / Name</strong></td>
                     <td><code class="inline">Qwen/Qwen3.8-27B-FP8</code></td>
-                    <td>نام مدل فعال (یا هر Alias که در داشبورد ثبت کرده‌اید).</td>
+                    <td>شناسه مدل اصلی سرور (یا هر نام مستعار که در داشبورد تعریف کرده‌اید).</td>
                 </tr>
                 <tr>
                     <td><strong>Context Window Size</strong></td>
                     <td><code class="inline">32768</code> (یا <code class="inline">65536</code>)</td>
-                    <td>حداکثر سقف پنجره زمینه جهت خواندن فایل‌های پروژه.</td>
+                    <td>سقف پنجره زمینه جهت خواندن کدهای چند فایلی و لاگ‌ها.</td>
                 </tr>
                 <tr>
                     <td><strong>Max Output Tokens</strong></td>
                     <td><code class="inline">4096</code> تا <code class="inline">8192</code></td>
-                    <td>حداکثر طول کد تولید شده در هر پاسخ.</td>
+                    <td>حداکثر طول کد تولید شده در هر درخواست.</td>
                 </tr>
                 <tr>
                     <td><strong>Temperature</strong></td>
-                    <td><code class="inline">0.0</code> تا <code class="inline">0.2</code></td>
-                    <td>دمای پایین برای کدنویسی قطعی، بدون توهم و با رعایت دقیق سینتکس پیشنهاد می‌شود.</td>
+                    <td><code class="inline">0.0</code> تا <code class="inline">0.15</code></td>
+                    <td>دمای نزدیک به صفر باعث کدنویسی قطعی، دقیق و بدون توهم نحوی می‌شود.</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
-    <!-- Section 3: Agent Setup Guides -->
+    <!-- Section 3: Step-by-Step Setup Guides -->
     <div class="section-card">
         <div class="section-header">
             <span class="section-icon">🛠️</span>
             <h2 class="section-title">۳. راهنمای گام‌به‌گام راه‌اندازی در معروف‌ترین ایجنت‌ها</h2>
-            <span class="section-subtitle">Cline, Roo Code, Continue, Aider, Cursor & Python</span>
+            <span class="section-subtitle">پیکربندی عملیاتی Cline، Continue، Aider، Cursor و اسکریپت‌ها</span>
         </div>
 
-        <!-- 1. Cline -->
-        <div style="margin-bottom: 16px;">
-            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>🤖 ۱. تنظیم ایجنت Cline (در ادیتور VS Code)</span>
-                <span class="agent-card-badge">محبوب‌ترین ایجنت خودکار</span>
-            </h3>
-            <p><strong>Cline</strong> قادر است فایل‌های پروژه را بخواند، ویرایش کند، دستورات تست را در ترمینال اجرا کرده و خطاها را تا زمان برطرف شدن دنبال کند.</p>
-            <ol style="margin-right: 20px; font-size: 8.8pt; color: #334155; margin-bottom: 8px;">
-                <li>در سایدبار VS Code، روی آیکون <strong>Cline</strong> کلیک کرده و دکمه <strong>چرخ‌دنده ⚙️ (Settings)</strong> را بزنید.</li>
-                <li>منوی کشویی <strong>API Provider</strong> را روی <strong>OpenAI Compatible</strong> بگذارید.</li>
-                <li>فیلدها را به این صورت پر کنید:
-                    <ul style="margin-right: 18px; margin-top: 4px;">
+        <!-- 1. Cline Setup -->
+        <div style="margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <h3 style="color: #0f172a; font-size: 10.5pt; font-weight: 800;">۱. تنظیم ایجنت Cline (در ادیتور VS Code)</h3>
+                <span class="agent-pill">محبوب‌ترین ایجنت خودمختار</span>
+            </div>
+            <p><strong>Cline</strong> قادر است کل مخزن را تحلیل کند، فایل بسازد یا ویرایش کند و با اجرای دستورات تست، مشکلات را پیگیری نماید:</p>
+            <ol style="margin-right: 18px; font-size: 8.5pt; color: #334155; line-height: 1.7;">
+                <li>در سایدبار ادیتور VS Code، روی آیکون <strong>Cline</strong> کلیک کرده و وارد <strong>تنظیمات ⚙️ (Settings)</strong> شوید.</li>
+                <li>گزینه <strong>API Provider</strong> را روی <strong>OpenAI Compatible</strong> بگذارید.</li>
+                <li>فیلدها را با مقادیر زیر پر کنید:
+                    <ul style="margin-right: 16px; margin-top: 3px;">
                         <li><strong>Base URL:</strong> <code class="inline">http://172.25.47.2:8080/v1</code></li>
                         <li><strong>API Key:</strong> کلید اختصاصی شما (<code class="inline">sk-...</code>)</li>
                         <li><strong>Model ID:</strong> <code class="inline">Qwen/Qwen3.8-27B-FP8</code></li>
                     </ul>
                 </li>
-                <li>در بخش تنظیمات مدل، <strong>Context Window</strong> را برابر با <code class="inline">32768</code> و <strong>Max Output</strong> را <code class="inline">4096</code> قرار دهید.</li>
-                <li>روی دکمه <strong>Done</strong> کلیک کنید. حالا می‌توانید با Cline شروع به بازنویسی ماژول‌ها و تست‌نویسی کنید!</li>
+                <li>در بخش تنظیمات پیشرفته مدل، <strong>Context Window</strong> را روی <code class="inline">32768</code> و <strong>Max Tokens</strong> را روی <code class="inline">4096</code> بگذارید.</li>
+                <li>دکمه <strong>Done</strong> را بزنید. حال تسک خود را بنویسید (مثلاً: <em>«این ماژول را ریفکتور کن و تست‌های واحد بنویس»</em>).</li>
             </ol>
         </div>
 
         <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
 
-        <!-- 2. Roo Code -->
-        <div style="margin-bottom: 16px;">
-            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>🦘 ۲. تنظیم ایجنت Roo Code (Roo-Cline)</span>
-                <span class="agent-card-badge">پشتیبانی از مودهای معمار و کدنویس</span>
-            </h3>
-            <p>در پنل تنظیمات Roo Code، تب <strong>Providers</strong> را باز کرده و <strong>OpenAI Compatible</strong> را انتخاب کنید. همانند Cline مقادیر آدرس سرور و کلید را جای‌گذاری نمایید. می‌توانید در مود <strong>Code Mode</strong> دمای 0.1 و در مود <strong>Architect Mode</strong> دمای 0.2 را قرار دهید.</p>
-        </div>
-
-        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
-
-        <!-- 3. Continue.dev -->
-        <div style="margin-bottom: 16px;">
-            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>⚡ ۳. تنظیم Continue.dev (در VS Code و JetBrains)</span>
-                <span class="agent-card-badge">چت کناری + تب Autocomplete</span>
-            </h3>
-            <p>در فایل پیکربندی <code class="inline">~/.continue/config.json</code> یا با کلیک روی چرخ‌دنده در پنل Continue، پیکربندی زیر را جایگزین کنید:</p>
+        <!-- 2. Continue.dev Setup -->
+        <div style="margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <h3 style="color: #0f172a; font-size: 10.5pt; font-weight: 800;">۲. تنظیم اکستنشن Continue.dev (در VS Code و JetBrains)</h3>
+                <span class="agent-pill">چت کناری + تب Autocomplete</span>
+            </div>
+            <p>در فایل کانفیگ <code class="inline">~/.continue/config.json</code> یا با کلیک روی چرخ‌دنده در پنل Continue، پیکربندی زیر را قرار دهید:</p>
 
 <pre><code class="language-json">{
   "models": [
@@ -527,25 +605,25 @@
     "apiKey": "sk-your-personal-api-key"
   }
 }</code></pre>
-            <div class="alert-box alert-info">
+            <div class="callout callout-blue">
                 <span>💡</span>
-                <div><strong>کلید میانبر ویرایش درون‌برنامه‌ای (Inline Edit):</strong> در ادیتور کد، هر بخشی را انتخاب کرده و <code class="inline">Ctrl + I</code> بزنید تا مدل مستقیماً کد را ویرایش کند.</div>
+                <div><strong>کلید میانبر ویرایش درون‌برنامه‌ای (Inline Edit):</strong> در ادیتور کد، هر کدی را انتخاب کرده و <code class="inline">Ctrl + I</code> بزنید تا مدل درجا کد را اصلاح کند.</div>
             </div>
         </div>
 
         <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
 
-        <!-- 4. Aider -->
-        <div style="margin-bottom: 16px;">
-            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
-                <span>💻 ۴. تنظیم Aider (دستیار هوش مصنوعی ترمینال و Git)</span>
-                <span class="agent-card-badge">اتصال خودکار به کامیت‌های Git</span>
-            </h3>
-            <p>دستور زیر را در ترمینال ریشه پروژه خود اجرا کنید:</p>
+        <!-- 3. Aider Setup -->
+        <div style="margin-bottom: 14px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                <h3 style="color: #0f172a; font-size: 10.5pt; font-weight: 800;">۳. تنظیم Aider (دستیار هوش مصنوعی ترمینال و Git)</h3>
+                <span class="agent-pill">کامیت خودکار در مخزن Git</span>
+            </div>
+            <p>برای اجرای Aider با اتصال به سرور سازمان، دستور زیر را در خط فرمان پوشه پروژه بزنید:</p>
 <pre><code class="language-bash">aider --openai-api-base http://172.25.47.2:8080/v1 \
       --openai-api-key sk-your-api-key \
       --model openai/Qwen/Qwen3.8-27B-FP8</code></pre>
-            <p>یا برای جلوگیری از تایپ هرباره، فایلی به نام <code class="inline">.aider.conf.yml</code> بسازید:</p>
+            <p>یا برای اجرای دائمی بدون نیاز به تایپ پارامترها، یک فایل به نام <code class="inline">.aider.conf.yml</code> در پروژه بسازید:</p>
 <pre><code class="language-yaml">openai-api-base: http://172.25.47.2:8080/v1
 openai-api-key: sk-your-personal-api-key
 model: openai/Qwen/Qwen3.8-27B-FP8
@@ -555,25 +633,25 @@ auto-commits: true</code></pre>
 
         <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
 
-        <!-- 5. Cursor & Python -->
+        <!-- 4. Cursor & Python Grid -->
         <div class="agent-grid">
-            <div class="agent-card">
-                <div class="agent-card-title">
-                    <span>🎯 ۵. ادیتور Cursor</span>
+            <div class="agent-box">
+                <div class="agent-box-title">
+                    <span>🎯 ۴. تنظیم Cursor IDE</span>
                 </div>
-                <ul class="param-list">
-                    <li>۱. به <strong>Settings -> Models</strong> بروید.</li>
-                    <li>۲. کلید خود را در <strong>OpenAI API Key</strong> وارد کنید.</li>
-                    <li>۳. گزینه <strong>Override OpenAI Base URL</strong> را فعال کرده و قرار دهید:
+                <ol style="margin-right: 14px; font-size: 8pt; color: #475569; line-height: 1.6;">
+                    <li>به مسیر <strong>Settings -> Models</strong> بروید.</li>
+                    <li>کلید خود را در <strong>OpenAI API Key</strong> وارد کنید.</li>
+                    <li>گزینه <strong>Override OpenAI Base URL</strong> را فعال کرده و آدرس زیر را قرار دهید:
                         <code class="inline" style="display:block; margin: 3px 0;">http://172.25.47.2:8080/v1</code>
                     </li>
-                    <li>۴. مدل <code class="inline">Qwen/Qwen3.8-27B-FP8</code> را اضافه کنید.</li>
-                </ul>
+                    <li>مدل <code class="inline">Qwen/Qwen3.8-27B-FP8</code> را اضافه کنید.</li>
+                </ol>
             </div>
 
-            <div class="agent-card">
-                <div class="agent-card-title">
-                    <span>🐍 ۶. اسکریپت‌های پایتون و فریم‌ورک‌ها</span>
+            <div class="agent-box">
+                <div class="agent-box-title">
+                    <span>🐍 ۵. اسکریپت‌های پایتون و فریم‌ورک‌ها</span>
                 </div>
 <pre style="margin: 0; padding: 8px;"><code class="language-python">from openai import OpenAI
 client = OpenAI(
@@ -589,76 +667,178 @@ res = client.chat.completions.create(
         </div>
     </div>
 
-    <!-- Section 4: Model Aliases -->
+    <!-- Section 4: Model Aliases with Vector Mockup -->
     <div class="section-card">
         <div class="section-header">
             <span class="section-icon">🏷️</span>
-            <h2 class="section-title">۴. استفاده از Model Aliases برای ایجنت‌های با مدل‌های قفل‌شده</h2>
-            <span class="section-subtitle">حل مشکل خطای Invalid Model Name</span>
+            <h2 class="section-title">۴. استفاده از Model Aliases برای ایجنت‌های با مدل قفل‌شده</h2>
+            <span class="section-subtitle">حل مشکل خطای Invalid Model Name بدون نیاز به تغییر کد ایجنت</span>
         </div>
         <p>
-            برخی ابزارها یا افزونه‌ها ممکن است فقط اسامی استاندارد مثل <code class="inline">gpt-4o</code> یا <code class="inline">claude-3-5-sonnet</code> یا <code class="inline">deepseek-coder</code> را بپذیرند.
-            سامانه Convertor به شما اجازه می‌دهد در داشبورد خود برای مدل‌های سرور <strong>نام مستعار (Alias)</strong> تعریف کنید:
+            برخی ابزارها یا افزونه‌ها ممکن است در منوهای خود فقط نام‌های خاصی مثل <code class="inline">gpt-4o</code> یا <code class="inline">claude-3-5-sonnet</code> یا <code class="inline">deepseek-coder</code> را بپذیرند.
+            قابلیت <strong>Model Alias</strong> در درگاه Convertor به شما امکان می‌دهد در داشبورد خود نام‌های مستعار بسازید تا هر درخواستی با آن اسامی، خودکار به مدل سرور هدایت شود:
         </p>
 
-        <img src="docs/images/model_aliases.png" alt="مدیریت نام های مستعار مدل" class="doc-image" style="max-height: 220px; margin: 10px auto;">
+        <!-- Vector UI Mockup: Model Aliases -->
+        <div class="mockup-window">
+            <div class="mockup-header">
+                <div class="mockup-dots">
+                    <div class="mockup-dot" style="background: #ef4444;"></div>
+                    <div class="mockup-dot" style="background: #f59e0b;"></div>
+                    <div class="mockup-dot" style="background: #10b981;"></div>
+                </div>
+                <div class="mockup-title">Convertor Dashboard — Model Aliases Management Card</div>
+                <div style="font-size: 7.5pt; color: #64748b;">http://172.25.47.2:8080/dashboard</div>
+            </div>
+            <div class="mockup-body">
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 140px;">
+                        <span style="font-size: 7.5pt; color: #94a3b8; display: block; margin-bottom: 3px;">نام مستعار دلخواه (Alias Name):</span>
+                        <div style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; font-family: 'JetBrains Mono'; font-size: 8.5pt; color: #38bdf8;">gpt-4o</div>
+                    </div>
+                    <div style="flex: 1.5; min-width: 180px;">
+                        <span style="font-size: 7.5pt; color: #94a3b8; display: block; margin-bottom: 3px;">مدل مقصد روی سرور (Target Model):</span>
+                        <div style="background: #0f172a; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; font-family: 'JetBrains Mono'; font-size: 8.5pt; color: #cbd5e1;">Qwen/Qwen3.8-27B-FP8</div>
+                    </div>
+                    <div style="align-self: flex-end;">
+                        <div style="background: #4f46e5; color: #ffffff; padding: 6px 14px; border-radius: 6px; font-weight: bold; font-size: 8pt; cursor: pointer;">+ Create Alias</div>
+                    </div>
+                </div>
 
-        <div style="background: #f1f5f9; padding: 10px 14px; border-radius: 8px; font-size: 8.8pt;">
-            <strong>نحوه ساخت Alias در ۳ ثانیه:</strong><br>
-            در صفحه داشبورد به کارت <strong>Model Aliases Management</strong> رفته، در کادر <strong>Alias Name</strong> نام مدلی که ایجنت می‌خواهد (مثلاً <code class="inline">gpt-4o</code>) را بنویسید، مدل مقصد را انتخاب کرده و روی <strong>Create Alias</strong> کلیک کنید. از این پس ایجنت شما بدون هیچ اروری به کار خود ادامه می‌دهد!
+                <!-- Table of active aliases -->
+                <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden;">
+                    <table style="margin: 0; font-size: 8pt;">
+                        <thead style="background: #111827;">
+                            <tr>
+                                <th style="color: #94a3b8; border-bottom: 1px solid #1e293b; padding: 5px 10px;">Alias Name</th>
+                                <th style="color: #94a3b8; border-bottom: 1px solid #1e293b; padding: 5px 10px;">Target Backend Model</th>
+                                <th style="color: #94a3b8; border-bottom: 1px solid #1e293b; padding: 5px 10px; text-align: center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="color: #38bdf8; font-family: 'JetBrains Mono'; padding: 5px 10px; border-bottom: 1px solid #1e293b;">gpt-4o</td>
+                                <td style="color: #e2e8f0; font-family: 'JetBrains Mono'; padding: 5px 10px; border-bottom: 1px solid #1e293b;">Qwen/Qwen3.8-27B-FP8</td>
+                                <td style="text-align: center; padding: 5px 10px; border-bottom: 1px solid #1e293b;"><span style="background: rgba(16,185,129,0.2); color: #34d399; padding: 1px 8px; border-radius: 10px; font-size: 7pt; font-weight: bold;">🟢 Active</span></td>
+                            </tr>
+                            <tr>
+                                <td style="color: #38bdf8; font-family: 'JetBrains Mono'; padding: 5px 10px; border-bottom: 1px solid #1e293b;">deepseek-coder</td>
+                                <td style="color: #e2e8f0; font-family: 'JetBrains Mono'; padding: 5px 10px; border-bottom: 1px solid #1e293b;">Qwen/Qwen3.8-27B-FP8</td>
+                                <td style="text-align: center; padding: 5px 10px; border-bottom: 1px solid #1e293b;"><span style="background: rgba(16,185,129,0.2); color: #34d399; padding: 1px 8px; border-radius: 10px; font-size: 7pt; font-weight: bold;">🟢 Active</span></td>
+                            </tr>
+                            <tr>
+                                <td style="color: #38bdf8; font-family: 'JetBrains Mono'; padding: 5px 10px;">claude-3-5-sonnet</td>
+                                <td style="color: #e2e8f0; font-family: 'JetBrains Mono'; padding: 5px 10px;">Qwen/Qwen3.8-27B-FP8</td>
+                                <td style="text-align: center; padding: 5px 10px;"><span style="background: rgba(16,185,129,0.2); color: #34d399; padding: 1px 8px; border-radius: 10px; font-size: 7pt; font-weight: bold;">🟢 Active</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Section 5: Token Management & Alerts -->
+    <!-- Section 5: Token Management & Notifications with Vector Mockup -->
     <div class="section-card">
         <div class="section-header">
             <span class="section-icon">🔔</span>
             <h2 class="section-title">۵. مانیتورینگ مصرف و هشدارهای سقف توکن برای توسعه‌دهندگان</h2>
-            <span class="section-subtitle">داشبورد مانیتورینگ آنلاین: http://172.25.47.2:8080/dashboard</span>
+            <span class="section-subtitle">داشبورد آنلاین و پاپ‌آپ‌های اخطار ویندوز: http://172.25.47.2:8080/dashboard</span>
         </div>
         <p>
-            <strong>هشدار مهم برای تیم‌های مهندسی:</strong> ایجنت‌های کدنویسی با خواندن مکرر فایل‌های بزرگ پروژه، می‌توانند در چند دقیقه <strong>۵۰,۰۰۰ تا ۲۰۰,۰۰۰ توکن</strong> مصرف کنند. برای اینکه تسک‌های شما در اواسط کار با خطای سقف مواجه نشوند:
+            <strong>نکته حیاتی برای برنامه‌نویسان:</strong> یک ایجنت برای اصلاح یک باگ ممکن است در هر مرحله چندین فایل بزرگ را بخواند و در ۲ دقیقه بیش از ۵۰ هزار تا ۲۰۰ هزار توکن مصرف کند. برای اینکه در اواسط کار روی ادیتور غافلگیر نشوید، سامانه به سیستم چندلایه اعلان مجهز است:
         </p>
 
-        <img src="docs/images/dashboard_overview.png" alt="نمای کلی داشبورد کاربران" class="doc-image" style="max-height: 240px; margin: 10px auto;">
+        <!-- Vector UI Mockup: Dashboard Notification & Alert Card -->
+        <div class="mockup-window">
+            <div class="mockup-header">
+                <div class="mockup-dots">
+                    <div class="mockup-dot" style="background: #ef4444;"></div>
+                    <div class="mockup-dot" style="background: #f59e0b;"></div>
+                    <div class="mockup-dot" style="background: #10b981;"></div>
+                </div>
+                <div class="mockup-title">Convertor Dashboard — Realtime Token & Notification Card</div>
+                <div style="font-size: 7.5pt; color: #10b981; font-weight: bold;">🟢 Connected (Live Auto-Refresh)</div>
+            </div>
+            <div class="mockup-body">
+                <!-- Two gauge circles -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                    <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; text-align: center;">
+                        <span style="font-size: 7.5pt; color: #94a3b8; display: block; margin-bottom: 4px;">مصرف روزانه توکن‌ها (امروز)</span>
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 12px;">
+                            <svg width="60" height="60" viewBox="0 0 36 36">
+                                <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#1e293b" stroke-width="4"/>
+                                <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#f59e0b" stroke-width="4" stroke-dasharray="85, 100"/>
+                                <text x="18" y="21" fill="#f59e0b" font-size="8" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">85%</text>
+                            </svg>
+                            <div style="text-align: right; font-size: 7.5pt;">
+                                <div style="color: #f59e0b; font-weight: bold;">⚠️ آستانه هشدار ۸۵٪</div>
+                                <div style="color: #cbd5e1; font-family: 'JetBrains Mono';">85,000 / 100,000</div>
+                            </div>
+                        </div>
+                    </div>
 
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px;">
-            <div class="alert-box alert-warning">
-                <span style="font-size: 16pt;">⚠️</span>
-                <div>
-                    <strong>هشدار مصرف ۸۵٪ سهمیه:</strong><br>
-                    هنگامی که مصرف روزانه به ۸۵٪ برسد، یک پاپ‌آپ اخطار زرد در گوشه ویندوز باز شده، زنگ آلارم پخش می‌شود و عنوان تب شروع به چشمک زدن می‌کند تا قبل از قطعی مطلع شوید.
+                    <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; text-align: center;">
+                        <span style="font-size: 7.5pt; color: #94a3b8; display: block; margin-bottom: 4px;">بهره‌وری حافظه کش آخرین ریکوئست</span>
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 12px;">
+                            <svg width="60" height="60" viewBox="0 0 36 36">
+                                <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#1e293b" stroke-width="4"/>
+                                <path d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="92, 100"/>
+                                <text x="18" y="21" fill="#10b981" font-size="8" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">92%</text>
+                            </svg>
+                            <div style="text-align: right; font-size: 7.5pt;">
+                                <div style="color: #10b981; font-weight: bold;">⚡ استفاده از KV Cache</div>
+                                <div style="color: #cbd5e1; font-family: 'JetBrains Mono';">14,200 توکن کش‌شده</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notification status bar & test buttons -->
+                <div style="background: rgba(30, 41, 59, 0.5); border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 16px;">🔔</span>
+                        <div>
+                            <strong style="color: #38bdf8; font-size: 8.5pt;">بخش اعلان‌ها و هشدارهای مصرف توکن</strong>
+                            <span style="color: #94a3b8; font-size: 7.5pt; display: block;">پاپ‌آپ‌های تمام‌صفحه اخطار و آلارم صوتی فعال هستند.</span>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        <div style="background: rgba(245, 158, 11, 0.2); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; padding: 4px 10px; border-radius: 6px; font-size: 7.5pt; font-weight: bold;">🧪 تست پاپ‌آپ ۸۵٪</div>
+                        <div style="background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; padding: 4px 10px; border-radius: 6px; font-size: 7.5pt; font-weight: bold;">🧪 تست پاپ‌آپ ۱۰۰٪</div>
+                    </div>
+                </div>
+
+                <!-- Windows Toast Notification Mockup -->
+                <div style="margin-top: 10px; background: #182234; border: 1px solid #3b82f6; border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 12px;">
+                    <div style="font-size: 24px;">⚠️</div>
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+                            <strong style="color: #ffffff; font-size: 8.5pt;">Convertor AI — اخطار مصرف توکن روزانه</strong>
+                            <span style="background: #3b82f6; color: #ffffff; font-size: 6.5pt; padding: 1px 6px; border-radius: 4px;">ویندوز</span>
+                        </div>
+                        <p style="margin: 0; color: #cbd5e1; font-size: 8pt;">شما تا الان ۸۵ درصد توکن‌های روزانه را مصرف کردید. جهت جلوگیری از توقف ایجنت، تسک‌های ضروری را اولویت دهید.</p>
+                    </div>
                 </div>
             </div>
-            <div class="alert-box alert-success">
-                <span style="font-size: 16pt;">🔄</span>
-                <div>
-                    <strong>تمدید خودکار شبانه سهمیه:</strong><br>
-                    سهمیه مصرف روزانه شما هر شب ساعت ۲۴:۰۰ به وقت بین‌المللی (ساعت ۰۳:۳۰ بامداد ایران) به طور خودکار صفر شده و به صورت ۱۰۰٪ مجدداً شارژ می‌شود.
-                </div>
-            </div>
-        </div>
-
-        <div style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 8.5pt;">
-            🧪 <strong>تست سیستم اعلان:</strong> در داشبورد کاربران، با کلیک روی دکمه‌های <code>🧪 تست پاپ‌آپ ۸۵٪</code> و <code>🧪 تست پاپ‌آپ ۱۰۰٪</code> می‌توانید همین حالا پیش‌نمایش نحوه هشدار و زنگ اخطار را آزمایش نمایید.
         </div>
     </div>
 
-    <!-- Section 6: Best Practices -->
+    <!-- Section 6: Best Practices for Engineers -->
     <div class="section-card">
         <div class="section-header">
             <span class="section-icon">🧠</span>
             <h2 class="section-title">۶. هفت نکته طلایی برای بهینه‌سازی سرعت و دقت ایجنت‌ها</h2>
-            <span class="section-subtitle">بهترین شیوه‌های استفاده حرفه‌ای</span>
+            <span class="section-subtitle">راهنمای حرفه‌ای مهندسی پرامپت و استفاده بهینه</span>
         </div>
-        <ol style="margin-right: 20px; font-size: 8.8pt; line-height: 1.8; color: #334155;">
-            <li><strong>پوشه‌های حجیم را ایزوله کنید:</strong> پوشه‌هایی مثل <code class="inline">node_modules</code>، <code class="inline">.git</code>، <code class="inline">venv</code> و <code class="inline">build</code> را در فایل‌های <code class="inline">.clinerules</code> یا <code class="inline">.cursorignore</code> نادیده بگیرید تا توکن‌هایتان بیهوده مصرف نشوند.</li>
-            <li><strong>قوانین پایه (System Prompt) را ثابت نگه دارید:</strong> هر چه پرامپت‌های اولیه ایجنت ثابت‌تر باشند، موتور KV Cache سرور نرخ کش بالاتری ثبت کرده و سرعت ایجنت چشم‌گیرتر می‌شود.</li>
-            <li><strong>پنجره زمینه را بهینه انتخاب کنید:</strong> مقدار <code class="inline">32768</code> برای ۹۵٪ پروژه‌ها کاملاً کافی و سریع است. انتخاب مقادیر افراطی (۱۲۸ هزار) سرعت پردازش را کاهش می‌دهد.</li>
-            <li><strong>دمای مدل (Temperature) را کم بگذارید:</strong> برای کدنویسی دمای بین <code class="inline">0.0</code> تا <code class="inline">0.15</code> قطعی‌ترین و تمیزترین کدها را بدون توهم تولید می‌کند.</li>
-            <li><strong>تسک‌ها را قطعه‌قطعه مطرح کنید:</strong> به جای اصلاح کل سیستم در یک گام، ماژول‌ها را یکی پس از دیگری برای ایجنت مشخص کنید.</li>
-            <li><strong>از فرمت Diff استفاده کنید:</strong> در ایجنت‌هایی نظیر Aider خروجی را روی <code class="inline">diff</code> بگذارید تا مدل به جای بازتولید فایل‌های چندصد خطی، فقط خطوط اصلاحی را بفرستد.</li>
-            <li><strong>اجرای تست‌های پروژه:</strong> از قابلیت اجرای تست خودکار در ترمینال بهره ببرید تا ایجنت خود با اجرای تست، باگ‌های احتمالی را رفع کند.</li>
+        <ol style="margin-right: 20px; font-size: 8.5pt; line-height: 1.8; color: #334155;">
+            <li><strong>پوشه‌های سنگین را در Ignore ایجنت قرار دهید:</strong> پوشه‌هایی مثل <code class="inline">node_modules</code>، <code class="inline">.git</code>، <code class="inline">venv</code> و <code class="inline">dist</code> را حتماً در فایل <code class="inline">.clinerules</code> یا <code class="inline">.cursorignore</code> اضافه کنید تا ایجنت آن‌ها را نخواند و توکن‌هایتان هدر نرود.</li>
+            <li><strong>قوانین پایه (System Prompts) را ثابت نگه دارید:</strong> هر چه پرامپت اولیه ایجنت ثابت‌تر بماند، درگاه Convertor نرخ کش (Cache Hit) بالاتری ثبت کرده و زمان پاسخ به کمتر از ۱ ثانیه می‌رسد.</li>
+            <li><strong>پنجره زمینه را بهینه انتخاب کنید:</strong> مقدار <code class="inline">32768</code> برای ۹۵٪ تسک‌های مهندسی ایده‌آل است و حافظه VRAM را آزاد نگه می‌دارد.</li>
+            <li><strong>دما (Temperature) را روی صفر یا ۰.۱ بگذارید:</strong> دمای پایین در تولید کد مانع از ساخت توابع خیالی یا تغییر بدون دلیل سینتکس استاندارد می‌شود.</li>
+            <li><strong>وظایف را ماژولار و خرد مطرح کنید:</strong> به جای اصلاح همزمان کل سیستم، ماژول‌ها را یکی پس از دیگری به ایجنت بسپارید تا خطایابی دقیق‌تر باشد.</li>
+            <li><strong>از فرمت خروجی Diff بهره ببرید:</strong> در ایجنت‌هایی مثل Aider فرمت را روی <code class="inline">diff</code> بگذارید تا مدل به جای کل فایل ۱۰۰۰ خطی، فقط چند خط ویرایش‌شده را تولید کند.</li>
+            <li><strong>تست‌های پروژه را اجرا کنید:</strong> به ایجنت اجازه دهید بعد از ویرایش، دستورات تست (<code class="inline">pytest</code> یا <code class="inline">npm test</code>) را اجرا کند تا از کارکرد کد مطمئن شود.</li>
         </ol>
     </div>
 
@@ -667,22 +847,22 @@ res = client.chat.completions.create(
         <div class="section-header">
             <span class="section-icon">❓</span>
             <h2 class="section-title">۷. عیب‌یابی و رفع خطاهای رایج ایجنت‌ها (Troubleshooting)</h2>
-            <span class="section-subtitle">پاسخ به خطاهای متداول اتصال</span>
+            <span class="section-subtitle">پاسخ سریع به خطاهای احتمالی هنگام اتصال</span>
         </div>
 
         <details>
             <summary><b>۱. خطای 401 Unauthorized در ایجنت</b></summary>
-            <p style="margin-top: 4px;"><b>علت:</b> کلید API نادرست وارد شده است. بررسی کنید که حتماً پیشوند <code class="inline">sk-</code> کپی شده باشد و فاصله خالی (Space) اضافه در دو طرف آن وجود نداشته باشد.</p>
+            <p style="margin-top: 4px;"><b>علت:</b> کلید API ناقص وارد شده است. بررسی کنید که حتماً پیشوند <code class="inline">sk-</code> کپی شده باشد و فاصله خالی (Space) اضافه در دو طرف آن وجود نداشته باشد.</p>
         </details>
 
         <details>
             <summary><b>۲. خطای 429 Too Many Requests یا Quota Exceeded</b></summary>
-            <p style="margin-top: 4px;"><b>علت:</b> سقف تعداد درخواست در دقیقه (RPM) یا سقف مصرف توکن روزانه کلید شما پر شده است. داشبورد مصرف را در آدرس <code class="inline">http://172.25.47.2:8080/dashboard</code> چک کنید.</p>
+            <p style="margin-top: 4px;"><b>علت:</b> سقف تعداد درخواست در دقیقه (RPM) یا سقف مصرف توکن روزانه پر شده است. داشبورد مصرف را در آدرس <code class="inline">http://172.25.47.2:8080/dashboard</code> چک کنید. سهمیه روزانه هر شب ساعت ۳:۳۰ بامداد ایران به صورت خودکار تمدید می‌شود.</p>
         </details>
 
         <details>
             <summary><b>۳. خطای 502 Bad Gateway یا Socket Read Timeout</b></summary>
-            <p style="margin-top: 4px;"><b>علت:</b> ایجنت فایل‌های متنی بسیار حجیم یا لاگ‌های ده‌ها مگابایتی را برای سرور فرستاده است. فایل‌های حجیم را از کانتکست خارج کنید و دوباره درخواست بزنید.</p>
+            <p style="margin-top: 4px;"><b>علت:</b> ایجنت فایل‌های متنی بسیار حجیم (مانند فایل لاگ چند مگابایتی) را فرستاده است. فایل‌های حجیم را از کانتکست خارج کنید و دوباره امتحان کنید.</p>
         </details>
 
         <details>
@@ -692,13 +872,13 @@ res = client.chat.completions.create(
 
         <details>
             <summary><b>۵. خطای Connection Refused به آدرس سرور</b></summary>
-            <p style="margin-top: 4px;"><b>علت:</b> عدم برقراری ارتباط شبکه با سرور داخلی (<code class="inline">172.25.47.2</code>). دستور <code class="inline">ping 172.25.47.2</code> را در ترمینال بزنید و اطمینان حاصل کنید پروکسی یا فیلترشکن فعال روی سیستم ترافیک شبکه محلی را منحرف نکرده باشد.</p>
+            <p style="margin-top: 4px;"><b>علت:</b> ادیتور به سرور دسترسی ندارد. دستور <code class="inline">ping 172.25.47.2</code> را در ترمینال بزنید و اطمینان حاصل کنید پروکسی یا فیلترشکن سیستم، ترافیک شبکه داخلی (Private IP) را مسدود یا پروکسی نکرده باشد.</p>
         </details>
     </div>
 
     <!-- Footer Banner -->
-    <div class="footer-banner">
-        <strong>سامانه Convertor AI سازمان</strong> — زیرساخت امن و پرسرعت مدل‌های زبانی هوش مصنوعی ویژه مهندسی نرم‌افزار<br>
+    <div class="doc-footer">
+        <strong>سامانه هوش مصنوعی Convertor AI سازمان</strong> — زیرساخت امن و فوق‌سریع مدل‌های زبانی ویژه مهندسی نرم‌افزار<br>
         در صورت نیاز به ارتقای سهمیه کلید یا افزودن کتابخانه‌های جدید، با تیم زیرساخت تماس بگیرید.
     </div>
 
