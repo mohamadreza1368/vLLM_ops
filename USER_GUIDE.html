@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>راهنمای جامع کاربری سامانه هوش مصنوعی (Convertor AI)</title>
+    <title>راهنمای جامع اتصال و استفاده از Convertor AI در ایجنت‌های کدنویسی</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral', fontFamily: 'Vazirmatn' });</script>
     <style>
         @page {
             size: A4 portrait;
@@ -31,21 +33,27 @@
             print-color-adjust: exact;
         }
 
+        code, pre {
+            font-family: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+            direction: ltr;
+            text-align: left;
+        }
+
         /* Header Banner */
         .header-banner {
-            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+            background: linear-gradient(135deg, #090d16 0%, #1e1b4b 50%, #4338ca 100%);
             color: #ffffff;
-            padding: 22px 24px;
+            padding: 24px 26px;
             border-radius: 14px;
-            margin-bottom: 18px;
-            box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.2);
+            margin-bottom: 20px;
+            box-shadow: 0 10px 25px -5px rgba(67, 56, 202, 0.25);
             page-break-inside: avoid;
         }
 
         .header-badge {
             display: inline-block;
             background: rgba(255, 255, 255, 0.18);
-            color: #bfdbfe;
+            color: #c7d2fe;
             font-size: 8.5pt;
             font-weight: 700;
             padding: 3px 12px;
@@ -58,76 +66,69 @@
             font-size: 16pt;
             font-weight: 900;
             margin-bottom: 6px;
+            letter-spacing: -0.5px;
             line-height: 1.4;
-            color: #ffffff;
-        }
-
-        .header-subtitle {
-            font-size: 10.5pt;
-            font-weight: 600;
-            color: #93c5fd;
-            margin-bottom: 10px;
         }
 
         .header-desc {
-            font-size: 9.5pt;
-            color: #e2e8f0;
-            line-height: 1.7;
-            font-weight: 400;
+            font-size: 10pt;
+            color: #e0e7ff;
+            line-height: 1.6;
+            margin-bottom: 12px;
         }
 
-        /* Advantage Boxes in Header */
-        .adv-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-top: 14px;
-        }
-
-        .adv-card {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+        .header-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            background: rgba(0, 0, 0, 0.25);
+            padding: 8px 14px;
             border-radius: 8px;
-            padding: 10px 12px;
-            text-align: center;
-        }
-
-        .adv-title {
-            font-size: 9.5pt;
-            font-weight: 700;
-            color: #67e8f9;
-            margin-bottom: 4px;
-        }
-
-        .adv-text {
             font-size: 8.5pt;
-            color: #f1f5f9;
-            line-height: 1.5;
+            color: #c7d2fe;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        /* Section Headings */
-        h2 {
+        .header-meta strong {
+            color: #ffffff;
+        }
+
+        /* Section Styling */
+        .section-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            page-break-inside: avoid;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .section-icon {
+            font-size: 18pt;
+            line-height: 1;
+        }
+
+        .section-title {
             font-size: 12.5pt;
             font-weight: 800;
             color: #0f172a;
-            margin-top: 18px;
-            margin-bottom: 10px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 6px;
-            page-break-after: avoid;
-            page-break-inside: avoid;
         }
 
-        h3 {
-            font-size: 10.5pt;
-            font-weight: 700;
-            color: #1e3a8a;
-            margin-top: 12px;
-            margin-bottom: 6px;
-            page-break-after: avoid;
+        .section-subtitle {
+            font-size: 8.5pt;
+            color: #64748b;
+            font-weight: 500;
+            margin-right: auto;
         }
 
         p {
@@ -136,584 +137,569 @@
             text-align: justify;
         }
 
-        /* Concept Cards */
-        .cards-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            margin-bottom: 14px;
-            page-break-inside: avoid;
-        }
-
-        .concept-card {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-right: 4px solid #3b82f6;
-            border-radius: 10px;
-            padding: 12px;
-            page-break-inside: avoid;
-        }
-
-        .concept-card.accent-green { border-right-color: #10b981; }
-        .concept-card.accent-amber { border-right-color: #f59e0b; }
-        .concept-card.accent-purple { border-right-color: #8b5cf6; }
-        .concept-card.accent-rose { border-right-color: #f43f5e; }
-
-        .concept-title {
-            font-weight: 800;
-            font-size: 9.5pt;
-            color: #0f172a;
-            margin-bottom: 4px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .concept-body {
-            font-size: 8.5pt;
-            color: #475569;
-            line-height: 1.55;
-        }
-
-        .concept-meta {
-            margin-top: 6px;
-            padding-top: 6px;
-            border-top: 1px dashed #cbd5e1;
-            font-size: 8pt;
-            color: #2563eb;
-            font-weight: 600;
-        }
-
-        /* Modern Tables */
-        .table-container {
-            margin: 10px 0 14px 0;
-            border-radius: 10px;
-            border: 1px solid #cbd5e1;
-            overflow: hidden;
-            page-break-inside: avoid;
-        }
-
+        /* Tables */
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 9pt;
-            text-align: right;
+            margin: 10px 0 14px 0;
+            font-size: 8.8pt;
         }
 
         th {
-            background: #f1f5f9;
-            color: #0f172a;
-            font-weight: 800;
-            padding: 9px 12px;
+            background-color: #f8fafc;
+            color: #1e293b;
+            font-weight: 700;
+            text-align: right;
+            padding: 8px 12px;
             border-bottom: 2px solid #cbd5e1;
-            font-size: 9pt;
         }
 
         td {
-            padding: 9px 12px;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: top;
-            line-height: 1.6;
+            padding: 8px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: middle;
         }
 
-        tr:nth-child(even) td {
-            background-color: #f8fafc;
+        tr:nth-child(even) {
+            background-color: #fbfcfe;
         }
 
-        .code-tag {
-            display: inline-block;
-            background: #e0f2fe;
-            color: #0369a1;
-            font-family: Consolas, monospace;
-            padding: 2px 7px;
-            border-radius: 5px;
-            font-weight: 700;
-            direction: ltr;
-            font-size: 8.5pt;
-        }
-
-        /* Screenshots / Media */
-        .screenshot-card {
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 12px;
-            padding: 8px;
-            margin: 10px 0 12px 0;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-            page-break-inside: avoid;
-            text-align: center;
-        }
-
-        .screenshot-img {
-            max-width: 90%;
-            max-height: 220px;
-            height: auto;
-            border-radius: 6px;
-            display: block;
-            margin: 0 auto;
-            object-fit: contain;
-        }
-
-        .screenshot-caption {
-            font-size: 8pt;
-            color: #64748b;
-            margin-top: 6px;
-            font-weight: 600;
-        }
-
-        /* Step Boxes for Chatbox */
-        .steps-container {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin: 10px 0 14px 0;
-            page-break-inside: avoid;
-        }
-
-        .step-box {
-            background: #f0fdf4;
-            border: 1px solid #bbf7d0;
+        /* Callouts / Alerts */
+        .alert-box {
+            padding: 10px 14px;
             border-radius: 8px;
-            padding: 10px;
-            text-align: center;
-        }
-
-        .step-num {
-            width: 24px;
-            height: 24px;
-            line-height: 24px;
-            background: #16a34a;
-            color: #fff;
-            border-radius: 50%;
-            font-weight: 800;
-            font-size: 9pt;
-            margin: 0 auto 6px auto;
-        }
-
-        .step-title {
-            font-size: 9pt;
-            font-weight: 700;
-            color: #14532d;
-            margin-bottom: 4px;
-        }
-
-        .step-desc {
-            font-size: 8pt;
-            color: #374151;
-            line-height: 1.45;
-        }
-
-        /* Config Card Simulation */
-        .config-card {
-            background: #0f172a;
-            color: #f8fafc;
-            border-radius: 10px;
-            padding: 14px 18px;
             margin: 10px 0;
-            font-family: Consolas, monospace;
-            font-size: 8.5pt;
-            direction: ltr;
-            text-align: left;
-            page-break-inside: avoid;
+            font-size: 8.8pt;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .alert-info {
+            background-color: #eff6ff;
+            border-right: 4px solid #3b82f6;
+            color: #1e40af;
+        }
+
+        .alert-warning {
+            background-color: #fefce8;
+            border-right: 4px solid #eab308;
+            color: #854d0e;
+        }
+
+        .alert-success {
+            background-color: #f0fdf4;
+            border-right: 4px solid #22c55e;
+            color: #166534;
+        }
+
+        .alert-purple {
+            background-color: #faf5ff;
+            border-right: 4px solid #a855f7;
+            color: #6b21a8;
+        }
+
+        /* Code Blocks */
+        pre {
+            background-color: #0f172a;
+            color: #f8fafc;
+            padding: 12px 14px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 8pt;
+            line-height: 1.5;
+            margin: 8px 0 12px 0;
             border: 1px solid #334155;
         }
 
-        .config-row {
-            margin-bottom: 6px;
-        }
-
-        .config-label {
-            color: #94a3b8;
-            font-weight: 600;
-        }
-
-        .config-val {
-            color: #38bdf8;
-            font-weight: 700;
-        }
-
-        /* Callout Box */
-        .callout-box {
-            background: #eff6ff;
-            border-right: 4px solid #3b82f6;
-            border-radius: 8px;
-            padding: 10px 14px;
-            margin: 10px 0;
-            color: #1e3a8a;
-            font-size: 9pt;
-            line-height: 1.6;
-            page-break-inside: avoid;
-        }
-
-        .callout-box.tip {
-            background: #f0fdf4;
-            border-right-color: #22c55e;
-            color: #14532d;
-        }
-
-        .callout-box.warning {
-            background: #fffbeb;
-            border-right-color: #f59e0b;
-            color: #92400e;
-        }
-
-        /* Prompt Template Box */
-        .prompt-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin: 10px 0 14px 0;
-            page-break-inside: avoid;
-        }
-
-        .prompt-card {
-            background: #faf5ff;
-            border: 1px solid #e9d5ff;
-            border-radius: 8px;
-            padding: 10px 12px;
-            page-break-inside: avoid;
-        }
-
-        .prompt-title {
-            font-weight: 800;
-            color: #6b21a8;
-            font-size: 9pt;
-            margin-bottom: 4px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .prompt-content {
+        code.inline {
+            background-color: #f1f5f9;
+            color: #4338ca;
+            padding: 2px 6px;
+            border-radius: 4px;
             font-size: 8.5pt;
-            color: #4c1d95;
-            background: rgba(255, 255, 255, 0.7);
-            border: 1px dashed #d8b4fe;
-            border-radius: 6px;
-            padding: 8px 10px;
-            line-height: 1.55;
-            font-style: italic;
+            font-weight: 600;
+            border: 1px solid #e2e8f0;
         }
 
-        /* FAQ Accordion / Box */
-        .faq-item {
-            background: #f8fafc;
+        /* Agent Card Grid */
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .agent-card {
             border: 1px solid #e2e8f0;
             border-radius: 8px;
-            padding: 10px 14px;
-            margin-bottom: 8px;
-            page-break-inside: avoid;
+            padding: 12px;
+            background: #fafafa;
         }
 
-        .faq-q {
-            font-weight: 800;
+        .agent-card-title {
+            font-weight: 700;
+            font-size: 10pt;
             color: #0f172a;
-            font-size: 9pt;
-            margin-bottom: 4px;
             display: flex;
             align-items: center;
             gap: 6px;
+            margin-bottom: 6px;
         }
 
-        .faq-a {
+        .agent-card-badge {
+            font-size: 7.5pt;
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 1px 7px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .param-list {
+            list-style: none;
+            font-size: 8.2pt;
             color: #475569;
-            font-size: 8.5pt;
-            line-height: 1.6;
         }
 
-        .page-break {
-            page-break-before: always;
+        .param-list li {
+            margin-bottom: 4px;
+        }
+
+        .param-list strong {
+            color: #1e293b;
+        }
+
+        /* Images */
+        .doc-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            margin: 8px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            display: block;
+        }
+
+        /* FAQ Details */
+        details {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: #ffffff;
+            font-size: 8.8pt;
+        }
+
+        summary {
+            font-weight: 700;
+            color: #1e293b;
+            cursor: pointer;
+            outline: none;
+        }
+
+        details[open] summary {
+            margin-bottom: 6px;
+            color: #4338ca;
+        }
+
+        /* Footer */
+        .footer-banner {
+            text-align: center;
+            font-size: 8pt;
+            color: #64748b;
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+            page-break-inside: avoid;
+        }
+
+        .mermaid {
+            margin: 10px 0;
+            display: flex;
+            justify-content: center;
         }
     </style>
 </head>
 <body>
 
-    <!-- ================= PAGE 1 ================= -->
+    <!-- Header Banner -->
     <div class="header-banner">
-        <div class="header-badge">🚀 هوش مصنوعی سازمانی • نگارش ویژه همکاران</div>
-        <h1 class="header-title">🌟 راهنمای جامع و خودمانی سامانه هوش مصنوعی (Convertor AI)</h1>
-        <div class="header-subtitle">راهنمای گام‌به‌گام و مصور ویژه تمامی همکاران (از مبتدی تا حرفه‌ای)</div>
-        <p class="header-desc">
-            به سامانه هوش مصنوعی سازمان خوش آمدید! تصور کنید یک دستیار فوق‌العاده باهوش، مسلط به زبان فارسی و نگارش اداری، ۲۴ ساعته و بدون خستگی پشت میز کار شما نشسته تا به نگارش نامه‌ها، خلاصه‌سازی گزارش‌های سنگین، فرمول‌نویسی اکسل و کارهای روزمره شما سرعت ببخشد.
+        <div class="header-badge">مستندات فنی و مهندسی نرم‌افزار — ویژه برنامه‌نویسان و تیم‌های توسعه</div>
+        <h1 class="header-title">راهنمای اتصال و استفاده از سامانه Convertor AI در ایجنت‌های کدنویسی</h1>
+        <div class="header-desc">
+            پیکربندی گام‌به‌گام ایجنت‌های خودکار و دستیارهای برنامه‌نویسی نظیر Cline، Roo Code، Continue.dev، Aider، Cursor و اسکریپت‌های پایتون با بهره‌گیری از شتاب‌دهنده KV Cache و حریم خصوصی ۱۰۰٪ سازمانی.
+        </div>
+        <div class="header-meta">
+            <div>🌐 <strong>Base URL:</strong> <code style="color: #a5f3fc;">http://172.25.47.2:8080/v1</code></div>
+            <div>📊 <strong>User Dashboard:</strong> <code style="color: #a5f3fc;">http://172.25.47.2:8080/dashboard</code></div>
+            <div>🤖 <strong>Default Model:</strong> <code style="color: #a5f3fc;">Qwen/Qwen3.8-27B-FP8</code></div>
+            <div>⚡ <strong>Protocol:</strong> <code>OpenAI Compatible (SSE Streaming)</code></div>
+        </div>
+    </div>
+
+    <!-- Section 1: Overview & Architecture -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">🎯</span>
+            <h2 class="section-title">۱. معرفی و ارزش افزوده برای ایجنت‌های کدنویسی (Architecture & Value)</h2>
+            <span class="section-subtitle">چرا این درگاه برای ابزارهای توسعه ایده‌آل است؟</span>
+        </div>
+        <p>
+            توسعه‌دهندگان امروزی از <strong>ایجنت‌های کدنویسی خودمختار (Autonomous Coding Agents)</strong> برای تحلیل درخت پروژه، خواندن چندین فایل سورس، نوشتن تست و رفع باگ‌های پیچیده استفاده می‌کنند. این ایجنت‌ها رفتاری متفاوت از چت‌بات‌های متنی عادی دارند: در هر دور (Turn) از تعامل، صدها خط از فایل‌های باز، تاریخچه چت و ساختار پروژه مجدداً به سرور ارسال می‌شود.
         </p>
-        <div class="adv-grid">
-            <div class="adv-card">
-                <div class="adv-title">🔒 ۱۰۰٪ امن و محرمانه</div>
-                <div class="adv-text">پردازش روی سرورهای داخلی؛ هیچ داده‌ای از سازمان خارج نمی‌شود.</div>
+
+        <div class="mermaid">
+        flowchart LR
+            subgraph IDE ["محیط توسعه شما (VS Code / JetBrains / Terminal)"]
+                C1["Cline / Roo Code"]
+                C2["Continue.dev"]
+                C3["Aider CLI"]
+                C4["Cursor"]
+            end
+
+            subgraph GW ["درگاه Convertor vLLM Gateway (172.25.47.2:8080)"]
+                AUTH["احراز هویت و سهمیه توکن"]
+                ALIAS["نگاشت نام مستعار (Model Aliases)"]
+                APC["شتاب‌دهنده پرسرعت KV Cache (APC)"]
+                QUEUE["صف اولویت‌دار ریکوئست‌ها"]
+            end
+
+            subgraph GPU ["کلاستر اختصاصی کارت‌های گرافیک GPU"]
+                VLLM["Qwen 2.5 / 3.8 FP8 Engine"]
+            end
+
+            IDE -->|"OpenAI API (/v1/chat/completions)"| GW
+            GW -->|"پایدار، بدون تاخیر، ایزوله"| GPU
+        </div>
+
+        <div class="alert-box alert-purple">
+            <span style="font-size: 16pt;">⚡</span>
+            <div>
+                <strong>شتاب‌دهنده شگفت‌انگیز KV Cache (Automatic Prefix Caching):</strong><br>
+                ایجنت‌های کدنویسی متن دستورالعمل‌های پایه (System Prompts) و درخت فایل‌ها را در هر پیام مجدداً تکرار می‌کنند. سامانه با کش کردن این پیشوندها در حافظه فوق‌سریع GPU، زمان پاسخ‌دهی ایجنت را تا <strong>۵ الی ۱۰ برابر سریع‌تر</strong> کرده و سربار پردازش را به صفر نزدیک می‌کند!
             </div>
-            <div class="adv-card">
-                <div class="adv-title">⚡ بدون فیلتر و قطعی</div>
-                <div class="adv-text">دسترسی مستقیم و پایدار داخل شبکه بدون نیاز به فیلترشکن.</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px;">
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+                <strong style="color: #0f172a; font-size: 9pt; display: block; margin-bottom: 4px;">🔒 امنیت ۱۰۰٪ کدهای سورس</strong>
+                <span style="font-size: 8pt; color: #64748b;">کدهای محرمانه و ساختار دیتابیس هرگز از شبکه داخلی سازمان خارج نشده و به سرورهای خارجی ارسال نمی‌شوند.</span>
             </div>
-            <div class="adv-card">
-                <div class="adv-title">🚀 سرعت پردازش بالا</div>
-                <div class="adv-text">مجهز به کارت گرافیک قدرتمند H200 با پاسخ‌دهی آنی به زبان فارسی.</div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+                <strong style="color: #0f172a; font-size: 9pt; display: block; margin-bottom: 4px;">🏷️ سازگاری کامل با Model Aliases</strong>
+                <span style="font-size: 8pt; color: #64748b;">امکان نگاشت نام‌های دلخواه مانند <code>gpt-4o</code> یا <code>claude-3-5-sonnet</code> برای ایجنت‌های حساس به نام مدل.</span>
+            </div>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px;">
+                <strong style="color: #0f172a; font-size: 9pt; display: block; margin-bottom: 4px;">🔔 هشدار هوشمند ویندوز در ۸۵٪ و ۱۰۰٪</strong>
+                <span style="font-size: 8pt; color: #64748b;">آلارم صوتی و پاپ‌آپ گوشه ویندوز شما را قبل از توقف ناگهانی تسک در ادیتور کد مطلع می‌سازد.</span>
             </div>
         </div>
     </div>
 
-    <!-- Section 1: Concepts -->
-    <h2>📚 ۱. مفاهیم پایه به زبان خیلی ساده (بدون اصطلاحات پیچیده)</h2>
-    <div class="cards-grid">
-        <div class="concept-card">
-            <div class="concept-title">🤖 هوش مصنوعی (AI Model)</div>
-            <div class="concept-body">مغز متفکر سیستم که به سوالات شما جواب می‌دهد یا متن شما را تولید و ویرایش می‌کند؛ مثل یک کارشناس همه‌چیزدان.</div>
-            <div class="concept-meta">مدل فعال: Qwen 3.8-27B</div>
+    <!-- Section 2: Connection Specs -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">⚙️</span>
+            <h2 class="section-title">۲. مشخصات پایه اتصال به درگاه (Connection Specs)</h2>
+            <span class="section-subtitle">پارامترهای عمومی مورد نیاز در تمام ابزارها</span>
         </div>
-        <div class="concept-card accent-green">
-            <div class="concept-title">🔑 کلید دسترسی (API Key)</div>
-            <div class="concept-body">یک کد طولانی (شروع با <code>sk-</code>) که حکم کارت شناسایی و رمز عبور اختصاصی شما را دارد و سهمیه شما روی آن ثبت است.</div>
-            <div class="concept-meta">شخصی و محرمانه</div>
-        </div>
-        <div class="concept-card accent-amber">
-            <div class="concept-title">🪙 توکن (Token)</div>
-            <div class="concept-body">واحد اندازه‌گیری متن در هوش مصنوعی؛ مانند «بسته اینترنت» یا سوخت مصرفی. تقریباً هر ۲ تا ۳ کلمه معادل چند توکن است.</div>
-            <div class="concept-meta">تمدید خودکار هر شب</div>
-        </div>
-        <div class="concept-card accent-purple">
-            <div class="concept-title">💬 پرامپت (Prompt)</div>
-            <div class="concept-body">به هر متن، سوال یا دستوری که برای هوش مصنوعی می‌نویسید «پرامپت» می‌گویند؛ مثل: «این نامه اداری را ویرایش کن».</div>
-            <div class="concept-meta">متن درخواستی شما</div>
-        </div>
-        <div class="concept-card accent-rose">
-            <div class="concept-title">🏷️ نام مستعار (Alias)</div>
-            <div class="concept-body">یک اسم کوتاه و دلخواه که به جای نام طولانی و انگلیسی مدل انتخاب می‌کنید (مثلاً به جای نام طولانی، اسمش را می‌گذارید <code>ai</code>).</div>
-            <div class="concept-meta">تایپ آسان در برنامه‌ها</div>
-        </div>
-        <div class="concept-card">
-            <div class="concept-title">📊 داشبورد کاربری</div>
-            <div class="concept-body">یک صفحه اینترنتی ساده که در آن می‌توانید در هر لحظه درصد مصرف توکن امروز و وضعیت آنلاین بودن سیستم را ببینید.</div>
-            <div class="concept-meta">مشاهده وضعیت مصرف</div>
-        </div>
-    </div>
-
-    <!-- Section 2: How to Chat -->
-    <h2>💬 ۲. چطور مثل ChatGPT با هوش مصنوعی چت کنیم؟</h2>
-    <p>برای استفاده از هوش مصنوعی هیچ نیازی به کدنویسی ندارید! کافی است نرم‌افزار رایگان و گرافیکی <strong>Chatbox</strong> را باز کنید و مثل تلگرام با هوش مصنوعی گفت‌وگو کنید:</p>
-
-    <div class="steps-container">
-        <div class="step-box">
-            <div class="step-num">۱</div>
-            <div class="step-title">دانلود نرم‌افزار</div>
-            <div class="step-desc">برنامه رایگان Chatbox را از chatboxai.app دانلود و باز کنید.</div>
-        </div>
-        <div class="step-box">
-            <div class="step-num">۲</div>
-            <div class="step-title">ورود به تنظیمات</div>
-            <div class="step-desc">از گوشه پایین برنامه روی آیکون چرخ‌دنده (Settings ⚙️) کلیک کنید.</div>
-        </div>
-        <div class="step-box">
-            <div class="step-num">۳</div>
-            <div class="step-title">تنظیم ۳ فیلد ساده</div>
-            <div class="step-desc">آدرس سرور، کلید اختصاصی و نام مدل را مطابق کادر زیر وارد کنید.</div>
-        </div>
-        <div class="step-box">
-            <div class="step-num">۴</div>
-            <div class="step-title">آغاز گفت‌وگو!</div>
-            <div class="step-desc">سوال یا متن خود را به فارسی بنویسید و اینتر بزنید!</div>
-        </div>
-    </div>
-
-    <div class="config-card">
-        <div class="config-row"><span class="config-label">AI Provider:</span> <span class="config-val">OpenAI API</span></div>
-        <div class="config-row"><span class="config-label">API Host / Base URL:</span> <span class="config-val">http://172.25.47.2:8080/v1</span></div>
-        <div class="config-row"><span class="config-label">API Key:</span> <span class="config-val">sk-your-personal-api-key (کلید اختصاصی شما)</span></div>
-        <div class="config-row"><span class="config-label">Model Name:</span> <span class="config-val">Qwen/Qwen3.8-27B-FP8 (یا نام مستعار مثل ai)</span></div>
-    </div>
-
-    <!-- ================= PAGE 2 ================= -->
-    <div class="page-break"></div>
-
-    <!-- Section 3: Dashboard Guide -->
-    <h2>📊 ۳. راهنمای کار با داشبورد مصرف توکن کاربران</h2>
-    <p>داشبورد کاربری به شما اجازه می‌دهد در هر لحظه وضعیت مصرف، سهمیه روزانه و مدل‌های آنلاین را بدون نیاز به لاگین پیچیده مشاهده کنید.</p>
-    <div class="callout-box">
-        🌐 <strong>آدرس ورود به داشبورد:</strong>
-        <span class="code-tag" style="font-size: 10pt; margin-right: 8px;">http://172.25.47.2:8080/dashboard</span>
-    </div>
-
-    <div class="screenshot-card">
-        <img class="screenshot-img" src="docs/images/dashboard_overview.png" alt="داشبورد مصرف توکن">
-        <div class="screenshot-caption">تصویر شماره ۱: نمای داشبورد مصرف توکن کاربران، نمودارهای دایره‌ای و بخش اعلان‌ها</div>
-    </div>
-
-    <div class="table-container">
+        
         <table>
             <thead>
                 <tr>
-                    <th style="width: 25%;">بخش داشبورد</th>
-                    <th style="width: 45%;">توضیح کارکرد به زبان ساده</th>
-                    <th style="width: 30%;">راهنمای استفاده</th>
+                    <th>نام فیلد در تنظیمات ایجنت</th>
+                    <th>مقدار صحیح برای این سرور</th>
+                    <th>توضیحات و نکات کلیدی</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><strong>مدل‌های فعال سرور</strong></td>
-                    <td>نشان‌دهنده آنلاین بودن مدل هوش مصنوعی در سرور است.</td>
-                    <td>دکمه «کپی نام مدل» را بزنید تا اسم رسمی آن کپی شود.</td>
+                    <td><strong>API Provider / Type</strong></td>
+                    <td><code class="inline">OpenAI Compatible</code> یا <code class="inline">Generic OpenAI</code></td>
+                    <td>پروتکل رسمی استاندارد چت OpenAI با متد <code class="inline">/v1/chat/completions</code></td>
                 </tr>
                 <tr>
-                    <td><strong>کادر ورود کلید API</strong></td>
-                    <td>محل وارد کردن کلید اختصاصی شما (شروع با <code>sk-</code>).</td>
-                    <td>کلید را وارد کرده و دکمه آبی «دریافت آمار 📊» را بزنید.</td>
+                    <td><strong>Base URL / API Host</strong></td>
+                    <td><code class="inline">http://172.25.47.2:8080/v1</code></td>
+                    <td>حتماً دقت فرمایید پسوند <code class="inline">/v1</code> در انتهای آدرس قید شده باشد.</td>
                 </tr>
                 <tr>
-                    <td><strong>مصرف روزانه (امروز)</strong></td>
-                    <td>درصد مصرف سهمیه امروز شما را با رنگ‌های سبز، زرد و قرمز نشان می‌دهد.</td>
-                    <td>هر شب ساعت ۱۲ شب سهمیه مجدداً ۱۰۰٪ شارژ می‌شود.</td>
+                    <td><strong>API Key</strong></td>
+                    <td><code class="inline">sk-...</code></td>
+                    <td>کلید رمزی اختصاصی شما که دارای سهمیه مصرف روزانه است.</td>
                 </tr>
                 <tr>
-                    <td><strong>مصرف کل توکن‌ها</strong></td>
-                    <td>جمع کل کلماتی که از ابتدای ساخت حساب استفاده کرده‌اید.</td>
-                    <td>برای اطلاع از حجم کل استفاده شما در طول ماه.</td>
+                    <td><strong>Model ID / Name</strong></td>
+                    <td><code class="inline">Qwen/Qwen3.8-27B-FP8</code></td>
+                    <td>نام مدل فعال (یا هر Alias که در داشبورد ثبت کرده‌اید).</td>
                 </tr>
                 <tr>
-                    <td><strong>آخرین درخواست ارسالی</strong></td>
-                    <td>متن و تعداد توکن آخرین پیامی که به هوش مصنوعی فرستاده‌اید.</td>
-                    <td>مشاهده میزان توکن ورودی و پاسخ تولیدشده.</td>
+                    <td><strong>Context Window Size</strong></td>
+                    <td><code class="inline">32768</code> (یا <code class="inline">65536</code>)</td>
+                    <td>حداکثر سقف پنجره زمینه جهت خواندن فایل‌های پروژه.</td>
+                </tr>
+                <tr>
+                    <td><strong>Max Output Tokens</strong></td>
+                    <td><code class="inline">4096</code> تا <code class="inline">8192</code></td>
+                    <td>حداکثر طول کد تولید شده در هر پاسخ.</td>
+                </tr>
+                <tr>
+                    <td><strong>Temperature</strong></td>
+                    <td><code class="inline">0.0</code> تا <code class="inline">0.2</code></td>
+                    <td>دمای پایین برای کدنویسی قطعی، بدون توهم و با رعایت دقیق سینتکس پیشنهاد می‌شود.</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
-    <!-- Section 4: Notifications -->
-    <h2>🔔 ۴. اعلان‌های هوشمند و هشدار مصرف ویندوز (۸۵٪ و ۱۰۰٪)</h2>
-    <p>اگر حواستان به صفحه داشبورد نباشد و در Word یا برنامه‌های دیگر مشغول کار باشید، سیستم با اعلان ویندوز شما را باخبر می‌کند:</p>
-
-    <div class="cards-grid" style="grid-template-columns: 1fr 1fr;">
-        <div class="concept-card accent-amber">
-            <div class="concept-title">⚠️ هشدار مصرف ۸۵٪ (نزدیک به سقف)</div>
-            <div class="concept-body">به محض اینکه ۸۵٪ سهمیه روزانه مصرف شود، پیام هشدار زرد رنگ روی صفحه ویندوز بالا می‌آید و عنوان تب شروع به چشمک زدن می‌کند تا قبل از تمام شدن سهمیه مطلع شوید.</div>
+    <!-- Section 3: Agent Setup Guides -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">🛠️</span>
+            <h2 class="section-title">۳. راهنمای گام‌به‌گام راه‌اندازی در معروف‌ترین ایجنت‌ها</h2>
+            <span class="section-subtitle">Cline, Roo Code, Continue, Aider, Cursor & Python</span>
         </div>
-        <div class="concept-card accent-rose">
-            <div class="concept-title">🛑 اتمام سقف ۱۰۰٪ (پایان سهمیه امروز)</div>
-            <div class="concept-body">اگر تمام سهمیه روزانه تمام شود، اخطار قرمز رنگ داده می‌شود. سهمیه شما هر شب ساعت ۱۲ شب به وقت گرینویچ (۳:۳۰ بامداد ایران) به طور خودکار دوباره تمدید می‌شود.</div>
+
+        <!-- 1. Cline -->
+        <div style="margin-bottom: 16px;">
+            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <span>🤖 ۱. تنظیم ایجنت Cline (در ادیتور VS Code)</span>
+                <span class="agent-card-badge">محبوب‌ترین ایجنت خودکار</span>
+            </h3>
+            <p><strong>Cline</strong> قادر است فایل‌های پروژه را بخواند، ویرایش کند، دستورات تست را در ترمینال اجرا کرده و خطاها را تا زمان برطرف شدن دنبال کند.</p>
+            <ol style="margin-right: 20px; font-size: 8.8pt; color: #334155; margin-bottom: 8px;">
+                <li>در سایدبار VS Code، روی آیکون <strong>Cline</strong> کلیک کرده و دکمه <strong>چرخ‌دنده ⚙️ (Settings)</strong> را بزنید.</li>
+                <li>منوی کشویی <strong>API Provider</strong> را روی <strong>OpenAI Compatible</strong> بگذارید.</li>
+                <li>فیلدها را به این صورت پر کنید:
+                    <ul style="margin-right: 18px; margin-top: 4px;">
+                        <li><strong>Base URL:</strong> <code class="inline">http://172.25.47.2:8080/v1</code></li>
+                        <li><strong>API Key:</strong> کلید اختصاصی شما (<code class="inline">sk-...</code>)</li>
+                        <li><strong>Model ID:</strong> <code class="inline">Qwen/Qwen3.8-27B-FP8</code></li>
+                    </ul>
+                </li>
+                <li>در بخش تنظیمات مدل، <strong>Context Window</strong> را برابر با <code class="inline">32768</code> و <strong>Max Output</strong> را <code class="inline">4096</code> قرار دهید.</li>
+                <li>روی دکمه <strong>Done</strong> کلیک کنید. حالا می‌توانید با Cline شروع به بازنویسی ماژول‌ها و تست‌نویسی کنید!</li>
+            </ol>
+        </div>
+
+        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
+
+        <!-- 2. Roo Code -->
+        <div style="margin-bottom: 16px;">
+            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <span>🦘 ۲. تنظیم ایجنت Roo Code (Roo-Cline)</span>
+                <span class="agent-card-badge">پشتیبانی از مودهای معمار و کدنویس</span>
+            </h3>
+            <p>در پنل تنظیمات Roo Code، تب <strong>Providers</strong> را باز کرده و <strong>OpenAI Compatible</strong> را انتخاب کنید. همانند Cline مقادیر آدرس سرور و کلید را جای‌گذاری نمایید. می‌توانید در مود <strong>Code Mode</strong> دمای 0.1 و در مود <strong>Architect Mode</strong> دمای 0.2 را قرار دهید.</p>
+        </div>
+
+        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
+
+        <!-- 3. Continue.dev -->
+        <div style="margin-bottom: 16px;">
+            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <span>⚡ ۳. تنظیم Continue.dev (در VS Code و JetBrains)</span>
+                <span class="agent-card-badge">چت کناری + تب Autocomplete</span>
+            </h3>
+            <p>در فایل پیکربندی <code class="inline">~/.continue/config.json</code> یا با کلیک روی چرخ‌دنده در پنل Continue، پیکربندی زیر را جایگزین کنید:</p>
+
+<pre><code class="language-json">{
+  "models": [
+    {
+      "title": "Convertor AI - Qwen 27B",
+      "provider": "openai",
+      "model": "Qwen/Qwen3.8-27B-FP8",
+      "apiBase": "http://172.25.47.2:8080/v1",
+      "apiKey": "sk-your-personal-api-key",
+      "contextLength": 32768,
+      "completionOptions": {
+        "temperature": 0.1,
+        "maxTokens": 4096
+      }
+    }
+  ],
+  "tabAutocompleteModel": {
+    "title": "Convertor Autocomplete",
+    "provider": "openai",
+    "model": "Qwen/Qwen3.8-27B-FP8",
+    "apiBase": "http://172.25.47.2:8080/v1",
+    "apiKey": "sk-your-personal-api-key"
+  }
+}</code></pre>
+            <div class="alert-box alert-info">
+                <span>💡</span>
+                <div><strong>کلید میانبر ویرایش درون‌برنامه‌ای (Inline Edit):</strong> در ادیتور کد، هر بخشی را انتخاب کرده و <code class="inline">Ctrl + I</code> بزنید تا مدل مستقیماً کد را ویرایش کند.</div>
+            </div>
+        </div>
+
+        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
+
+        <!-- 4. Aider -->
+        <div style="margin-bottom: 16px;">
+            <h3 style="color: #1e1b4b; font-size: 11pt; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                <span>💻 ۴. تنظیم Aider (دستیار هوش مصنوعی ترمینال و Git)</span>
+                <span class="agent-card-badge">اتصال خودکار به کامیت‌های Git</span>
+            </h3>
+            <p>دستور زیر را در ترمینال ریشه پروژه خود اجرا کنید:</p>
+<pre><code class="language-bash">aider --openai-api-base http://172.25.47.2:8080/v1 \
+      --openai-api-key sk-your-api-key \
+      --model openai/Qwen/Qwen3.8-27B-FP8</code></pre>
+            <p>یا برای جلوگیری از تایپ هرباره، فایلی به نام <code class="inline">.aider.conf.yml</code> بسازید:</p>
+<pre><code class="language-yaml">openai-api-base: http://172.25.47.2:8080/v1
+openai-api-key: sk-your-personal-api-key
+model: openai/Qwen/Qwen3.8-27B-FP8
+edit-format: diff
+auto-commits: true</code></pre>
+        </div>
+
+        <hr style="border: 0; border-top: 1px dashed #cbd5e1; margin: 12px 0;">
+
+        <!-- 5. Cursor & Python -->
+        <div class="agent-grid">
+            <div class="agent-card">
+                <div class="agent-card-title">
+                    <span>🎯 ۵. ادیتور Cursor</span>
+                </div>
+                <ul class="param-list">
+                    <li>۱. به <strong>Settings -> Models</strong> بروید.</li>
+                    <li>۲. کلید خود را در <strong>OpenAI API Key</strong> وارد کنید.</li>
+                    <li>۳. گزینه <strong>Override OpenAI Base URL</strong> را فعال کرده و قرار دهید:
+                        <code class="inline" style="display:block; margin: 3px 0;">http://172.25.47.2:8080/v1</code>
+                    </li>
+                    <li>۴. مدل <code class="inline">Qwen/Qwen3.8-27B-FP8</code> را اضافه کنید.</li>
+                </ul>
+            </div>
+
+            <div class="agent-card">
+                <div class="agent-card-title">
+                    <span>🐍 ۶. اسکریپت‌های پایتون و فریم‌ورک‌ها</span>
+                </div>
+<pre style="margin: 0; padding: 8px;"><code class="language-python">from openai import OpenAI
+client = OpenAI(
+    base_url="http://172.25.47.2:8080/v1",
+    api_key="sk-..."
+)
+res = client.chat.completions.create(
+    model="Qwen/Qwen3.8-27B-FP8",
+    messages=[{"role":"user","content":"کد تست بنویس"}],
+    stream=True
+)</code></pre>
+            </div>
         </div>
     </div>
 
-    <div class="callout-box tip">
-        💡 <strong>نحوه فعال‌سازی نوتیفیکیشن:</strong> در بالای صفحه داشبورد، روی دکمه آبی‌رنگ <strong>«فعال‌سازی اعلان ویندوز / مرورگر 🔔»</strong> کلیک کنید و در پیامی که مرورگر می‌دهد گزینه <strong>Allow (اجازه دادن)</strong> را بزنید.
-    </div>
-
-    <!-- ================= PAGE 3 ================= -->
-    <div class="page-break"></div>
-
-    <!-- Section 5: Aliases -->
-    <h2>🏷️ ۵. نام‌های مستعار مدل (Model Alias) — تایپ آسان و بی‌دردسر</h2>
-    <p>نام فنی مدل‌ها طولانی است (<code>Qwen/Qwen3.8-27B-FP8</code>). با قابلیت «نام مستعار»، می‌توانید یک اسم ۲ یا ۳ حرفی مثل <code>ai</code> یا <code>hosh</code> برای خودتان بسازید:</p>
-
-    <div class="screenshot-card">
-        <img class="screenshot-img" src="docs/images/model_aliases.png" alt="مدیریت نام مستعار مدل">
-        <div class="screenshot-caption">تصویر شماره ۲: فرم ساخت نام مستعار کوتاه در داشبورد کاربری</div>
-    </div>
-
-    <div class="table-container">
-        <table>
-            <thead>
-                <tr>
-                    <th>مرحله</th>
-                    <th>اقدام شما</th>
-                    <th>نتیجه</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>۱. انتخاب مدل</strong></td>
-                    <td>در منوی Target Model، مدل اصلی را انتخاب کنید.</td>
-                    <td>مدل مبدأ مشخص می‌شود.</td>
-                </tr>
-                <tr>
-                    <td><strong>۲. نوشتن نام کوتاه</strong></td>
-                    <td>در کادر Alias Name، اسمی مثل <code>ai</code> یا <code>qwen</code> بنویسید.</td>
-                    <td>نام مستعار دلخواه شما تعیین می‌شود.</td>
-                </tr>
-                <tr>
-                    <td><strong>۳. ثبت نهایی</strong></td>
-                    <td>روی دکمه آبی‌رنگ <strong>«+ Create Alias»</strong> کلیک کنید.</td>
-                    <td>از این پس در تمام برنامه‌ها فقط کلمه <code>ai</code> را تایپ می‌کنید!</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- Section 6: Practical Prompt Templates -->
-    <h2>💡 ۶. کارهای شگفت‌انگیزی که می‌توانید با هوش مصنوعی انجام دهید</h2>
-    <p>در ادامه چند نمونه متن آماده آورده شده است که می‌توانید دقیقاً همین‌ها را کپی کرده و در برنامه Chatbox استفاده کنید:</p>
-
-    <div class="prompt-grid">
-        <div class="prompt-card">
-            <div class="prompt-title">📝 ۱. نگارش نامه رسمی اداری</div>
-            <div class="prompt-content">«یک نامه اداری رسمی و محترمانه از طرف کارشناس اداری به مدیر مالی بنویس و درخواست تمدید قرارداد و تامین بودجه تجهیزات کامپیوتری را با ادبیات کاملاً رسمی و اداری تنظیم کن.»</div>
+    <!-- Section 4: Model Aliases -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">🏷️</span>
+            <h2 class="section-title">۴. استفاده از Model Aliases برای ایجنت‌های با مدل‌های قفل‌شده</h2>
+            <span class="section-subtitle">حل مشکل خطای Invalid Model Name</span>
         </div>
-        <div class="prompt-card">
-            <div class="prompt-title">📑 ۲. خلاصه‌سازی صورت‌جلسات طولانی</div>
-            <div class="prompt-content">«متن زیر صورت‌جلسه ۳ صفحه‌ای است. لطفاً مهم‌ترین تصمیمات اتخاذ شده، مسئول هر کار و مهلت انجام را در ۵ بند کوتاه و شماره‌دار خلاصه کن: [متن جلسه را اینجا قرار دهید]»</div>
-        </div>
-        <div class="prompt-card">
-            <div class="prompt-title">📊 ۳. فرمول‌نویسی جادویی در اکسل</div>
-            <div class="prompt-content">«در اکسل ستون A نام فروشنده و ستون B مبلغ فروش است. چه فرمولی بنویسم که جمع فروش افراد بالای ۵۰ میلیون تومان را حساب کند؟ فرمول دقیق را با توضیح عملکرد بنویس.»</div>
-        </div>
-        <div class="prompt-card">
-            <div class="prompt-title">🌐 ۴. ترجمه متون به فارسی روان</div>
-            <div class="prompt-content">«متن انگلیسی زیر یک راهنمای تخصصی است. لطفاً آن را به فارسی بسیار سلیس، حرفه‌ای و روان ترجمه کن به طوری که اصطلاحات تخصصی داخل پرانتز حفظ شوند: [متن انگلیسی]»</div>
+        <p>
+            برخی ابزارها یا افزونه‌ها ممکن است فقط اسامی استاندارد مثل <code class="inline">gpt-4o</code> یا <code class="inline">claude-3-5-sonnet</code> یا <code class="inline">deepseek-coder</code> را بپذیرند.
+            سامانه Convertor به شما اجازه می‌دهد در داشبورد خود برای مدل‌های سرور <strong>نام مستعار (Alias)</strong> تعریف کنید:
+        </p>
+
+        <img src="docs/images/model_aliases.png" alt="مدیریت نام های مستعار مدل" class="doc-image" style="max-height: 220px; margin: 10px auto;">
+
+        <div style="background: #f1f5f9; padding: 10px 14px; border-radius: 8px; font-size: 8.8pt;">
+            <strong>نحوه ساخت Alias در ۳ ثانیه:</strong><br>
+            در صفحه داشبورد به کارت <strong>Model Aliases Management</strong> رفته، در کادر <strong>Alias Name</strong> نام مدلی که ایجنت می‌خواهد (مثلاً <code class="inline">gpt-4o</code>) را بنویسید، مدل مقصد را انتخاب کرده و روی <strong>Create Alias</strong> کلیک کنید. از این پس ایجنت شما بدون هیچ اروری به کار خود ادامه می‌دهد!
         </div>
     </div>
 
-    <!-- ================= PAGE 4 ================= -->
-    <div class="page-break"></div>
-
-    <!-- Section 7: Golden Tips -->
-    <h2>🧠 ۷. پنج نکته طلایی برای گرفتن بهترین نتیجه از هوش مصنوعی</h2>
-    <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr);">
-        <div class="concept-card">
-            <div class="concept-title">🎯 ۱. نقش تعیین کنید</div>
-            <div class="concept-body">به او بگویید مثل چه کسی رفتار کند؛ مثلاً: «فرض کن تو یک کارشناس ارشد باسابقه منابع انسانی هستی...».</div>
+    <!-- Section 5: Token Management & Alerts -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">🔔</span>
+            <h2 class="section-title">۵. مانیتورینگ مصرف و هشدارهای سقف توکن برای توسعه‌دهندگان</h2>
+            <span class="section-subtitle">داشبورد مانیتورینگ آنلاین: http://172.25.47.2:8080/dashboard</span>
         </div>
-        <div class="concept-card accent-green">
-            <div class="concept-title">📐 ۲. قالب خروجی بدهید</div>
-            <div class="concept-body">مشخص کنید جواب در چه قالبی باشد؛ مثلاً: «در قالب یک جدول با ۳ ستون» یا «در ۳ بند خلاصه».</div>
+        <p>
+            <strong>هشدار مهم برای تیم‌های مهندسی:</strong> ایجنت‌های کدنویسی با خواندن مکرر فایل‌های بزرگ پروژه، می‌توانند در چند دقیقه <strong>۵۰,۰۰۰ تا ۲۰۰,۰۰۰ توکن</strong> مصرف کنند. برای اینکه تسک‌های شما در اواسط کار با خطای سقف مواجه نشوند:
+        </p>
+
+        <img src="docs/images/dashboard_overview.png" alt="نمای کلی داشبورد کاربران" class="doc-image" style="max-height: 240px; margin: 10px auto;">
+
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px;">
+            <div class="alert-box alert-warning">
+                <span style="font-size: 16pt;">⚠️</span>
+                <div>
+                    <strong>هشدار مصرف ۸۵٪ سهمیه:</strong><br>
+                    هنگامی که مصرف روزانه به ۸۵٪ برسد، یک پاپ‌آپ اخطار زرد در گوشه ویندوز باز شده، زنگ آلارم پخش می‌شود و عنوان تب شروع به چشمک زدن می‌کند تا قبل از قطعی مطلع شوید.
+                </div>
+            </div>
+            <div class="alert-box alert-success">
+                <span style="font-size: 16pt;">🔄</span>
+                <div>
+                    <strong>تمدید خودکار شبانه سهمیه:</strong><br>
+                    سهمیه مصرف روزانه شما هر شب ساعت ۲۴:۰۰ به وقت بین‌المللی (ساعت ۰۳:۳۰ بامداد ایران) به طور خودکار صفر شده و به صورت ۱۰۰٪ مجدداً شارژ می‌شود.
+                </div>
+            </div>
         </div>
-        <div class="concept-card accent-amber">
-            <div class="concept-title">🗣️ ۳. لحن را مشخص کنید</div>
-            <div class="concept-body">بگویید لحن پاسخ چطور باشد: رسمی، قاطع، محترمانه، خودمانی یا تشویقی.</div>
-        </div>
-    </div>
-    <div class="cards-grid" style="grid-template-columns: 1fr 1fr;">
-        <div class="concept-card accent-purple">
-            <div class="concept-title">👥 ۴. مخاطب را معرفی کنید</div>
-            <div class="concept-body">مثلاً: «این متن را برای اعضای هیئت مدیره تنظیم کن» یا «طوری توضیح بده که یک فرد مبتدی متوجه شود».</div>
-        </div>
-        <div class="concept-card accent-rose">
-            <div class="concept-title">🔄 ۵. چت را ادامه دهید (اصلاح گفت‌وگو)</div>
-            <div class="concept-body">اگر پاسخش دقیق نبود، بگویید: «خوبه، اما لطفاً بند دوم را کمی ملایم‌تر کن». هوش مصنوعی فوراً اصلاح می‌کند!</div>
+
+        <div style="background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 8px; padding: 10px 14px; margin-top: 10px; font-size: 8.5pt;">
+            🧪 <strong>تست سیستم اعلان:</strong> در داشبورد کاربران، با کلیک روی دکمه‌های <code>🧪 تست پاپ‌آپ ۸۵٪</code> و <code>🧪 تست پاپ‌آپ ۱۰۰٪</code> می‌توانید همین حالا پیش‌نمایش نحوه هشدار و زنگ اخطار را آزمایش نمایید.
         </div>
     </div>
 
-    <!-- Section 8: FAQ -->
-    <h2>❓ ۸. سوالات پرتکرار و رفع نگرانی‌های همکاران (FAQ)</h2>
-    
-    <div class="faq-item">
-        <div class="faq-q">❓ آیا اگر سوال اشتباه بپرسم یا بلد نباشم، سیستم خراب می‌شود؟</div>
-        <div class="faq-a"><strong>پاسخ: ابداً و به هیچ وجه!</strong> سامانه فقط یک پردازشگر متن است. هر متنی بفرستید پردازش می‌شود و هیچ صدمه‌ای به نرم‌افزار، سرور یا کامپیوتر شما نخواهد رسید. با خیال آسوده سوال بپرسید.</div>
+    <!-- Section 6: Best Practices -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">🧠</span>
+            <h2 class="section-title">۶. هفت نکته طلایی برای بهینه‌سازی سرعت و دقت ایجنت‌ها</h2>
+            <span class="section-subtitle">بهترین شیوه‌های استفاده حرفه‌ای</span>
+        </div>
+        <ol style="margin-right: 20px; font-size: 8.8pt; line-height: 1.8; color: #334155;">
+            <li><strong>پوشه‌های حجیم را ایزوله کنید:</strong> پوشه‌هایی مثل <code class="inline">node_modules</code>، <code class="inline">.git</code>، <code class="inline">venv</code> و <code class="inline">build</code> را در فایل‌های <code class="inline">.clinerules</code> یا <code class="inline">.cursorignore</code> نادیده بگیرید تا توکن‌هایتان بیهوده مصرف نشوند.</li>
+            <li><strong>قوانین پایه (System Prompt) را ثابت نگه دارید:</strong> هر چه پرامپت‌های اولیه ایجنت ثابت‌تر باشند، موتور KV Cache سرور نرخ کش بالاتری ثبت کرده و سرعت ایجنت چشم‌گیرتر می‌شود.</li>
+            <li><strong>پنجره زمینه را بهینه انتخاب کنید:</strong> مقدار <code class="inline">32768</code> برای ۹۵٪ پروژه‌ها کاملاً کافی و سریع است. انتخاب مقادیر افراطی (۱۲۸ هزار) سرعت پردازش را کاهش می‌دهد.</li>
+            <li><strong>دمای مدل (Temperature) را کم بگذارید:</strong> برای کدنویسی دمای بین <code class="inline">0.0</code> تا <code class="inline">0.15</code> قطعی‌ترین و تمیزترین کدها را بدون توهم تولید می‌کند.</li>
+            <li><strong>تسک‌ها را قطعه‌قطعه مطرح کنید:</strong> به جای اصلاح کل سیستم در یک گام، ماژول‌ها را یکی پس از دیگری برای ایجنت مشخص کنید.</li>
+            <li><strong>از فرمت Diff استفاده کنید:</strong> در ایجنت‌هایی نظیر Aider خروجی را روی <code class="inline">diff</code> بگذارید تا مدل به جای بازتولید فایل‌های چندصد خطی، فقط خطوط اصلاحی را بفرستد.</li>
+            <li><strong>اجرای تست‌های پروژه:</strong> از قابلیت اجرای تست خودکار در ترمینال بهره ببرید تا ایجنت خود با اجرای تست، باگ‌های احتمالی را رفع کند.</li>
+        </ol>
     </div>
 
-    <div class="faq-item">
-        <div class="faq-q">❓ آیا چت‌های من برای سایر همکاران قابل مشاهده است؟</div>
-        <div class="faq-a"><strong>پاسخ: خیر، کاملاً محرمانه است.</strong> هر فرد کلید اختصاصی خودش را دارد و سوابق چت‌های شما در نرم‌افزار Chatbox فقط روی کامپیوتر شخصی خودتان ذخیره می‌شود و هیچ فرد دیگری به آن دسترسی ندارد.</div>
+    <!-- Section 7: Troubleshooting -->
+    <div class="section-card">
+        <div class="section-header">
+            <span class="section-icon">❓</span>
+            <h2 class="section-title">۷. عیب‌یابی و رفع خطاهای رایج ایجنت‌ها (Troubleshooting)</h2>
+            <span class="section-subtitle">پاسخ به خطاهای متداول اتصال</span>
+        </div>
+
+        <details>
+            <summary><b>۱. خطای 401 Unauthorized در ایجنت</b></summary>
+            <p style="margin-top: 4px;"><b>علت:</b> کلید API نادرست وارد شده است. بررسی کنید که حتماً پیشوند <code class="inline">sk-</code> کپی شده باشد و فاصله خالی (Space) اضافه در دو طرف آن وجود نداشته باشد.</p>
+        </details>
+
+        <details>
+            <summary><b>۲. خطای 429 Too Many Requests یا Quota Exceeded</b></summary>
+            <p style="margin-top: 4px;"><b>علت:</b> سقف تعداد درخواست در دقیقه (RPM) یا سقف مصرف توکن روزانه کلید شما پر شده است. داشبورد مصرف را در آدرس <code class="inline">http://172.25.47.2:8080/dashboard</code> چک کنید.</p>
+        </details>
+
+        <details>
+            <summary><b>۳. خطای 502 Bad Gateway یا Socket Read Timeout</b></summary>
+            <p style="margin-top: 4px;"><b>علت:</b> ایجنت فایل‌های متنی بسیار حجیم یا لاگ‌های ده‌ها مگابایتی را برای سرور فرستاده است. فایل‌های حجیم را از کانتکست خارج کنید و دوباره درخواست بزنید.</p>
+        </details>
+
+        <details>
+            <summary><b>۴. خطای Model Not Found</b></summary>
+            <p style="margin-top: 4px;"><b>علت:</b> ایجنت نامی غیر از مدل سرور را ارسال کرده است. کافیست در داشبورد یک Alias به همان نام بسازید.</p>
+        </details>
+
+        <details>
+            <summary><b>۵. خطای Connection Refused به آدرس سرور</b></summary>
+            <p style="margin-top: 4px;"><b>علت:</b> عدم برقراری ارتباط شبکه با سرور داخلی (<code class="inline">172.25.47.2</code>). دستور <code class="inline">ping 172.25.47.2</code> را در ترمینال بزنید و اطمینان حاصل کنید پروکسی یا فیلترشکن فعال روی سیستم ترافیک شبکه محلی را منحرف نکرده باشد.</p>
+        </details>
     </div>
 
-    <div class="faq-item">
-        <div class="faq-q">❓ اگر سهمیه روزانه من تمام شد چه کار کنم؟</div>
-        <div class="faq-a"><strong>پاسخ:</strong> سهمیه شما هر شب ساعت ۱۲ شب به طور خودکار دوباره پر می‌شود. اگر برای انجام کار فوری به توکن بیشتری نیاز دارید، به مدیر سیستم اطلاع دهید تا سهمیه روزانه کلید شما را افزایش دهد.</div>
-    </div>
-
-    <div class="faq-item">
-        <div class="faq-q">❓ چرا کلیدم را نباید به دیگران بدهم؟</div>
-        <div class="faq-a"><strong>پاسخ:</strong> چون سهمیه مصرف روزانه این کلید متعلق به شماست. اگر دیگران از آن استفاده کنند، سهمیه روزانه شما زودتر تمام خواهد شد.</div>
-    </div>
-
-    <div class="callout-box" style="margin-top: 14px; text-align: center;">
-        🚀 <strong>پشتیبانی سیستم:</strong> در صورت بروز هرگونه سوال یا مشکل، با تیم پشتیبانی فنی سیستم تماس بگیرید. با آرزوی موفقیت و بهره‌وری روزافزون!
+    <!-- Footer Banner -->
+    <div class="footer-banner">
+        <strong>سامانه Convertor AI سازمان</strong> — زیرساخت امن و پرسرعت مدل‌های زبانی هوش مصنوعی ویژه مهندسی نرم‌افزار<br>
+        در صورت نیاز به ارتقای سهمیه کلید یا افزودن کتابخانه‌های جدید، با تیم زیرساخت تماس بگیرید.
     </div>
 
 </body>
