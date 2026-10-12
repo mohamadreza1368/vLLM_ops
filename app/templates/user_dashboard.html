@@ -590,17 +590,17 @@
     </div>
 
     <!-- Browser Notification Permission Prompt Banner -->
-    <div id="browserNotifBanner" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+    <div id="browserNotifBanner" style="display: flex; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 12px;">
             <span style="font-size: 24px;">🔔</span>
             <div>
-                <strong style="color: #38bdf8; font-size: 13.5px; display: block; margin-bottom: 2px;">فعال‌سازی اعلان‌های دسکتاپ و ویندوز</strong>
+                <strong style="color: #38bdf8; font-size: 13.5px; display: block; margin-bottom: 2px;">سیستم اعلان‌ها و هشدارهای مصرف توکن</strong>
                 <span style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">
                     برای این‌که هنگام رسیدن به <strong>۸۵٪</strong> یا <strong>۱۰۰٪</strong> سقف توکن حتی حین کار در ادیتور کد (مانند VS Code و Cursor) یا سایر تب‌ها با پاپ‌آپ ویندوز مطلع شوید، اعلان را فعال کنید.
                 </span>
             </div>
         </div>
-        <button type="button" class="btn-primary" onclick="requestBrowserNotificationPermission()" style="padding: 8px 18px; font-size: 12.5px; border-radius: 8px; white-space: nowrap;">
+        <button type="button" id="bannerNotifActionBtn" class="btn-primary" onclick="requestBrowserNotificationPermission()" style="padding: 8px 18px; font-size: 12.5px; border-radius: 8px; white-space: nowrap;">
             <span>فعال‌سازی اعلان ویندوز / مرورگر</span>
             <span>🔔</span>
         </button>
@@ -674,13 +674,13 @@
     </div>
 
     <!-- Token Notifications & Alerts Section -->
-    <div id="notificationSection" class="dash-card" style="display: none;">
+    <div id="notificationSection" class="dash-card">
         <div class="card-header">
             <div class="card-title-group">
                 <span style="font-size: 1.25rem;">🔔</span>
                 <h3 class="card-title">بخش نوتیفیکیشن و هشدارهای مصرف توکن</h3>
                 <span id="notifStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3);">
-                    🟢 وضعیت عادی
+                    🟢 آماده‌باش اعلان‌ها
                 </span>
             </div>
             <button type="button" id="btnBrowserNotif" class="copy-btn" onclick="requestBrowserNotificationPermission()">
@@ -691,17 +691,17 @@
 
         <div id="notifAlertCard" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span id="notifCardIcon" style="font-size: 28px;">ℹ️</span>
+                <span id="notifCardIcon" style="font-size: 28px;">🔔</span>
                 <div>
-                    <h4 id="notifCardTitle" style="color: #ffffff; font-weight: 700; font-size: 14px; margin-bottom: 4px;">وضعیت مصرف روزانه</h4>
-                    <p id="notifCardDesc" style="color: var(--text-muted); font-size: 13px; margin: 0;">در حال حاضر مصرف روزانه در وضعیت عادی قرار دارد.</p>
+                    <h4 id="notifCardTitle" style="color: #ffffff; font-weight: 700; font-size: 14px; margin-bottom: 4px;">سیستم اعلان هوشمند سقف توکن</h4>
+                    <p id="notifCardDesc" style="color: var(--text-muted); font-size: 13px; margin: 0;">با نزدیک شدن مصرف روزانه به ۸۵٪ و ۱۰۰٪، اخطار به صورت پاپ‌آپ و هشدار صوتی نمایش داده می‌شود. با دکمه‌های روبرو می‌توانید پیش‌نمایش آن را تست کنید.</p>
                 </div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="پیش‌نمایش پاپ‌آپ مصرف ۸۵٪" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.3);">
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="پیش‌نمایش پاپ‌آپ مصرف ۸۵٪" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); padding: 8px 14px;">
                     🧪 تست پاپ‌آپ ۸۵٪
                 </button>
-                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="پیش‌نمایش پاپ‌آپ اتمام توکن‌ها" style="color: #f87171; border-color: rgba(248, 113, 113, 0.3);">
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="پیش‌نمایش پاپ‌آپ اتمام توکن‌ها" style="color: #f87171; border-color: rgba(248, 113, 113, 0.3); padding: 8px 14px;">
                     🧪 تست پاپ‌آپ ۱۰۰٪
                 </button>
             </div>
@@ -713,7 +713,7 @@
                 <span id="notifLogCount" style="font-size: 11px; background: rgba(30, 41, 59, 0.6); color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono);">۰ مورد</span>
             </div>
             <div id="notifHistoryList" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 16px; max-height: 120px; overflow-y: auto; font-size: 12px; color: var(--text-muted);">
-                هنوز اعلانی ثبت نشده است.
+                هنوز اعلانی ثبت نشده است. (با زدن دکمه‌های تست بالا می‌توانید اعلان‌ها را آزمایش کنید)
             </div>
         </div>
     </div>
@@ -1039,11 +1039,10 @@
                         <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#6366f1">مصرف امروز:</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
                         <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">سقف روزانه:</span> <span>نامحدود</span></div>
                     `;
-                    if (notifSection) notifSection.style.display = 'none';
+                    checkDailyTokenNotifications(dUsed, 0);
                 }
             } else {
                 chartsContainer.style.display = 'none';
-                if (notifSection) notifSection.style.display = 'none';
             }
 
             // 2. Render latest request
@@ -1113,7 +1112,6 @@
             lrCard.style.display = 'none';
             noReqCard.style.display = 'none';
             if (aliasesCard) aliasesCard.style.display = 'none';
-            if (notifSection) notifSection.style.display = 'none';
         }
     }
 
@@ -1458,13 +1456,15 @@
 
     function requestBrowserNotificationPermission() {
         if (!("Notification" in window)) {
-            alert("مرورگر شما از قابلیت اعلان‌های دسکتاپ پشتیبانی نمی‌کند.");
+            alert("مرورگر شما در بستر پروتکل عادی (HTTP) اعلان‌های وب دسکتاپ را محدود کرده است؛ با این وجود، پاپ‌آپ‌های اخطار داخل صفحه، آلارم صوتی و چشمک‌زن تب به صورت کامل فعال هستند و با دکمه‌های تست زیر قابل مشاهده‌اند.");
             return;
         }
         Notification.requestPermission().then(perm => {
             updateBrowserNotifButtonUI();
             if (perm === "granted") {
                 showBrowserNotification("⚡ Convertor vLLM", "اعلان‌های مرورگر با موفقیت فعال شدند. از این پس هشدارهای ۸۵٪ و ۱۰۰٪ توکن به صورت اعلان سیستمی نمایش داده می‌شوند.", "info");
+            } else if (perm === "denied") {
+                alert("دسترسی اعلان توسط مرورگر رد شده است. نگران نباشید، هشدارهای پاپ‌آپ داخل صفحه و آلارم صوتی همچنان فعال هستند.");
             }
         });
     }
@@ -1474,11 +1474,14 @@
         const text = document.getElementById("browserNotifText");
         const icon = document.getElementById("browserNotifIcon");
         const banner = document.getElementById("browserNotifBanner");
+        const bannerBtn = document.getElementById("bannerNotifActionBtn");
 
         if (!("Notification" in window)) {
-            if (text) text.textContent = "اعلان مرورگر پشتیبانی نمی‌شود";
-            if (btn) { btn.style.opacity = "0.5"; btn.disabled = true; }
-            if (banner) banner.style.display = "none";
+            if (text) text.textContent = "اعلان مرورگر (پاپ‌آپ داخلی فعال)";
+            if (icon) icon.textContent = "🔔";
+            if (bannerBtn) {
+                bannerBtn.textContent = "پاپ‌آپ داخلی و صدا فعال است ✓";
+            }
             return;
         }
 
@@ -1491,13 +1494,15 @@
             }
             if (banner) banner.style.display = "none";
         } else if (Notification.permission === "denied") {
-            if (text) text.textContent = "اعلان مرورگر مسدود شده ✕";
-            if (icon) icon.textContent = "🚫";
+            if (text) text.textContent = "اعلان سیستم مسدود (پاپ‌آپ فعال)";
+            if (icon) icon.textContent = "⚠️";
             if (btn) {
-                btn.style.color = "var(--danger)";
-                btn.style.borderColor = "rgba(248, 113, 113, 0.4)";
+                btn.style.color = "#fbbf24";
+                btn.style.borderColor = "rgba(251, 191, 36, 0.4)";
             }
-            if (banner) banner.style.display = "none";
+            if (bannerBtn) {
+                bannerBtn.textContent = "پاپ‌آپ داخلی و صدا فعال است ✓";
+            }
         } else {
             if (text) text.textContent = "فعال‌سازی اعلان مرورگر";
             if (icon) icon.textContent = "🔔";
@@ -1602,7 +1607,21 @@
         if (!notifSection) return;
 
         if (dLimit <= 0) {
-            notifSection.style.display = 'none';
+            notifSection.style.display = 'block';
+            if (badge) {
+                badge.textContent = '🟢 سقف نامحدود';
+                badge.style.background = 'rgba(52, 211, 153, 0.15)';
+                badge.style.color = '#34d399';
+                badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
+            }
+            if (cardIcon) cardIcon.textContent = '♾️';
+            if (cardTitle) {
+                cardTitle.textContent = 'سقف مصرف روزانه: نامحدود';
+                cardTitle.style.color = '#38bdf8';
+            }
+            if (cardDesc) {
+                cardDesc.textContent = `کلید شما فاقد سقف مصرف روزانه است (مصرف امروز: ${dUsed.toLocaleString()} توکن). دکمه‌های تست پاپ‌آپ فعال هستند.`;
+            }
             return;
         }
 
