@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -e
+
+# ==============================================================================
+# Convertor vLLM Gateway - Run Qwen 27B with 1M Context (YaRN + LMCache)
+# ==============================================================================
+
+export VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
+export VLLM_USE_RUST_FRONTEND=1
+
+MODEL_NAME="${MODEL_NAME:-Qwen/Qwen3.8-27B}"
+VLLM_PORT="${VLLM_PORT:-8005}"
+TENSOR_PARALLEL_SIZE="${TENSOR_PARALLEL_SIZE:-1}"
+GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.95}"
+LMCACHE_PORT="${LMCACHE_PORT:-5555}"
+
+echo "Starting vLLM with 1,000,000 Context Length for ${MODEL_NAME} on port ${VLLM_PORT}..."
+
+exec vllm serve "${MODEL_NAME}" \
+  --port "${VLLM_PORT}" \
+  --tensor-parallel-size "${TENSOR_PARALLEL_SIZE}" \
+  --enable-auto-tool-choice \
+  --tool-call-parser qwen3_coder \
+  --reasoning-parser qwen3 \
+  --mm-encoder-tp-mode data \
+  --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}' \
+  --max-model-len 1000000 \
+  --kv-transfer-config "{\"kv_connector\":\"LMCacheMPConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"lmcache.mp.port\":${LMCACHE_PORT},\"lmcache.mp.mq_timeout\":300}}" \
+  --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}"

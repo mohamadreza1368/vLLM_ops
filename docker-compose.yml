@@ -14,7 +14,7 @@ services:
 
     environment:
       VLLM_ALLOW_LONG_MAX_MODEL_LEN: ${VLLM_ALLOW_LONG_MAX_MODEL_LEN:-1}
-      VLLM_USE_RUST_FRONTEND: ${VLLM_USE_RUST_FRONTEND:-0}
+      VLLM_USE_RUST_FRONTEND: ${VLLM_USE_RUST_FRONTEND:-1}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
       TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
       HF_ENDPOINT: ${HF_ENDPOINT:-}
@@ -37,7 +37,7 @@ services:
                 - gpu
 
     command:
-      - ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
+      - ${MODEL_NAME:-Qwen/Qwen3.8-27B}
       - --port
       - ${VLLM_PORT:-8005}
       - --tensor-parallel-size
@@ -49,20 +49,14 @@ services:
       - ${REASONING_PARSER:-qwen3}
       - --mm-encoder-tp-mode
       - ${MM_ENCODER_TP_MODE:-data}
-      - --enable-prefix-caching
-      - --enable-chunked-prefill
-      - --max-num-batched-tokens
-      - ${MAX_NUM_BATCHED_TOKENS:-16384}
-      - --max-num-seqs
-      - ${MAX_NUM_SEQS:-64}
+      - --hf-overrides
+      - '${HF_OVERRIDES:-{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}}'
       - --max-model-len
-      - ${MAX_MODEL_LEN:-262144}
-      - --kv-cache-dtype
-      - ${KV_CACHE_DTYPE:-fp8}
+      - ${MAX_MODEL_LEN:-1000000}
+      - --kv-transfer-config
+      - '${KV_TRANSFER_CONFIG:-{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}}'
       - --gpu-memory-utilization
       - ${GPU_MEMORY_UTILIZATION:-0.95}
-      - --cpu-offload-gb
-      - "${CPU_OFFLOAD_GB:-0}"
 
     healthcheck:
       test:
@@ -115,7 +109,7 @@ services:
       VLLM_TIMEOUT: ${VLLM_TIMEOUT:-600.0}
       VLLM_CONNECT_TIMEOUT: ${VLLM_CONNECT_TIMEOUT:-30.0}
 
-      DEFAULT_MODEL: ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
+      DEFAULT_MODEL: ${MODEL_NAME:-Qwen/Qwen3.8-27B}
       MODEL_DISPLAY_NAME: ${MODEL_DISPLAY_NAME:-Qwen 3.8-27B}
 
       MAX_OUTPUT_TOKENS: ${MAX_OUTPUT_TOKENS:-16384}
