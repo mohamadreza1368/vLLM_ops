@@ -55,8 +55,6 @@ services:
       - ${MAX_MODEL_LEN:-1000000}
       - --kv-transfer-config
       - '${KV_TRANSFER_CONFIG:-{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}}'
-      - --gpu-memory-utilization
-      - ${GPU_MEMORY_UTILIZATION:-0.95}
 
     healthcheck:
       test:

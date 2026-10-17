@@ -25,5 +25,4 @@ exec vllm serve "${MODEL_NAME}" \
   --mm-encoder-tp-mode data \
   --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}' \
   --max-model-len 1000000 \
-  --kv-transfer-config "{\"kv_connector\":\"LMCacheMPConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"lmcache.mp.port\":${LMCACHE_PORT},\"lmcache.mp.mq_timeout\":300}}" \
-  --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}"
+  --kv-transfer-config "{\"kv_connector\":\"LMCacheMPConnector\",\"kv_role\":\"kv_both\",\"kv_connector_extra_config\":{\"lmcache.mp.port\":${LMCACHE_PORT},\"lmcache.mp.mq_timeout\":300}}"
