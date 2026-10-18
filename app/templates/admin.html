@@ -821,6 +821,7 @@
                     <th>مدل‌های مجاز</th>
                     <th>وضعیت</th>
                     <th>ثبت لاگ</th>
+                    <th>وضعیت کش</th>
                     <th style="width: 170px; text-align: center;">عملیات</th>
                 </tr>
             </thead>
@@ -931,6 +932,19 @@
                             {% endif %}
                         </form>
                     </td>
+                    <td>
+                        <button type="button" class="btn btn-outline btn-sm font-mono" style="font-size: 11px; padding: 2px 7px; cursor: pointer; border-radius: 4px;" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="ویرایش وضعیت کشینگ این کلید">
+                            {% if key.enable_prompt_cache and key.enable_semantic_cache %}
+                            <span style="color: #3fb950; font-weight: 600;">⚡ تمام کش‌ها</span>
+                            {% elif key.enable_prompt_cache %}
+                            <span style="color: #58a6ff; font-weight: 600;">🎯 فقط پرامپت</span>
+                            {% elif key.enable_semantic_cache %}
+                            <span style="color: #bc8cff; font-weight: 600;">🧠 فقط معنایی</span>
+                            {% else %}
+                            <span style="color: #ff7b72; font-weight: 600;">🚫 بدون کش</span>
+                            {% endif %}
+                        </button>
+                    </td>
                     <td style="text-align: center;">
                         <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
                             <button type="button" class="btn btn-outline btn-sm" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});' title="تخصیص مدل‌های مجاز برای این کاربر" style="color: #58a6ff; border-color: rgba(88, 166, 255, 0.4);">
@@ -941,6 +955,9 @@
                             </a>
                             <button class="btn btn-outline btn-sm" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="ویرایش سهمیه و انقضا">
                                 ⚙️
+                            </button>
+                            <button class="btn btn-outline btn-sm" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="تنظیمات کش این کلید" style="color: #3fb950; border-color: rgba(63, 185, 80, 0.4);">
+                                ⚡
                             </button>
                             <form action="/admin/keys/{{ key.id }}/rotate" method="post" style="display: inline;" onsubmit='return confirm("آیا از باطل‌کردن و تولید مجدد کلید برای کاربر " + {{ key.user_name | tojson }} + " مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -959,7 +976,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="11" style="text-align: center; padding: 40px; color: var(--text-muted);">
+                    <td colspan="12" style="text-align: center; padding: 40px; color: var(--text-muted);">
                         هنوز هیچ کلید API ایجاد نشده است. روی دکمه «ایجاد کلید جدید» کلیک کنید.
                     </td>
                 </tr>
@@ -1034,6 +1051,26 @@
                     <span>📝 ثبت لاگ درخواست‌ها (ذخیره متن پرامپت و پاسخ در تاریخچه)</span>
                 </label>
                 <span class="text-muted" style="font-size: 11px; display: block; margin-top: 4px; margin-right: 22px;">در صورت غیرفعال بودن، توکن‌های مصرفی محاسبه می‌شوند ولی متن درخواست‌ها در دیتابیس ذخیره نخواهد شد.</span>
+            </div>
+
+            <div style="margin-bottom: 20px; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px; background: rgba(22, 27, 34, 0.7);">
+                <label style="font-weight: 600; color: var(--text-main); margin-bottom: 10px; display: block; font-size: 13px;">⚡ تنظیمات کشینگ این کلید API:</label>
+                
+                <div style="margin-bottom: 10px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
+                        <input type="checkbox" name="enable_prompt_cache" value="1" checked style="width: auto;">
+                        <span>🎯 کش تطابق دقیق پرامپت (Exact Prompt Cache)</span>
+                    </label>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ درخواست‌های دقیقاً مشابه مستقیماً از حافظه رم برگردانده می‌شود. در صورت برداشتن تیک، ریکوئست‌ها وارد این کش نمی‌شوند.</span>
+                </div>
+
+                <div>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
+                        <input type="checkbox" name="enable_semantic_cache" value="1" checked style="width: auto;">
+                        <span>🧠 کش معنایی پرامپت (Semantic Cache)</span>
+                    </label>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ به پرامپت‌های با شباهت معنایی بالا از کش معنایی داده می‌شود. در صورت برداشتن تیک، از این کش صرف‌نظر می‌شود.</span>
+                </div>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
@@ -1149,6 +1186,51 @@
     </div>
 </div>
 
+<!-- Modal: Edit Key Cache Settings -->
+<div class="modal-backdrop" id="editCacheModal">
+    <div class="modal-box" style="max-width: 520px;">
+        <div class="modal-header">
+            <h3>⚡ تنظیمات کش‌های کلید API</h3>
+            <button class="modal-close" onclick="closeModal('editCacheModal');">&times;</button>
+        </div>
+        <form id="editCacheForm" method="post" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <p style="margin-bottom: 16px;">مدیریت وضعیت استفاده از کش برای کاربر: <strong id="editCacheUserName" class="text-accent"></strong></p>
+
+            <div style="background: rgba(22, 27, 34, 0.6); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px;">
+                <div style="margin-bottom: 12px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 500;">
+                        <input type="checkbox" id="edit_enable_prompt_cache" name="enable_prompt_cache" value="1" style="width: auto;">
+                        <span>🎯 کش دقیق پرامپت (Exact Prompt Cache)</span>
+                    </label>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 3px; margin-right: 22px;">
+                        ذخیره و بازیابی پاسخ پرامپت‌های کاملاً یکسان در حافظه Redis/حافظه موقت، برای پاسخ‌دهی زیر ۲۰ میلی‌ثانیه بدون بار پردازشی روی کارت گرافیک.
+                    </span>
+                </div>
+
+                <div style="margin-bottom: 6px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 500;">
+                        <input type="checkbox" id="edit_enable_semantic_cache" name="enable_semantic_cache" value="1" style="width: auto;">
+                        <span>🧠 کش معنایی (Semantic Cache)</span>
+                    </label>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 3px; margin-right: 22px;">
+                        تشخیص سوالات با مفهوم یکسان با استفاده از بردار مقایسه شباهت کسینوسی (Embeddings) و بازگرداندن پاسخ قبلی در صورت تطابق بالا.
+                    </span>
+                </div>
+            </div>
+
+            <div style="font-size: 11.5px; color: #8b949e; background: rgba(56, 139, 253, 0.08); border-right: 3px solid #58a6ff; padding: 8px 12px; border-radius: 4px; margin-bottom: 18px;">
+                💡 <strong>نکته کاربردی:</strong> برای استفاده از ایجنت‌های کدنویسی، کامپایلرها یا محیط‌های تست که نیاز به پاسخ‌های نو و بدون کش دارند، می‌توانید هر دو گزینه یا یکی از آن‌ها را برای این کلید غیرفعال کنید.
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editCacheModal');">انصراف</button>
+                <button type="submit" class="btn btn-primary">ذخیره تنظیمات کش</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 {% endblock %}
 
 {% block extra_scripts %}
@@ -1221,6 +1303,14 @@
         checkboxes.forEach(function(cb) {
             cb.checked = check;
         });
+    }
+
+    function openCacheModal(keyId, userName, enablePrompt, enableSemantic) {
+        document.getElementById('editCacheForm').action = '/admin/keys/' + keyId + '/cache-settings';
+        document.getElementById('editCacheUserName').innerText = userName;
+        document.getElementById('edit_enable_prompt_cache').checked = Boolean(Number(enablePrompt));
+        document.getElementById('edit_enable_semantic_cache').checked = Boolean(Number(enableSemantic));
+        openModal('editCacheModal');
     }
 
     // Filter, Search, and Sort API Keys Table

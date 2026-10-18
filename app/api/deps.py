@@ -21,21 +21,35 @@ from ..db.repositories.api_keys import ApiKeyRepository
 class AuthKey(int):
     """
     Integer subclass representing authenticated API key ID,
-    with attached user metadata including priority (1=VIP head-of-line, 2=Normal).
+    with attached user metadata including priority (1=VIP head-of-line, 2=Normal)
+    and per-key cache controls (enable_prompt_cache, enable_semantic_cache).
     """
     key_id: int
     user_name: str
     priority: int
     tokens_used: int
     daily_tokens_used: int
+    enable_prompt_cache: bool
+    enable_semantic_cache: bool
 
-    def __new__(cls, key_id: int, user_name: str = "", priority: int = 2, tokens_used: int = 0, daily_tokens_used: int = 0):
+    def __new__(
+        cls,
+        key_id: int,
+        user_name: str = "",
+        priority: int = 2,
+        tokens_used: int = 0,
+        daily_tokens_used: int = 0,
+        enable_prompt_cache: bool = True,
+        enable_semantic_cache: bool = True,
+    ):
         obj = super().__new__(cls, key_id)
         obj.key_id = key_id
         obj.user_name = user_name
         obj.priority = 1 if priority == 1 else 2
         obj.tokens_used = tokens_used
         obj.daily_tokens_used = daily_tokens_used
+        obj.enable_prompt_cache = bool(enable_prompt_cache)
+        obj.enable_semantic_cache = bool(enable_semantic_cache)
         return obj
 
 
@@ -115,7 +129,9 @@ def authenticate_api_key(
         user_name=user_name, 
         priority=priority,
         tokens_used=tokens_used,
-        daily_tokens_used=effective_daily_used
+        daily_tokens_used=effective_daily_used,
+        enable_prompt_cache=bool(row.get("enable_prompt_cache", 1)),
+        enable_semantic_cache=bool(row.get("enable_semantic_cache", 1)),
     )
 
 

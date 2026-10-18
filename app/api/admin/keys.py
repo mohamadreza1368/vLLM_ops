@@ -264,6 +264,8 @@ async def create_key(
     daily_tokens_limit: int = Form(0),
     priority: int = Form(2),
     log_requests: int = Form(1),
+    enable_prompt_cache: int = Form(1),
+    enable_semantic_cache: int = Form(1),
     model_ids: List[int] = Form(default=[]),
 ):
     await verify_csrf_token_form(request)
@@ -284,6 +286,8 @@ async def create_key(
         daily_tokens_limit=max(0, daily_tokens_limit),
         priority=1 if priority == 1 else 2,
         log_requests=1 if log_requests else 0,
+        enable_prompt_cache=1 if enable_prompt_cache else 0,
+        enable_semantic_cache=1 if enable_semantic_cache else 0,
     )
 
     if record and model_ids:
@@ -299,6 +303,25 @@ async def create_key(
     }
 
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/keys/{key_id}/cache-settings")
+async def update_key_cache_settings(
+    request: Request,
+    key_id: int,
+    enable_prompt_cache: int = Form(0),
+    enable_semantic_cache: int = Form(0),
+):
+    """Update cache inclusion flags (exact prompt cache, semantic cache) for an API key."""
+    await verify_csrf_token_form(request)
+    ApiKeyRepository.update_cache_settings(
+        key_id=key_id,
+        enable_prompt_cache=bool(enable_prompt_cache),
+        enable_semantic_cache=bool(enable_semantic_cache),
+    )
+    request.session["flash_success"] = "تنظیمات کش این کلید API با موفقیت به‌روزرسانی شد."
+    referer = request.headers.get("referer", "/admin")
+    return RedirectResponse(url=referer, status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/keys/{key_id}/toggle")

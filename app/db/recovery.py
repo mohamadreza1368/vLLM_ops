@@ -14,6 +14,7 @@ TABLE_COLUMNS = {
         "id", "user_name", "key_prefix", "key_hash", "is_active", "rpm_limit",
         "expires_at", "total_tokens_limit", "tokens_used", "daily_tokens_limit",
         "daily_tokens_used", "daily_reset_date", "priority", "log_requests",
+        "enable_prompt_cache", "enable_semantic_cache",
         "created_at", "last_used_at"
     ],
     "models": ["id", "name", "is_enabled", "created_at", "updated_at"],
@@ -38,10 +39,16 @@ def find_existing_backups(data_dir: Optional[str] = None, exclude_path: Optional
     norm_exclude = os.path.abspath(exclude_path) if exclude_path else None
 
     patterns = [
+        os.path.join(dir_path, "Data.db.corrupted.*"),
+        os.path.join(dir_path, "data.db.corrupted.*"),
         os.path.join(dir_path, "app.db.corrupted.*"),
         os.path.join(dir_path, "*.corrupted.*"),
+        os.path.join(dir_path, "Data.db.bak*"),
+        os.path.join(dir_path, "data.db.bak*"),
         os.path.join(dir_path, "app.db.bak*"),
         os.path.join(dir_path, "*.bak"),
+        os.path.join(dir_path, "Data.db.old*"),
+        os.path.join(dir_path, "data.db.old*"),
         os.path.join(dir_path, "app.db.old*"),
     ]
 

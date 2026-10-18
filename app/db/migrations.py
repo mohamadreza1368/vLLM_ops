@@ -32,6 +32,8 @@ def _run_migrations(db_path: str | None = None) -> None:
                 daily_reset_date TEXT,
                 priority INTEGER NOT NULL DEFAULT 2,
                 log_requests INTEGER NOT NULL DEFAULT 1,
+                enable_prompt_cache INTEGER NOT NULL DEFAULT 1,
+                enable_semantic_cache INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL,
                 last_used_at TEXT
             )
@@ -122,6 +124,10 @@ def _run_migrations(db_path: str | None = None) -> None:
         key_cols = _column_names(db, "api_keys")
         if "log_requests" not in key_cols:
             db.execute("ALTER TABLE api_keys ADD COLUMN log_requests INTEGER NOT NULL DEFAULT 1")
+        if "enable_prompt_cache" not in key_cols:
+            db.execute("ALTER TABLE api_keys ADD COLUMN enable_prompt_cache INTEGER NOT NULL DEFAULT 1")
+        if "enable_semantic_cache" not in key_cols:
+            db.execute("ALTER TABLE api_keys ADD COLUMN enable_semantic_cache INTEGER NOT NULL DEFAULT 1")
 
         # ============================================================
         # 5. API KEY MODEL ALIASES (Per-user private model aliases)

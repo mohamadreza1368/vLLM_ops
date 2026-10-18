@@ -82,8 +82,25 @@ class Settings:
 
     @property
     def database_path(self) -> str:
-        default_path = str(BASE_DIR / "data" / "app.db")
-        return os.getenv("DATABASE_PATH", default_path)
+        env_val = os.getenv("DATABASE_PATH")
+        if env_val:
+            p = Path(env_val)
+            if p.exists() and p.is_file():
+                return str(p)
+            parent = p.parent
+            if parent.exists():
+                for alt_name in ("Data.db", "data.db", "app.db", "App.db"):
+                    alt_file = parent / alt_name
+                    if alt_file.exists() and alt_file.is_file():
+                        return str(alt_file)
+            return env_val
+
+        default_dir = BASE_DIR / "data"
+        for alt_name in ("Data.db", "data.db", "app.db", "App.db"):
+            alt_file = default_dir / alt_name
+            if alt_file.exists() and alt_file.is_file():
+                return str(alt_file)
+        return str(default_dir / "Data.db")
 
     @property
     def admin_username(self) -> str:

@@ -18,9 +18,11 @@ class ApiKeyRepository:
         daily_tokens_limit: int = 0,
         priority: int = 2,
         log_requests: int = 1,
+        enable_prompt_cache: int = 1,
+        enable_semantic_cache: int = 1,
         db_path: Optional[str] = None,
     ) -> Tuple[str, Dict[str, Any]]:
-        """Generate and store a new API Key."""
+        """Generate and store a new API Key with cache controls."""
         raw_key, key_prefix, key_hash = generate_api_key(prefix="sk-vllm-")
         now = utcnow_iso()
         today = now[:10]
@@ -31,9 +33,10 @@ class ApiKeyRepository:
                 INSERT INTO api_keys (
                     user_name, key_prefix, key_hash, is_active, rpm_limit,
                     total_tokens_limit, tokens_used, daily_tokens_limit, daily_tokens_used,
-                    daily_reset_date, expires_at, priority, log_requests, created_at
+                    daily_reset_date, expires_at, priority, log_requests,
+                    enable_prompt_cache, enable_semantic_cache, created_at
                 )
-                VALUES (?, ?, ?, 1, ?, ?, 0, ?, 0, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, 1, ?, ?, 0, ?, 0, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     user_name,
@@ -46,6 +49,8 @@ class ApiKeyRepository:
                     expires_at,
                     priority,
                     1 if log_requests else 0,
+                    1 if enable_prompt_cache else 0,
+                    1 if enable_semantic_cache else 0,
                     now,
                 ),
             )
@@ -89,6 +94,8 @@ class ApiKeyRepository:
                     k.expires_at,
                     k.priority,
                     COALESCE(k.log_requests, 1) AS log_requests,
+                    COALESCE(k.enable_prompt_cache, 1) AS enable_prompt_cache,
+                    COALESCE(k.enable_semantic_cache, 1) AS enable_semantic_cache,
                     k.created_at,
                     k.last_used_at,
                     COUNT(r.id) AS request_count
@@ -282,3 +289,27 @@ class ApiKeyRepository:
                 (1 if log_requests else 0, key_id),
             )
             return cur.rowcount > 0
+
+    @staticmethod
+    def update_cache_settings(
+        key_id: int,
+        enable_prompt_cache: bool,
+        enable_semantic_cache: bool,
+        db_path: Optional[str] = None,
+    ) -> bool:
+        """Enable or disable exact prompt cache and semantic cache for a specific API key."""
+        with get_db_connection(db_path) as db:
+            cur = db.execute(
+                """
+                UPDATE api_keys
+                SET enable_prompt_cache = ?,
+                    enable_semantic_cache = ?
+                WHERE id = ?
+                """,
+                (1 if enable_prompt_cache else 0, 1 if enable_semantic_cache else 0, key_id),
+            )
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
+

@@ -43,9 +43,16 @@ async def create_chat_completion(
 
     # 3. Handle Non-Streaming Request
     priority = getattr(key_id, "priority", 2)
+    key_prompt_cache = getattr(key_id, "enable_prompt_cache", True)
+    key_semantic_cache = getattr(key_id, "enable_semantic_cache", True)
+
     if not body.stream:
         comp_response, is_cached = await ChatService.generate_completion(
-            body, priority=priority, requested_model=requested_model
+            body,
+            priority=priority,
+            requested_model=requested_model,
+            enable_prompt_cache=key_prompt_cache,
+            enable_semantic_cache=key_semantic_cache,
         )
         comp_response.model = requested_model
 
@@ -85,8 +92,12 @@ async def create_chat_completion(
             response.headers["X-Cache-Type"] = "KV_PREFIX"
             response.headers["X-Cached-Tokens"] = str(cached_tokens)
         else:
-            response.headers["X-Cache"] = "MISS"
-            response.headers["X-Cache-Type"] = "NONE"
+            if not (key_prompt_cache or key_semantic_cache):
+                response.headers["X-Cache"] = "BYPASS"
+                response.headers["X-Cache-Type"] = "DISABLED_BY_KEY"
+            else:
+                response.headers["X-Cache"] = "MISS"
+                response.headers["X-Cache-Type"] = "NONE"
 
         if cached_tokens > 0 and "X-Cached-Tokens" not in response.headers:
             response.headers["X-Cached-Tokens"] = str(cached_tokens)

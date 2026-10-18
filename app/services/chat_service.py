@@ -282,9 +282,12 @@ class ChatService:
         req: ChatCompletionRequest,
         priority: int = 0,
         requested_model: Optional[str] = None,
+        enable_prompt_cache: bool = True,
+        enable_semantic_cache: bool = True,
     ) -> tuple[ChatCompletionResponse, bool]:
         """
         Execute non-streaming completion with prompt caching and priority queue.
+        Supports per-API-key cache controls (enable_prompt_cache, enable_semantic_cache).
         Returns: (ChatCompletionResponse, is_cached: bool)
         """
         model_name = req.model or settings.default_model
@@ -292,7 +295,7 @@ class ChatService:
         max_tokens = req.max_tokens or req.max_completion_tokens
 
         # 1. Tier 2: Check in-memory exact prompt cache (L1)
-        if settings.enable_prompt_cache:
+        if settings.enable_prompt_cache and enable_prompt_cache:
             cached_data = prompt_cache.get(
                 model=model_name,
                 messages=messages_dict,
@@ -319,7 +322,7 @@ class ChatService:
                 return resp, True
 
         # 2. Tier 3: Check semantic similarity cache (L2)
-        if settings.enable_semantic_cache and not req.tools:
+        if settings.enable_semantic_cache and enable_semantic_cache and not req.tools:
             semantic_data, sim_score, _ = semantic_cache.get(
                 model=model_name,
                 messages=messages_dict,
@@ -366,7 +369,7 @@ class ChatService:
                 response.model = requested_model
 
             # 4. Store in Tier 2 (Exact Prompt Cache)
-            if settings.enable_prompt_cache:
+            if settings.enable_prompt_cache and enable_prompt_cache:
                 prompt_cache.set(
                     model=model_name,
                     messages=messages_dict,
@@ -379,7 +382,7 @@ class ChatService:
                 )
 
             # 5. Store in Tier 3 (Semantic Cache)
-            if settings.enable_semantic_cache and not req.tools:
+            if settings.enable_semantic_cache and enable_semantic_cache and not req.tools:
                 semantic_cache.set(
                     model=model_name,
                     messages=messages_dict,

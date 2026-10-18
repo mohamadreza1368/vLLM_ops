@@ -86,6 +86,17 @@
                 {% else %}
                 <span class="badge badge-danger">غیرفعال</span>
                 {% endif %}
+                &nbsp;|&nbsp;
+                کش:
+                {% if key.enable_prompt_cache and key.enable_semantic_cache %}
+                <span class="badge badge-success">⚡ هر دو کش فعال</span>
+                {% elif key.enable_prompt_cache %}
+                <span class="badge" style="background: rgba(31, 111, 235, 0.15); color: #58a6ff; border: 1px solid #1f6feb;">🎯 فقط دقیق</span>
+                {% elif key.enable_semantic_cache %}
+                <span class="badge" style="background: rgba(137, 87, 229, 0.15); color: #bc8cff; border: 1px solid #8957e5;">🧠 فقط معنایی</span>
+                {% else %}
+                <span class="badge" style="background: rgba(248, 81, 73, 0.15); color: #ff7b72; border: 1px solid #da3633;">🚫 بدون کش</span>
+                {% endif %}
             </p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
