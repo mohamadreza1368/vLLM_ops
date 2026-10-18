@@ -21,11 +21,13 @@ services:
               capabilities:
                 - gpu
 
-    command:
+    entrypoint:
       - /bin/bash
       - -c
+
+    command:
       - >-
-        lmcache server
+        exec lmcache server
         --port ${LMCACHE_PORT:-5555}
         --http-port ${LMCACHE_HTTP_PORT:-8085}
         --l1-size-gb ${LMCACHE_L1_SIZE_GB:-60}
@@ -36,11 +38,13 @@ services:
       test:
         - CMD-SHELL
         - >-
-          python3 -c "import socket; s = socket.socket(); s.connect(('127.0.0.1', int('${LMCACHE_PORT:-5555}'))); s.close()" || exit 1
+          curl -f http://127.0.0.1:${LMCACHE_HTTP_PORT:-8085}/healthcheck ||
+          python3 -c "import socket; s = socket.socket(); s.connect(('127.0.0.1', int('${LMCACHE_PORT:-5555}'))); s.close()" ||
+          exit 1
       interval: 10s
       timeout: 5s
       retries: 5
-      start_period: 5s
+      start_period: 10s
 
     labels:
       autoheal: "true"
