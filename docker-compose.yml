@@ -30,6 +30,7 @@ services:
         exec lmcache server
         --port ${LMCACHE_PORT:-5555}
         --http-port ${LMCACHE_HTTP_PORT:-8085}
+        --chunk-size ${LMCACHE_CHUNK_SIZE:-784}
         --l1-size-gb ${LMCACHE_L1_SIZE_GB:-60}
         --eviction-policy LRU
         --max-workers 4

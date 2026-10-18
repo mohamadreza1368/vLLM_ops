@@ -14,13 +14,14 @@ TENSOR_PARALLEL_SIZE="${TENSOR_PARALLEL_SIZE:-1}"
 GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.95}"
 LMCACHE_PORT="${LMCACHE_PORT:-5555}"
 LMCACHE_HTTP_PORT="${LMCACHE_HTTP_PORT:-8085}"
+LMCACHE_CHUNK_SIZE="${LMCACHE_CHUNK_SIZE:-784}"
 LMCACHE_L1_SIZE_GB="${LMCACHE_L1_SIZE_GB:-60}"
 LMCACHE_HOST="${LMCACHE_HOST:-tcp://127.0.0.1}"
 
 # Check if LMCache server is already running, if not start it in background
 if ! python3 -c "import socket; s = socket.socket(); s.connect(('127.0.0.1', int('${LMCACHE_PORT}'))); s.close()" 2>/dev/null; then
     echo "LMCache server is not running on port ${LMCACHE_PORT}. Starting LMCache server in background..."
-    lmcache server --port "${LMCACHE_PORT}" --http-port "${LMCACHE_HTTP_PORT}" --l1-size-gb "${LMCACHE_L1_SIZE_GB}" --eviction-policy LRU --max-workers 4 &
+    lmcache server --port "${LMCACHE_PORT}" --http-port "${LMCACHE_HTTP_PORT}" --chunk-size "${LMCACHE_CHUNK_SIZE}" --l1-size-gb "${LMCACHE_L1_SIZE_GB}" --eviction-policy LRU --max-workers 4 &
     sleep 3
 fi
 
