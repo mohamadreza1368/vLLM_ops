@@ -8,18 +8,11 @@ services:
     container_name: convertot-lmcache-server
     restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
 
-    runtime: nvidia
     network_mode: host
     ipc: host
 
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities:
-                - gpu
+    environment:
+      CUDA_VISIBLE_DEVICES: ""
 
     entrypoint:
       - /bin/bash
@@ -97,6 +90,8 @@ services:
       - ${VLLM_PORT:-8005}
       - --tensor-parallel-size
       - "1"
+      - --gpu-memory-utilization
+      - "${GPU_MEMORY_UTILIZATION:-0.85}"
       - --enable-auto-tool-choice
       - --tool-call-parser
       - qwen3_coder
