@@ -8,6 +8,8 @@ import httpx
 
 from ..config import settings
 from ..core.exceptions import OpenAIException, VLLMConnectionException
+from .context_guard import try_adjust_max_tokens_for_context_overflow
+from .metrics_parser import parse_prometheus_metrics
 
 logger = logging.getLogger(__name__)
 
@@ -163,22 +165,7 @@ class VLLMClient:
         and compute the remaining output tokens that fit within the model context window.
         Returns the adjusted max_tokens, or None if prompt exceeds max_context.
         """
-        pattern = r"maximum context length is (\d+) tokens.*requested (\d+) output tokens.*prompt contains at least (\d+) input tokens"
-        match = re.search(pattern, error_text, re.IGNORECASE)
-        if not match:
-            return None
-        try:
-            max_context = int(match.group(1))
-            requested_output = int(match.group(2))
-            input_tokens = int(match.group(3))
-
-            # Calculate remaining space with a safe 4-token margin for special tokens (BOS/EOS)
-            remaining = max_context - input_tokens - 4
-            if remaining > 0 and remaining < requested_output:
-                return remaining
-        except Exception:
-            pass
-        return None
+        return try_adjust_max_tokens_for_context_overflow(error_text, payload)
 
     async def chat_completion(
         self, request_payload: Dict[str, Any], max_retries: int = 4
@@ -382,97 +369,13 @@ class VLLMClient:
             if response.status_code != 200:
                 return metrics
 
-            return self._parse_prometheus_metrics(response.text)
+            return parse_prometheus_metrics(response.text)
         except Exception:
             return metrics
 
     def _parse_prometheus_metrics(self, text: str) -> Dict[str, Any]:
         """Parse raw Prometheus metrics text exported by vLLM."""
-        metrics: Dict[str, Any] = {
-            "gpu_cache_usage_percent": 0.0,
-            "prefix_cache_hit_rate": 0.0,
-            "num_requests_running": 0,
-            "num_requests_waiting": 0,
-            "num_requests_swapped": 0,
-            "avg_generation_throughput_tok_s": 0.0,
-            "avg_prompt_throughput_tok_s": 0.0,
-            "raw_available": True,
-        }
-
-        # Extract GPU / KV cache usage factor (supports all vLLM metric variants)
-        m = re.search(r"(?:vllm[:_])?(?:gpu_cache_usage_factor|kv_cache_usage_factor)(?:\{[^}]*\})?\s+([0-9.]+)", text)
-        if m:
-            metrics["gpu_cache_usage_percent"] = round(float(m.group(1)) * 100.0, 1)
-        else:
-            m_pct = re.search(r"(?:vllm[:_])?gpu_cache_usage_percent(?:\{[^}]*\})?\s+([0-9.]+)", text)
-            if m_pct:
-                metrics["gpu_cache_usage_percent"] = round(float(m_pct.group(1)), 1)
-
-        # Extract prefix cache hit rate if available (or ratio of queries/tokens)
-        m_hit = re.search(
-            r"(?:vllm[:_])?(?:gpu_prefix_cache_hit_rate|prefix_cache_hit_rate)(?:\{[^}]*\})?\s+([0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)",
-            text,
-        )
-        if m_hit:
-            val = float(m_hit.group(1))
-            val_pct = val * 100.0 if val <= 1.0 else val
-            metrics["prefix_cache_hit_rate"] = round(min(100.0, max(0.0, val_pct)), 1)
-        else:
-            m_cached_tokens = re.search(
-                r"(?:vllm[:_])?(?:cache_hit_prompt_tokens_total|prefix_cache_hits_total)(?:\{[^}]*\})?\s+([0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)",
-                text,
-            )
-            m_prompt_tokens = re.search(
-                r"(?:vllm[:_])?prompt_tokens_total(?:\{[^}]*\})?\s+([0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)",
-                text,
-            )
-            if m_cached_tokens and m_prompt_tokens:
-                c_tok = float(m_cached_tokens.group(1))
-                p_tok = float(m_prompt_tokens.group(1))
-                if p_tok > 0:
-                    metrics["prefix_cache_hit_rate"] = round(min(100.0, max(0.0, (c_tok / p_tok) * 100.0)), 1)
-            else:
-                m_hits_total = re.search(
-                    r"(?:vllm[:_])?prefix_cache_hits_total(?:\{[^}]*\})?\s+([0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)",
-                    text,
-                )
-                m_queries_total = re.search(
-                    r"(?:vllm[:_])?prefix_cache_queries_total(?:\{[^}]*\})?\s+([0-9]+(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?)",
-                    text,
-                )
-                if m_hits_total and m_queries_total:
-                    hits = float(m_hits_total.group(1))
-                    queries = float(m_queries_total.group(1))
-                    if queries > 0:
-                        ratio = (hits / queries) * 100.0
-                        metrics["prefix_cache_hit_rate"] = round(min(100.0, max(0.0, ratio)), 1)
-
-        # Extract num_requests_running
-        m = re.search(r"(?:vllm[:_])?num_requests_running(?:\{[^}]*\})?\s+([0-9.]+)", text)
-        if m:
-            metrics["num_requests_running"] = int(float(m.group(1)))
-
-        # Extract num_requests_waiting
-        m = re.search(r"(?:vllm[:_])?num_requests_waiting(?:\{[^}]*\})?\s+([0-9.]+)", text)
-        if m:
-            metrics["num_requests_waiting"] = int(float(m.group(1)))
-
-        # Extract num_requests_swapped
-        m = re.search(r"(?:vllm[:_])?num_requests_swapped(?:\{[^}]*\})?\s+([0-9.]+)", text)
-        if m:
-            metrics["num_requests_swapped"] = int(float(m.group(1)))
-
-        # Extract avg_generation_throughput_tok_s
-        m = re.search(r"(?:vllm[:_])?avg_generation_throughput_tok_s(?:\{[^}]*\})?\s+([0-9.]+)", text)
-        if m:
-            metrics["avg_generation_throughput_tok_s"] = round(float(m.group(1)), 2)
-
-        # Extract avg_prompt_throughput_tok_s
-        m = re.search(r"(?:vllm[:_])?avg_prompt_throughput_tok_s(?:\{[^}]*\})?\s+([0-9.]+)", text)
-        if m:
-            metrics["avg_prompt_throughput_tok_s"] = round(float(m.group(1)), 2)
-
-        return metrics
+        return parse_prometheus_metrics(text)
 
 
 _qwen_client_instance: Optional[VLLMClient] = None

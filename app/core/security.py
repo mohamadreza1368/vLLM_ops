@@ -5,7 +5,7 @@ import os
 import secrets
 import time
 from datetime import datetime, timezone
-from typing import Dict, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 # Configuration for cryptographic hashing
 SALT_BYTES = 16
@@ -161,3 +161,49 @@ def _lazy_cleanup_login_failures(now: float) -> None:
                 _login_failures.pop(k, None)
             else:
                 _login_failures[k] = valid
+
+
+def get_client_ip(request: Any) -> str:
+    """
+    Safely extract the client IP address from the request.
+    Prevents header spoofing by only honoring X-Forwarded-For when connection
+    comes from a local/trusted loopback proxy (127.0.0.1, ::1, or docker bridge).
+    """
+    client_host = request.client.host if (hasattr(request, "client") and request.client) else "127.0.0.1"
+
+    trusted_prefixes = ("127.", "10.", "172.16.", "172.17.", "172.18.", "172.19.", "172.20.", "192.168.", "::1")
+    is_trusted = client_host in ("localhost", "::1") or any(client_host.startswith(p) for p in trusted_prefixes)
+
+    if is_trusted and hasattr(request, "headers"):
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+            if parts:
+                return parts[0]
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip:
+            return real_ip.strip()
+
+    return client_host
+
+
+def validate_production_security(settings_obj: Any) -> List[str]:
+    """
+    Audit current configuration for security risks and return any warnings.
+    """
+    warnings = []
+    default_secret = "convertot-vllm-super-secret-key-production-change-me"
+    if getattr(settings_obj, "session_secret", "") == default_secret:
+        warnings.append(
+            "[SECURITY WARNING] SESSION_SECRET is set to the default hardcoded key! "
+            "Please configure a cryptographically random SESSION_SECRET in .env."
+        )
+
+    if getattr(settings_obj, "admin_password", "") in ("admin123456", "admin", "password", "12345678"):
+        warnings.append(
+            "[SECURITY WARNING] ADMIN_PASSWORD is set to a default/weak password! "
+            "Please configure a strong ADMIN_PASSWORD in .env."
+        )
+
+    return warnings
+

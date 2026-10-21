@@ -1,260 +1,24 @@
-import asyncio
-import json
-from datetime import datetime, timezone
+import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from ...config import settings
-from ...core.cache import prompt_cache
-from ...core.metadata_cache import metadata_cache
-from ...core.semantic_cache import semantic_cache
+from ...core.formatters import format_compact
 from ...core.rate_limiter import rate_limiter
-from ...core.request_queue import request_queue
 from ...db.repositories.api_keys import ApiKeyRepository
 from ...db.repositories.logs import LogRepository
 from ...db.repositories.models import ModelRepository
-from ...services.gpu_service import get_gpu_temperature
-from ...services.model_service import ModelService
-from ...services.vllm_client import (
-    get_all_backends_status,
-    get_vllm_client,
-)
-from ..deps import (
-    admin_required,
-    get_or_create_csrf_token,
-    verify_csrf_token_form,
-)
+from ..deps import admin_required, get_or_create_csrf_token, verify_csrf_token_form
 
 router = APIRouter(dependencies=[Depends(admin_required)])
 templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
 templates = Jinja2Templates(directory=str(templates_dir))
-
-
-def format_compact(val: Any) -> str:
-    """Format large numbers into compact human-readable strings like 1K, 1.5M, 2.1B."""
-    if val is None or val == "":
-        return "0"
-    try:
-        n = float(val)
-    except (ValueError, TypeError):
-        return str(val)
-
-    abs_n = abs(n)
-    if abs_n < 1000:
-        return str(int(n)) if n.is_integer() else f"{n:.1f}"
-    if abs_n < 1_000_000:
-        v = n / 1000.0
-        formatted = f"{v:.1f}".rstrip("0").rstrip(".") if v < 100 else f"{int(round(v))}"
-        return formatted + "K"
-    if abs_n < 1_000_000_000:
-        v = n / 1_000_000.0
-        formatted = f"{v:.1f}".rstrip("0").rstrip(".") if v < 100 else f"{int(round(v))}"
-        return formatted + "M"
-    v = n / 1_000_000_000.0
-    formatted = f"{v:.2f}".rstrip("0").rstrip(".") if v < 100 else f"{v:.1f}".rstrip("0").rstrip(".")
-    return formatted + "B"
-
-
 templates.env.filters["compact"] = format_compact
 
 
-@router.get("/", response_class=HTMLResponse)
-async def dashboard(request: Request):
-    """Ultra-fast admin dashboard with cached/timeout-guarded telemetry metrics."""
-    csrf_token = get_or_create_csrf_token(request)
-
-    # 1. Fast SQLite database queries (< 2ms)
-    raw_keys = ApiKeyRepository.list_all_with_stats()
-    models = ModelRepository.list_all()
-
-    keys = []
-    for k in raw_keys:
-        k_dict = dict(k)
-        assigned_ids = list(ModelRepository.get_assigned_model_ids_for_key(k_dict["id"]))
-        k_dict["assigned_model_ids"] = assigned_ids
-        # If assigned_ids is empty, user has access to all models
-        if assigned_ids:
-            assigned_names = [m["name"] for m in models if m["id"] in assigned_ids]
-            k_dict["assigned_model_names"] = assigned_names
-        else:
-            k_dict["assigned_model_names"] = ["همه مدل‌ها"]
-        keys.append(k_dict)
-
-    total_logs = LogRepository.count_total()
-    tokens_stats = LogRepository.get_tokens_stats()
-    daily_stats = LogRepository.get_daily_stats(days=7)
-    model_stats = LogRepository.get_model_distribution()
-    cache_stats = prompt_cache.stats()
-    semantic_stats = semantic_cache.stats()
-    metadata_stats = metadata_cache.stats()
-    queue_stats = request_queue.stats()
-
-    active_keys_count = sum(1 for k in keys if k.get("is_active"))
-    enabled_models_count = sum(1 for m in models if m["is_enabled"])
-
-    stats = {
-        "total_keys": len(keys),
-        "active_keys": active_keys_count,
-        "total_models": len(models),
-        "enabled_models": enabled_models_count,
-        "total_requests": total_logs,
-        "total_tokens": tokens_stats.get("total_tokens", 0),
-        "cached_requests": tokens_stats.get("cached_requests", 0),
-        "cache_hit_rate": cache_stats.get("hit_rate_pct", 0.0),
-        "semantic_hit_rate": semantic_stats.get("hit_rate_pct", 0.0),
-        "metadata_hit_rate": metadata_stats.get("hit_rate_pct", 0.0),
-        "active_requests": queue_stats.get("active_requests", 0),
-        "queued_requests": queue_stats.get("queued_requests", 0),
-        "max_concurrent": queue_stats.get("max_concurrent", 20),
-    }
-
-    # 2. Timeout-guarded non-blocking vLLM backends status (< 2.5s maximum wait)
-    backends = await get_all_backends_status()
-    vllm_healthy = any(b.get("is_online") for b in backends)
-    
-    # Aggregated metrics across all backends
-    raw_prefix_hit = max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0])
-    if raw_prefix_hit <= 0.0 and tokens_stats.get("prompt_tokens", 0) > 0:
-        c_tok = tokens_stats.get("cached_tokens", 0)
-        p_tok = tokens_stats.get("prompt_tokens", 0)
-        raw_prefix_hit = round((c_tok / p_tok) * 100.0, 1) if p_tok > 0 else 0.0
-    prefix_hit_rate = round(min(100.0, max(0.0, float(raw_prefix_hit))), 1)
-
-    vllm_metrics: Dict[str, Any] = {
-        "gpu_cache_usage_percent": max([b.get("metrics", {}).get("gpu_cache_usage_percent", 0.0) for b in backends] or [0.0]),
-        "prefix_cache_hit_rate": prefix_hit_rate,
-        "num_requests_running": sum([b.get("metrics", {}).get("num_requests_running", 0) for b in backends]),
-        "num_requests_waiting": sum([b.get("metrics", {}).get("num_requests_waiting", 0) for b in backends]),
-        "num_requests_swapped": sum([b.get("metrics", {}).get("num_requests_swapped", 0) for b in backends]),
-        "avg_generation_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_generation_throughput_tok_s", 0.0) for b in backends]), 1),
-        "avg_prompt_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_prompt_throughput_tok_s", 0.0) for b in backends]), 1),
-    }
-
-    new_key = request.session.pop("newly_created_key", None)
-    rotated_key = request.session.pop("newly_rotated_key", None)
-    error_msg = request.session.pop("flash_error", None)
-    flash = request.session.pop("flash", None)
-    flash_success = request.session.pop("flash_success", None)
-    gpu_metrics = get_gpu_temperature()
-
-    return templates.TemplateResponse(
-        request=request,
-        name="admin.html",
-        context={
-            "request": request,
-            "csrf_token": csrf_token,
-            "keys": keys,
-            "all_models": models,
-            "stats": stats,
-            "daily_stats": daily_stats,
-            "model_stats": model_stats,
-            "vllm_healthy": vllm_healthy,
-            "vllm_metrics": vllm_metrics,
-            "backends": backends,
-            "cache_stats": cache_stats,
-            "semantic_cache_stats": semantic_stats,
-            "metadata_cache_stats": metadata_stats,
-            "gpu_metrics": gpu_metrics,
-            "queue_stats": queue_stats,
-            "new_key": new_key,
-            "rotated_key": rotated_key,
-            "error_msg": error_msg,
-            "flash": flash,
-            "flash_success": flash_success,
-            "default_model": settings.default_model,
-            "vllm_base_url": settings.vllm_base_url,
-        },
-    )
-
-
-@router.get("/api/live-stats", response_class=JSONResponse)
-async def live_stats():
-    """Background polling JSON endpoint to update dashboard in real-time without page reload."""
-    keys_rows = ApiKeyRepository.list_all_with_stats()
-    models_rows = ModelRepository.list_all()
-    total_logs = LogRepository.count_total()
-    tokens_stats = LogRepository.get_tokens_stats()
-    daily_stats = LogRepository.get_daily_stats(days=7)
-    model_stats = LogRepository.get_model_distribution()
-    cache_stats = prompt_cache.stats()
-    semantic_stats = semantic_cache.stats()
-    metadata_stats = metadata_cache.stats()
-    queue_stats = request_queue.stats()
-
-    backends = await get_all_backends_status()
-    vllm_healthy = any(b.get("is_online") for b in backends)
-    if any(b.get("is_online") for b in backends):
-        vllm_status = "healthy"
-    elif any(b.get("status") == "loading" for b in backends):
-        vllm_status = "loading"
-    else:
-        vllm_status = "offline"
-
-    raw_prefix_hit = max([b.get("metrics", {}).get("prefix_cache_hit_rate", 0.0) for b in backends] or [0.0])
-    if raw_prefix_hit <= 0.0 and tokens_stats.get("prompt_tokens", 0) > 0:
-        c_tok = tokens_stats.get("cached_tokens", 0)
-        p_tok = tokens_stats.get("prompt_tokens", 0)
-        raw_prefix_hit = round((c_tok / p_tok) * 100.0, 1) if p_tok > 0 else 0.0
-    prefix_hit_rate = round(min(100.0, max(0.0, float(raw_prefix_hit))), 1)
-
-    vllm_metrics: Dict[str, Any] = {
-        "gpu_cache_usage_percent": max([b.get("metrics", {}).get("gpu_cache_usage_percent", 0.0) for b in backends] or [0.0]),
-        "prefix_cache_hit_rate": prefix_hit_rate,
-        "num_requests_running": sum([b.get("metrics", {}).get("num_requests_running", 0) for b in backends]),
-        "num_requests_waiting": sum([b.get("metrics", {}).get("num_requests_waiting", 0) for b in backends]),
-        "num_requests_swapped": sum([b.get("metrics", {}).get("num_requests_swapped", 0) for b in backends]),
-        "avg_generation_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_generation_throughput_tok_s", 0.0) for b in backends]), 1),
-        "avg_prompt_throughput_tok_s": round(sum([b.get("metrics", {}).get("avg_prompt_throughput_tok_s", 0.0) for b in backends]), 1),
-    }
-
-    keys = [dict(k) for k in keys_rows]
-    models = [dict(m) for m in models_rows]
-
-    active_keys_count = sum(1 for k in keys if k.get("is_active"))
-    enabled_models_count = sum(1 for m in models if m["is_enabled"])
-
-    stats = {
-        "total_keys": len(keys),
-        "active_keys": active_keys_count,
-        "total_models": len(models),
-        "enabled_models": enabled_models_count,
-        "total_requests": total_logs,
-        "total_tokens": tokens_stats.get("total_tokens", 0),
-        "cached_requests": tokens_stats.get("cached_requests", 0),
-        "cache_hit_rate": cache_stats.get("hit_rate_pct", 0.0),
-        "semantic_hit_rate": semantic_stats.get("hit_rate_pct", 0.0),
-        "metadata_hit_rate": metadata_stats.get("hit_rate_pct", 0.0),
-        "active_requests": queue_stats.get("active_requests", 0),
-        "queued_requests": queue_stats.get("queued_requests", 0),
-        "max_concurrent": queue_stats.get("max_concurrent", 20),
-    }
-
-    gpu_metrics = get_gpu_temperature()
-
-    return {
-        "stats": stats,
-        "vllm_healthy": vllm_healthy,
-        "vllm_status": vllm_status,
-        "vllm_metrics": vllm_metrics,
-        "backends": backends,
-        "gpu_metrics": gpu_metrics,
-        "cache_stats": cache_stats,
-        "semantic_cache_stats": semantic_stats,
-        "metadata_cache_stats": metadata_stats,
-        "vllm_base_url": settings.vllm_base_url,
-        "daily_stats": daily_stats,
-        "model_stats": model_stats,
-        "queue_stats": queue_stats,
-        "keys": keys,
-        "models": models,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-    }
-
-
-@router.post("/keys", response_class=HTMLResponse)
+@router.post("/keys")
 async def create_key(
     request: Request,
     user_name: str = Form(...),
@@ -268,12 +32,12 @@ async def create_key(
     enable_semantic_cache: int = Form(1),
     model_ids: List[int] = Form(default=[]),
 ):
+    """Create a new API Key with optional quotas, expiration, priority, and cache controls."""
     await verify_csrf_token_form(request)
 
-    import re
     user_name = user_name.strip()
     if not user_name or not re.match(r"^[\w\s\-\.]+$", user_name):
-        request.session["flash_error"] = "Invalid user name. Only letters, numbers, spaces, dots, and hyphens are allowed."
+        request.session["flash_error"] = "نام کاربری نامعتبر است. فقط حروف، اعداد، فاصله، نقطه و خط تیره مجاز است."
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
     exp_val = expires_at.strip() if expires_at and expires_at.strip() else None
@@ -290,7 +54,7 @@ async def create_key(
         enable_semantic_cache=1 if enable_semantic_cache else 0,
     )
 
-    if record and model_ids:
+    if record and record.get("id") and model_ids:
         valid_models = ModelRepository.list_all()
         valid_model_ids = {m["id"] for m in valid_models}
         validated_model_ids = [mid for mid in model_ids if mid in valid_model_ids]
@@ -299,9 +63,8 @@ async def create_key(
     request.session["newly_created_key"] = {
         "raw_key": raw_key,
         "user_name": user_name,
-        "key_prefix": record.get("key_prefix", ""),
+        "rpm_limit": rpm_limit,
     }
-
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -319,13 +82,14 @@ async def update_key_cache_settings(
         enable_prompt_cache=bool(enable_prompt_cache),
         enable_semantic_cache=bool(enable_semantic_cache),
     )
-    request.session["flash_success"] = "تنظیمات کش این کلید API با موفقیت به‌روزرسانی شد."
+    request.session["flash_success"] = "تنظیمات کش برای کلید API با موفقیت به‌روزرسانی شد."
     referer = request.headers.get("referer", "/admin")
     return RedirectResponse(url=referer, status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/keys/{key_id}/toggle")
 async def toggle_key(request: Request, key_id: int):
+    """Toggle API Key active/inactive status."""
     await verify_csrf_token_form(request)
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
@@ -340,6 +104,7 @@ async def update_key_rate_limit(
     key_id: int,
     rpm_limit: int = Form(...),
 ):
+    """Update RPM rate limit for an API Key."""
     await verify_csrf_token_form(request)
     ApiKeyRepository.update_rate_limit(key_id, max(1, rpm_limit))
     rate_limiter.reset_key(key_id)
@@ -352,6 +117,7 @@ async def update_key_priority(
     key_id: int,
     priority: int = Form(...),
 ):
+    """Update queue priority tier for an API Key (1=VIP, 2=Normal)."""
     await verify_csrf_token_form(request)
     ApiKeyRepository.update_priority(key_id, 1 if priority == 1 else 2)
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -361,23 +127,25 @@ async def update_key_priority(
 async def update_key_quota(
     request: Request,
     key_id: int,
-    expires_at: Optional[str] = Form(None),
-    total_tokens_limit: int = Form(0),
     daily_tokens_limit: int = Form(0),
+    total_tokens_limit: int = Form(0),
+    expires_at: Optional[str] = Form(None),
 ):
+    """Update token limits and expiration datetime."""
     await verify_csrf_token_form(request)
     exp_val = expires_at.strip() if expires_at and expires_at.strip() else None
-    ApiKeyRepository.update_quota_and_expiration(
-        key_id=key_id,
-        expires_at=exp_val,
-        total_tokens_limit=max(0, total_tokens_limit),
+    ApiKeyRepository.update_quota(
+        key_id,
         daily_tokens_limit=max(0, daily_tokens_limit),
+        total_tokens_limit=max(0, total_tokens_limit),
+        expires_at=exp_val,
     )
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/keys/{key_id}/models", response_class=HTMLResponse)
-async def key_models_page(request: Request, key_id: int):
+async def get_key_models(request: Request, key_id: int):
+    """Dedicated page for configuring allowed models for an API key."""
     key = ApiKeyRepository.get_by_id(key_id)
     if not key:
         raise HTTPException(status_code=404, detail="Key not found")
@@ -393,7 +161,7 @@ async def key_models_page(request: Request, key_id: int):
             "request": request,
             "csrf_token": csrf_token,
             "key": key,
-            "models": all_models,
+            "all_models": all_models,
             "assigned_model_ids": assigned_model_ids,
         },
     )
@@ -405,6 +173,7 @@ async def update_key_models(
     key_id: int,
     model_ids: List[int] = Form(default=[]),
 ):
+    """Assign permitted models for an API key."""
     await verify_csrf_token_form(request)
     valid_models = ModelRepository.list_all()
     valid_model_ids = {m["id"] for m in valid_models}
@@ -415,6 +184,7 @@ async def update_key_models(
 
 @router.post("/keys/{key_id}/rotate")
 async def rotate_key(request: Request, key_id: int):
+    """Regenerate secret token for an existing API Key."""
     await verify_csrf_token_form(request)
     res = ApiKeyRepository.rotate_key(key_id)
     if res:
@@ -430,6 +200,7 @@ async def rotate_key(request: Request, key_id: int):
 
 @router.post("/keys/{key_id}/reset-daily")
 async def reset_key_daily_usage(request: Request, key_id: int):
+    """Reset daily consumed tokens to zero for a single key."""
     await verify_csrf_token_form(request)
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
@@ -440,6 +211,7 @@ async def reset_key_daily_usage(request: Request, key_id: int):
 
 @router.post("/keys/reset-all-daily")
 async def reset_all_keys_daily_usage(request: Request):
+    """Reset daily consumed tokens to zero for all keys."""
     await verify_csrf_token_form(request)
     count = ApiKeyRepository.reset_all_daily_usage()
     request.session["flash_success"] = f"مصرف روزانه {count} کاربر با موفقیت صفر شد."
@@ -448,6 +220,7 @@ async def reset_all_keys_daily_usage(request: Request):
 
 @router.post("/keys/{key_id}/reset-total")
 async def reset_key_total_usage(request: Request, key_id: int):
+    """Reset all-time total consumed tokens to zero for a single key."""
     await verify_csrf_token_form(request)
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
@@ -458,6 +231,7 @@ async def reset_key_total_usage(request: Request, key_id: int):
 
 @router.post("/keys/reset-all-total")
 async def reset_all_keys_total_usage(request: Request):
+    """Reset all-time total consumed tokens to zero for all keys."""
     await verify_csrf_token_form(request)
     count = ApiKeyRepository.reset_all_total_usage()
     request.session["flash_success"] = f"مصرف کل {count} کاربر با موفقیت صفر شد."
@@ -466,6 +240,7 @@ async def reset_all_keys_total_usage(request: Request):
 
 @router.post("/keys/{key_id}/toggle-logging")
 async def toggle_key_logging(request: Request, key_id: int):
+    """Toggle request audit logging for a specific API Key."""
     await verify_csrf_token_form(request)
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
@@ -478,6 +253,7 @@ async def toggle_key_logging(request: Request, key_id: int):
 
 @router.post("/keys/{key_id}/delete")
 async def delete_key(request: Request, key_id: int):
+    """Permanently delete an API Key."""
     await verify_csrf_token_form(request)
     ApiKeyRepository.delete(key_id)
     rate_limiter.reset_key(key_id)
@@ -486,6 +262,7 @@ async def delete_key(request: Request, key_id: int):
 
 @router.get("/keys/{key_id}", response_class=HTMLResponse)
 async def key_details(request: Request, key_id: int, page: int = 1):
+    """View key details, assigned models, usage history, and request logs."""
     key = ApiKeyRepository.get_by_id(key_id)
     if not key:
         raise HTTPException(status_code=404, detail="Key not found")
@@ -510,95 +287,3 @@ async def key_details(request: Request, key_id: int, page: int = 1):
             "flash_error": flash_error,
         },
     )
-
-
-def deep_parse_json(val: Any) -> Any:
-    """
-    Recursively unwraps and parses JSON data whether it is:
-    - a JSON string
-    - a double/triple escaped JSON string (e.g. '"[{\\"role\\": ...}]"')
-    - a list containing stringified JSON elements or dicts
-    - a dictionary with stringified JSON values (like msg['content'])
-    - or already parsed objects.
-    """
-    if isinstance(val, str):
-        trimmed = val.strip()
-        if (
-            (trimmed.startswith("{") and trimmed.endswith("}"))
-            or (trimmed.startswith("[") and trimmed.endswith("]"))
-            or (trimmed.startswith('"') and trimmed.endswith('"') and len(trimmed) > 1)
-        ):
-            try:
-                parsed = json.loads(trimmed)
-                return deep_parse_json(parsed)
-            except Exception:
-                pass
-        return val
-
-    if isinstance(val, list):
-        return [deep_parse_json(item) for item in val]
-
-    if isinstance(val, dict):
-        new_dict = {}
-        for k, v in val.items():
-            new_dict[k] = deep_parse_json(v)
-        return new_dict
-
-    return val
-
-
-@router.get("/logs/{log_id}", response_class=HTMLResponse)
-async def log_details(request: Request, log_id: int):
-    log = LogRepository.get_log_by_id(log_id)
-    if not log:
-        raise HTTPException(status_code=404, detail="Log entry not found")
-
-    csrf_token = get_or_create_csrf_token(request)
-    flash_success = request.session.pop("flash_success", None)
-    flash_error = request.session.pop("flash_error", None)
-
-    prompt_data = None
-    if log.get("prompt"):
-        prompt_data = deep_parse_json(log["prompt"])
-
-    if prompt_data is not None:
-        try:
-            prompt_json_str = json.dumps(prompt_data, ensure_ascii=False, indent=2)
-        except Exception:
-            prompt_json_str = str(prompt_data)
-    else:
-        prompt_json_str = "{}"
-
-    return templates.TemplateResponse(
-        request=request,
-        name="log_details.html",
-        context={
-            "request": request,
-            "csrf_token": csrf_token,
-            "log": log,
-            "prompt_data": prompt_data,
-            "prompt_json_str": prompt_json_str,
-            "flash_success": flash_success,
-            "flash_error": flash_error,
-        },
-    )
-
-
-@router.post("/logs/{log_id}/delete")
-async def delete_log_entry(request: Request, log_id: int):
-    await verify_csrf_token_form(request)
-    log = LogRepository.get_by_id(log_id)
-    key_id = log.get("api_key_id") if log else None
-    LogRepository.delete_by_id(log_id)
-    request.session["flash_success"] = f"لاگ شماره #{log_id} با موفقیت حذف شد."
-    if key_id:
-        return RedirectResponse(url=f"/admin/keys/{key_id}", status_code=status.HTTP_303_SEE_OTHER)
-    return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
-
-
-@router.post("/keys/{key_id}/logs/clear")
-async def clear_key_logs(request: Request, key_id: int):
-    await verify_csrf_token_form(request)
-    count = LogRepository.delete_for_key(key_id)
-    request.session["flash_success"] = f"{count} لاگ با موفقیت برای این کلید حذف شدند."
-    return RedirectResponse(url=f"/admin/keys/{key_id}", status_code=status.HTTP_303_SEE_OTHER)

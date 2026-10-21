@@ -7,24 +7,18 @@ from fastapi.templating import Jinja2Templates
 from ...config import settings
 from ...core.security import (
     generate_csrf_token,
+    get_client_ip,
     is_ip_locked,
     record_failed_login,
     reset_failed_login,
     verify_csrf_token,
     verify_password,
 )
-from ..deps import get_or_create_csrf_token
+from ..deps import get_or_create_csrf_token, verify_csrf_token_form
 
 router = APIRouter()
 templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
 templates = Jinja2Templates(directory=str(templates_dir))
-
-
-def _get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "127.0.0.1"
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -47,9 +41,9 @@ async def login_submit(
     password: str = Form(default=""),
     csrf_token: str = Form(default=""),
 ):
-    client_ip = _get_client_ip(request)
+    client_ip = get_client_ip(request)
 
-    # 1. Check IP lockout
+    # 1. Check IP lockout (brute-force defense)
     if is_ip_locked(client_ip):
         new_token = get_or_create_csrf_token(request)
         return templates.TemplateResponse(
@@ -92,7 +86,7 @@ async def login_submit(
         request.session["csrf_token"] = generate_csrf_token()
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
-    # 4. Failed login
+    # 4. Failed login recording
     record_failed_login(client_ip)
     new_token = get_or_create_csrf_token(request)
     return templates.TemplateResponse(
@@ -109,5 +103,12 @@ async def login_submit(
 
 @router.post("/logout")
 async def logout(request: Request):
+    """Secure logout with CSRF protection to prevent unauthorized logout attacks."""
+    session_csrf = str(request.session.get("csrf_token", ""))
+    form = await request.form()
+    submitted_token = form.get("csrf_token", "")
+    if session_csrf and submitted_token:
+        verify_csrf_token(str(submitted_token), session_csrf)
+
     request.session.clear()
     return RedirectResponse(url="/admin/login", status_code=status.HTTP_303_SEE_OTHER)

@@ -115,6 +115,15 @@ class Settings:
         return os.getenv("SESSION_SECRET", "convertot-vllm-super-secret-key-production-change-me")
 
     @property
+    def cors_allow_origins(self) -> list[str]:
+        raw = os.getenv("CORS_ALLOW_ORIGINS", "*")
+        return [o.strip() for o in raw.split(",") if o.strip()]
+
+    @property
+    def session_cookie_secure(self) -> bool:
+        return os.getenv("SESSION_COOKIE_SECURE", "false").lower() in ("true", "1", "yes")
+
+    @property
     def session_max_age_days(self) -> int:
         return int(os.getenv("SESSION_MAX_AGE_DAYS", "30"))
 
