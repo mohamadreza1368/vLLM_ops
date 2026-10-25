@@ -22,7 +22,12 @@ from .db.migrations import init_db
 from .db.session import get_db_connection
 from .db.repositories.api_keys import ApiKeyRepository
 from .services.model_service import ModelService
-from .services.vllm_client import close_all_vllm_clients, get_vllm_client, start_all_vllm_clients
+from .services.vllm_client import (
+    close_all_vllm_clients,
+    get_vllm_client,
+    start_all_vllm_clients,
+    wait_for_vllm_ready,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -41,13 +46,26 @@ async def lifespan(app: FastAPI):
     # 3. Start persistent vLLM client connection pools
     await start_all_vllm_clients()
 
-    # 4. Synchronize model catalog from backend
+    # 4. Wait for vLLM model engine to finish loading (if configured)
+    if settings.wait_for_vllm_ready:
+        logger.info(
+            f"[Convertot vLLM] Startup sequencing: Waiting up to {settings.wait_for_vllm_timeout}s for vLLM backend at {settings.vllm_base_url} to be 100% ready..."
+        )
+        is_ready = await wait_for_vllm_ready(timeout=settings.wait_for_vllm_timeout)
+        if is_ready:
+            logger.info("[Convertot vLLM] vLLM backend is healthy and fully loaded. Opening Gateway to traffic.")
+        else:
+            logger.warning(
+                f"[Convertot vLLM] vLLM backend did not become healthy within {settings.wait_for_vllm_timeout}s timeout. Starting Gateway in degraded mode."
+            )
+
+    # 5. Synchronize model catalog from backend
     try:
         await ModelService.sync_from_vllm(force=True)
     except Exception as exc:
         logger.debug(f"[Convertot vLLM] Initial model sync note: {exc}")
 
-    # 5. Initialize GPU hardware telemetry
+    # 6. Initialize GPU hardware telemetry
     try:
         from .services.gpu_service import get_gpu_temperature
         gpu_init = get_gpu_temperature()

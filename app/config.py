@@ -63,6 +63,16 @@ class Settings:
         return float(os.getenv("VLLM_CONNECT_TIMEOUT", "30.0"))
 
     @property
+    def wait_for_vllm_ready(self) -> bool:
+        """Whether gateway startup lifespan should pause and wait for vLLM /health to be 200 OK."""
+        return os.getenv("WAIT_FOR_VLLM_READY", "false").lower() in ("true", "1", "yes")
+
+    @property
+    def wait_for_vllm_timeout(self) -> float:
+        """Max seconds gateway startup lifespan will wait for vLLM /health to be ready."""
+        return float(os.getenv("WAIT_FOR_VLLM_TIMEOUT", "900.0"))
+
+    @property
     def default_model(self) -> str:
         return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen3.8-27B-FP8"
 

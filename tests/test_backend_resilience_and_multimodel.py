@@ -16,6 +16,7 @@ from app.services.vllm_client import (
     get_client_for_model,
     get_vllm_client,
     reset_backends_status_cache,
+    wait_for_vllm_ready,
 )
 
 
@@ -224,4 +225,29 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
             self.assertIn("Hi", lines[0])
             self.assertEqual(mock_client.stream.call_count, 2)
             spy_reset.assert_called()
+
+    def test_wait_for_vllm_ready_success(self):
+        """Verify wait_for_vllm_ready polls until backend returns healthy and returns True."""
+        qwen = get_vllm_client()
+        with patch.object(qwen, "get_health_status", AsyncMock(side_effect=["loading", "healthy"])) as mock_health:
+            res = asyncio.run(wait_for_vllm_ready(timeout=2.0, check_interval=0.01))
+            self.assertTrue(res)
+            self.assertGreaterEqual(mock_health.call_count, 2)
+
+    def test_wait_for_vllm_ready_timeout(self):
+        """Verify wait_for_vllm_ready returns False when timeout expires before backend becomes healthy."""
+        qwen = get_vllm_client()
+        with patch.object(qwen, "get_health_status", AsyncMock(return_value="loading")):
+            res = asyncio.run(wait_for_vllm_ready(timeout=0.05, check_interval=0.01))
+            self.assertFalse(res)
+
+    def test_settings_wait_for_vllm_flags(self):
+        """Verify settings properties for wait_for_vllm_ready and wait_for_vllm_timeout."""
+        with patch.dict(os.environ, {"WAIT_FOR_VLLM_READY": "true", "WAIT_FOR_VLLM_TIMEOUT": "450"}):
+            self.assertTrue(settings.wait_for_vllm_ready)
+            self.assertEqual(settings.wait_for_vllm_timeout, 450.0)
+
+        with patch.dict(os.environ, {"WAIT_FOR_VLLM_READY": "false"}):
+            self.assertFalse(settings.wait_for_vllm_ready)
+
 

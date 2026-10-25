@@ -404,6 +404,44 @@ async def close_all_vllm_clients() -> None:
     await get_vllm_client().close()
 
 
+async def wait_for_vllm_ready(timeout: float = 600.0, check_interval: float = 2.0) -> bool:
+    """
+    Block until primary vLLM backend returns a healthy HTTP 200 status,
+    or until timeout is reached. Logs periodically so administrators
+    can monitor the model loading progress.
+    """
+    client = get_vllm_client()
+    start_time = time.time()
+    last_log_time = 0.0
+
+    while time.time() - start_time < timeout:
+        status = "offline"
+        try:
+            status = await client.get_health_status()
+            if status == "healthy":
+                elapsed = round(time.time() - start_time, 1)
+                logger.info(f"[Convertot vLLM] Model engine at {client.base_url} is fully loaded and ready in {elapsed}s.")
+                return True
+        except Exception as exc:
+            logger.debug(f"[Convertot vLLM] Health probe error during startup wait: {exc}")
+
+        now = time.time()
+        if now - last_log_time >= 10.0:
+            elapsed_sec = int(now - start_time)
+            logger.info(
+                f"[Convertot vLLM] Waiting for vLLM model engine to finish loading ({elapsed_sec}s elapsed, status='{status}')..."
+            )
+            last_log_time = now
+
+        await asyncio.sleep(check_interval)
+
+    elapsed_sec = int(time.time() - start_time)
+    logger.warning(
+        f"[Convertot vLLM] Timed out after {elapsed_sec}s waiting for vLLM model engine at {client.base_url}."
+    )
+    return False
+
+
 def _extract_port(url_str: str, default_port: int) -> int:
     try:
         from urllib.parse import urlparse

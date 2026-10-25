@@ -114,10 +114,10 @@ services:
           curl -f http://localhost:${VLLM_PORT:-8005}/health ||
           python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')" ||
           exit 1
-      interval: 30s
-      timeout: 15s
-      retries: 8
-      start_period: 900s
+      interval: 10s
+      timeout: 5s
+      retries: 120
+      start_period: 30s
 
     labels:
       autoheal: "true"
@@ -144,11 +144,15 @@ services:
     ipc: host
 
     depends_on:
-      - vllm
+      vllm:
+        condition: service_healthy
 
     environment:
       NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
       NVIDIA_DRIVER_CAPABILITIES: ${NVIDIA_DRIVER_CAPABILITIES:-utility,compute}
+
+      WAIT_FOR_VLLM_READY: ${WAIT_FOR_VLLM_READY:-true}
+      WAIT_FOR_VLLM_TIMEOUT: ${WAIT_FOR_VLLM_TIMEOUT:-900}
 
       VLLM_PORT: ${VLLM_PORT:-8005}
 
@@ -211,6 +215,15 @@ services:
               capabilities:
                 - gpu
                 - utility
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -f http://localhost:${GATEWAY_PORT:-8080}/health/live || python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:${GATEWAY_PORT:-8080}/health/live')" || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
     labels:
       autoheal: "true"
