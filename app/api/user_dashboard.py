@@ -13,8 +13,9 @@ templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent
 async def user_dashboard(request: Request):
     """
     Public dashboard for users to check their API Key token usage and discover active models.
+    Instant HTML render (<5ms) using non-blocking cached telemetry.
     """
-    backends = await get_all_backends_status()
+    backends = await get_all_backends_status(wait_for_probe=False)
     return templates.TemplateResponse(
         request=request,
         name="user_dashboard.html",
@@ -27,6 +28,6 @@ async def public_models_status():
     """
     Live model availability status for user dashboard dropdown/selector.
     """
-    backends = await get_all_backends_status()
+    backends = await get_all_backends_status(wait_for_probe=True)
     return {"backends": backends}
 

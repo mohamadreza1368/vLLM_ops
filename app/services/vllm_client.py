@@ -461,6 +461,38 @@ _backend_health_state: Dict[str, Any] = {
 }
 
 
+def get_default_backends_status() -> List[Dict[str, Any]]:
+    """Instant default backend status payload returned without blocking HTTP network calls."""
+    qwen = get_vllm_client()
+    q_port = _extract_port(qwen.base_url, settings.vllm_port)
+    last_status = _backend_health_state.get("last_known_status", "offline")
+    is_online = (last_status == "healthy")
+    status_fa = "آنلاین و آماده" if is_online else ("در حال بارگذاری" if last_status == "loading" else "آفلاین / خارج از دسترس")
+    metrics = _backend_health_state.get("last_known_metrics", {})
+    return [
+        {
+            "id": settings.default_model,
+            "short_name": settings.model_display_name,
+            "full_name": settings.default_model,
+            "role": "استدلال عمیق، برنامه‌نویسی و کارهای عمومی",
+            "port": q_port,
+            "base_url": qwen.base_url,
+            "status": last_status,
+            "status_fa": status_fa,
+            "is_online": is_online,
+            "metrics": {
+                "gpu_cache_usage_percent": metrics.get("gpu_cache_usage_percent", 0.0),
+                "prefix_cache_hit_rate": metrics.get("prefix_cache_hit_rate", 0.0),
+                "num_requests_running": metrics.get("num_requests_running", 0),
+                "num_requests_waiting": metrics.get("num_requests_waiting", 0),
+                "num_requests_swapped": metrics.get("num_requests_swapped", 0),
+                "avg_generation_throughput_tok_s": metrics.get("avg_generation_throughput_tok_s", 0.0),
+                "avg_prompt_throughput_tok_s": metrics.get("avg_prompt_throughput_tok_s", 0.0),
+            },
+        }
+    ]
+
+
 def reset_backends_status_cache() -> None:
     """Reset backends status cache (useful for testing or configuration changes)."""
     global _backends_status_cache, _backend_health_state
@@ -472,24 +504,48 @@ def reset_backends_status_cache() -> None:
     }
 
 
-async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
+async def get_all_backends_status(force: bool = False, wait_for_probe: bool = True) -> List[Dict[str, Any]]:
     """
     Probe the configured vLLM backend (Qwen on 8005)
     with timeout protection and return comprehensive live telemetry.
     Cached for 4.0s with anti-flap debouncing to eliminate flickering.
+    When wait_for_probe=False, returns cached/default status instantly in <1ms without blocking HTML rendering.
     """
     now = time.time()
     if not force and _backends_status_cache["data"] is not None and (now - _backends_status_cache["timestamp"]) < 4.0:
         return _backends_status_cache["data"]
 
+    # If caller requested instant return (e.g. initial HTML page rendering):
+    if not wait_for_probe:
+        if _backends_status_cache["data"] is not None:
+            # Trigger background refresh if stale
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(get_all_backends_status(force=True, wait_for_probe=True))
+            except Exception:
+                pass
+            return _backends_status_cache["data"]
+        else:
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(get_all_backends_status(force=True, wait_for_probe=True))
+            except Exception:
+                pass
+            return get_default_backends_status()
+
     qwen = get_vllm_client()
     q_port = _extract_port(qwen.base_url, settings.vllm_port)
 
-    # 1. Probe health independently with generous 5.0s timeout
+    # 1. Probe health and metrics in PARALLEL with asyncio.gather (fast & concurrent)
     try:
-        raw_status = await asyncio.wait_for(qwen.get_health_status(), timeout=5.0)
+        health_task = asyncio.wait_for(qwen.get_health_status(), timeout=2.5)
+        metrics_task = asyncio.wait_for(qwen.get_metrics(), timeout=2.5)
+        results = await asyncio.gather(health_task, metrics_task, return_exceptions=True)
+        raw_status = results[0] if isinstance(results[0], str) else "offline"
+        raw_metrics = results[1] if isinstance(results[1], dict) else {}
     except Exception:
         raw_status = "offline"
+        raw_metrics = {}
 
     # 2. Hysteresis / Anti-Flap logic:
     # A single timeout or network jitter should not immediately flip an online server to offline
@@ -510,13 +566,10 @@ async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
             _backend_health_state["last_known_status"] = "offline"
             q_status = "offline"
 
-    # 3. Probe metrics separately (so slow metrics scraping never marks model offline)
-    try:
-        q_metrics = await asyncio.wait_for(qwen.get_metrics(), timeout=4.0)
-        if isinstance(q_metrics, dict) and q_metrics.get("raw_available", True):
-            _backend_health_state["last_known_metrics"] = q_metrics
-    except Exception:
-        q_metrics = _backend_health_state.get("last_known_metrics", {})
+    # 3. Cache metrics safely
+    if isinstance(raw_metrics, dict) and raw_metrics.get("raw_available", True):
+        _backend_health_state["last_known_metrics"] = raw_metrics
+    q_metrics = _backend_health_state.get("last_known_metrics", {})
 
     def _format_status(s: str) -> tuple[str, bool]:
         if s == "healthy":

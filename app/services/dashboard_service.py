@@ -81,7 +81,7 @@ class DashboardService:
             "max_concurrent": queue_stats.get("max_concurrent", 20),
         }
 
-        backends = await get_all_backends_status()
+        backends = await get_all_backends_status(wait_for_probe=False)
         vllm_healthy = any(b.get("is_online") for b in backends)
         vllm_metrics = cls._compute_aggregated_vllm_metrics(backends, tokens_stats)
 
