@@ -99,7 +99,7 @@ services:
                 - gpu
 
     command:
-      - ${MODEL_NAME:-Qwen/Qwen3.8-27B}
+      - ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
       - --host
       - "0.0.0.0"
       - --port
@@ -177,7 +177,7 @@ services:
       VLLM_TIMEOUT: ${VLLM_TIMEOUT:-600.0}
       VLLM_CONNECT_TIMEOUT: ${VLLM_CONNECT_TIMEOUT:-30.0}
 
-      DEFAULT_MODEL: ${MODEL_NAME:-Qwen/Qwen3.8-27B}
+      DEFAULT_MODEL: ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
       MODEL_DISPLAY_NAME: ${MODEL_DISPLAY_NAME:-Qwen 3.8-27B}
 
       MAX_OUTPUT_TOKENS: ${MAX_OUTPUT_TOKENS:-16384}
