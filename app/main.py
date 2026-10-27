@@ -1,9 +1,10 @@
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
+from starlette.requests import ClientDisconnect
 
 try:
     from starlette.middleware.sessions import SessionMiddleware
@@ -118,8 +119,13 @@ def create_app() -> FastAPI:
         https_only=settings.session_cookie_secure,
     )
 
-    # 5. Standard OpenAI Exception Handling
+    # 5. Standard Exception Handlers
     application.add_exception_handler(OpenAIException, openai_exception_handler)
+
+    @application.exception_handler(ClientDisconnect)
+    async def client_disconnect_handler(request: Request, exc: ClientDisconnect):
+        logger.debug(f"[Convertot vLLM] Client disconnected while processing {request.method} {request.url.path}")
+        return Response(status_code=499, content="Client Closed Request")
 
     # 6. Mount Static Files
     static_dir = Path(__file__).resolve().parent / "static"

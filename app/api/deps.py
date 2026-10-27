@@ -1,4 +1,5 @@
 from fastapi import Header, HTTPException, Request, status
+from starlette.requests import ClientDisconnect
 
 from ..config import settings
 from ..core.metadata_cache import metadata_cache
@@ -175,7 +176,13 @@ def get_or_create_csrf_token(request: Request) -> str:
 async def verify_csrf_token_form(request: Request) -> None:
     """Validate CSRF token submitted in form data against session token."""
     session_token = request.session.get("csrf_token")
-    form = await request.form()
+    try:
+        form = await request.form()
+    except ClientDisconnect:
+        raise HTTPException(
+            status_code=499,
+            detail="Client disconnected before form payload was received.",
+        )
     form_token = form.get("csrf_token")
 
     if not verify_csrf_token(str(form_token or ""), str(session_token or "")):
