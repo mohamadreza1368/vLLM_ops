@@ -11,7 +11,7 @@ export VLLM_USE_RUST_FRONTEND=1
 MODEL_NAME="${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}"
 VLLM_PORT="${VLLM_PORT:-8005}"
 TENSOR_PARALLEL_SIZE="${TENSOR_PARALLEL_SIZE:-1}"
-GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.95}"
+GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.75}"
 LMCACHE_PORT="${LMCACHE_PORT:-5555}"
 LMCACHE_HTTP_PORT="${LMCACHE_HTTP_PORT:-8085}"
 LMCACHE_CHUNK_SIZE="${LMCACHE_CHUNK_SIZE:-784}"
@@ -30,6 +30,7 @@ echo "Starting vLLM with 1,000,000 Context Length for ${MODEL_NAME} on port ${VL
 exec vllm serve "${MODEL_NAME}" \
   --port "${VLLM_PORT}" \
   --tensor-parallel-size "${TENSOR_PARALLEL_SIZE}" \
+  --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}" \
   --enable-auto-tool-choice \
   --tool-call-parser qwen3_coder \
   --reasoning-parser qwen3 \
