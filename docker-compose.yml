@@ -114,13 +114,13 @@ services:
           curl -f http://localhost:${VLLM_PORT:-8005}/health ||
           python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:${VLLM_PORT:-8005}/health')" ||
           exit 1
-      interval: 10s
-      timeout: 5s
-      retries: 120
-      start_period: 30s
+      interval: 15s
+      timeout: 10s
+      retries: 60
+      start_period: 600s
 
     labels:
-      autoheal: "true"
+      autoheal: "false"
 
 
   # =========================================================================
