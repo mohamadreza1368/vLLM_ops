@@ -28,6 +28,7 @@ fi
 echo "Starting vLLM with 1,000,000 Context Length for ${MODEL_NAME} on port ${VLLM_PORT}..."
 
 exec vllm serve "${MODEL_NAME}" \
+  --host "${HOST:-0.0.0.0}" \
   --port "${VLLM_PORT}" \
   --tensor-parallel-size "${TENSOR_PARALLEL_SIZE}" \
   --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}" \

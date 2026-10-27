@@ -127,21 +127,49 @@ class VLLMClient:
     async def get_health_status(self) -> str:
         """
         Check vLLM backend server detailed health:
-          - 'healthy': HTTP 200 on /health
+          - 'healthy': HTTP 200 on /health (or /v1/models)
           - 'loading': Connection refused or 503 while port or GPU is active
           - 'offline': Unreachable or timeout
         """
+        client = self._get_client()
         try:
-            client = self._get_client()
-            response = await client.get("/health", timeout=5.0)
+            response = await client.get("/health", timeout=6.0)
             if response.status_code == 200:
                 return "healthy"
             elif response.status_code == 503:
                 return "loading"
+            elif response.status_code == 404:
+                # Fallback for vLLM endpoints that expose /v1/models instead of /health
+                models_res = await client.get("/v1/models", timeout=6.0)
+                if models_res.status_code == 200:
+                    return "healthy"
             return "offline"
         except (httpx.ConnectError, httpx.ConnectTimeout):
+            # Attempt alternative localhost <-> 127.0.0.1 if initial connection was refused
+            try:
+                alt_base = None
+                if "127.0.0.1" in self.base_url:
+                    alt_base = self.base_url.replace("127.0.0.1", "localhost")
+                elif "localhost" in self.base_url:
+                    alt_base = self.base_url.replace("localhost", "127.0.0.1")
+
+                if alt_base:
+                    async with httpx.AsyncClient(timeout=3.0) as temp_client:
+                        alt_res = await temp_client.get(f"{alt_base}/health")
+                        if alt_res.status_code == 200:
+                            logger.info(f"[vLLM Client] Switched vLLM connection URL to responsive fallback: {alt_base}")
+                            self.base_url = alt_base
+                            self.reset_client()
+                            return "healthy"
+            except Exception:
+                pass
+            self.reset_client()
             return "loading"
+        except (httpx.RemoteProtocolError, httpx.ReadTimeout, httpx.WriteTimeout, httpx.PoolTimeout):
+            self.reset_client()
+            return "offline"
         except Exception:
+            self.reset_client()
             return "offline"
 
     async def list_models(self) -> List[Dict[str, Any]]:
@@ -536,19 +564,19 @@ async def get_all_backends_status(force: bool = False, wait_for_probe: bool = Tr
     qwen = get_vllm_client()
     q_port = _extract_port(qwen.base_url, settings.vllm_port)
 
-    # 1. Probe health and metrics in PARALLEL with asyncio.gather (fast & concurrent)
+    # 1. Probe health and metrics in PARALLEL with asyncio.gather
     try:
-        health_task = asyncio.wait_for(qwen.get_health_status(), timeout=2.5)
-        metrics_task = asyncio.wait_for(qwen.get_metrics(), timeout=2.5)
+        health_task = asyncio.wait_for(qwen.get_health_status(), timeout=6.0)
+        metrics_task = asyncio.wait_for(qwen.get_metrics(), timeout=6.0)
         results = await asyncio.gather(health_task, metrics_task, return_exceptions=True)
-        raw_status = results[0] if isinstance(results[0], str) else "offline"
-        raw_metrics = results[1] if isinstance(results[1], dict) else {}
+        raw_status = results[0] if (not isinstance(results[0], Exception) and isinstance(results[0], str)) else "offline"
+        raw_metrics = results[1] if (not isinstance(results[1], Exception) and isinstance(results[1], dict)) else {}
     except Exception:
         raw_status = "offline"
         raw_metrics = {}
 
     # 2. Hysteresis / Anti-Flap logic:
-    # A single timeout or network jitter should not immediately flip an online server to offline
+    # A single timeout or network jitter during heavy inference should not flip an online server to offline
     if raw_status == "healthy":
         _backend_health_state["consecutive_failures"] = 0
         _backend_health_state["last_known_status"] = "healthy"
@@ -559,9 +587,11 @@ async def get_all_backends_status(force: bool = False, wait_for_probe: bool = Tr
         q_status = "loading"
     else:  # raw_status == "offline"
         _backend_health_state["consecutive_failures"] += 1
-        if _backend_health_state["last_known_status"] == "healthy" and _backend_health_state["consecutive_failures"] < 2:
-            # Dampen transient flap: retain healthy for 1 missed ping
+        if _backend_health_state["last_known_status"] == "healthy" and _backend_health_state["consecutive_failures"] <= 3:
+            # Dampen transient flap: retain healthy for up to 3 missed pings
             q_status = "healthy"
+        elif _backend_health_state["last_known_status"] == "loading" and _backend_health_state["consecutive_failures"] <= 3:
+            q_status = "loading"
         else:
             _backend_health_state["last_known_status"] = "offline"
             q_status = "offline"
