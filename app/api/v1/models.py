@@ -42,13 +42,28 @@ async def list_models(key_id: int = Depends(require_api_key)):
 
     # 3. Include user-defined private aliases
     user_aliases = ModelAliasRepository.list_aliases_for_key(key_id)
+    seen_ids = set(m.id for m in model_objects)
     for alias_row in user_aliases:
+        alias_name = alias_row["alias_name"]
+        if alias_name not in seen_ids:
+            seen_ids.add(alias_name)
+            model_objects.append(
+                ModelObject(
+                    id=alias_name,
+                    object="model",
+                    created=created_timestamp,
+                    owned_by="user-alias",
+                )
+            )
+
+    # 4. Include 'default' alias pointing to the default model
+    if "default" not in seen_ids:
         model_objects.append(
             ModelObject(
-                id=alias_row["alias_name"],
+                id="default",
                 object="model",
                 created=created_timestamp,
-                owned_by="user-alias",
+                owned_by="system",
             )
         )
 

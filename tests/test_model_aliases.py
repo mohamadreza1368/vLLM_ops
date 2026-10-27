@@ -253,3 +253,20 @@ class TestModelAliases(unittest.TestCase):
             )
             self.assertEqual(res_bob.status_code, 403)
             self.assertIn("coder-fast", res_bob.json()["error"]["message"])
+
+    def test_05_default_model_keyword_resolution(self):
+        """Test that requested model 'default', 'none', 'auto', or empty resolves seamlessly to settings.default_model."""
+        from app.config import settings
+
+        api_key_1_id = self.key_obj_1["id"]
+        for kw in ["default", "DEFAULT", "none", "auto", "", None]:
+            resolved = ModelService.resolve_model_name(api_key_1_id, kw, db_path=self.temp_db_path)
+            self.assertEqual(resolved, settings.default_model)
+
+        # In /v1/models response, 'default' should be present
+        headers = {"Authorization": f"Bearer {self.raw_key_1}"}
+        res = self.client.get("/v1/models", headers=headers)
+        self.assertEqual(res.status_code, 200)
+        ids = [m["id"] for m in res.json()["data"]]
+        self.assertIn("default", ids)
+

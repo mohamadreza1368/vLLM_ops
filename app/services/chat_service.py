@@ -68,6 +68,9 @@ class ChatService:
         Returns: (ChatCompletionResponse, is_cached: bool)
         """
         model_name = req.model or settings.default_model
+        if str(model_name).strip().lower() in ("default", "none", "auto", ""):
+            model_name = settings.default_model
+        req.model = model_name
         messages_dict = cls._extract_messages_dict(req.messages)
         max_tokens = req.max_tokens or req.max_completion_tokens
 
@@ -209,6 +212,11 @@ class ChatService:
 
             # 2. Stream chunks from vLLM backend
             try:
+                stream_model = req.model or settings.default_model
+                if str(stream_model).strip().lower() in ("default", "none", "auto", ""):
+                    stream_model = settings.default_model
+                req.model = stream_model
+
                 client = get_client_for_model(req.model)
                 payload = cls._prepare_payload(req, stream=True)
                 source = client.chat_completion_stream(payload)

@@ -54,26 +54,40 @@ class ModelService:
                 ModelRepository.sync_models(names, db_path=db_path)
             return names
 
-    @staticmethod
-    def resolve_model_name(api_key_id: int, model_name: str, db_path: Optional[str] = None) -> str:
+    @classmethod
+    def resolve_model_name(cls, api_key_id: int, model_name: Optional[str], db_path: Optional[str] = None) -> str:
         """
         Resolves a model name for an API key.
-        If the user has defined an alias for this model_name, returns the target model.
-        Otherwise returns model_name unmodified.
+        1. If empty or 'default' or 'auto', returns settings.default_model.
+        2. If the user has defined an alias for this model_name, returns the target model.
+        3. If model matches model_display_name or clean basename, returns settings.default_model.
+        4. Otherwise returns model_name unmodified.
         """
-        if not model_name:
-            return model_name
+        if not model_name or str(model_name).strip().lower() in ("default", "none", "auto", ""):
+            return settings.default_model
+
+        model_name_clean = str(model_name).strip()
 
         target = None
         if settings.enable_metadata_cache and db_path is None:
-            target = metadata_cache.get_model_alias(api_key_id, model_name)
+            target = metadata_cache.get_model_alias(api_key_id, model_name_clean)
 
         if target is None:
-            target = ModelAliasRepository.get_target_model(api_key_id, model_name, db_path=db_path)
+            target = ModelAliasRepository.get_target_model(api_key_id, model_name_clean, db_path=db_path)
             if target and settings.enable_metadata_cache and db_path is None:
-                metadata_cache.set_single_alias(api_key_id, model_name, target, ttl=settings.metadata_cache_ttl)
+                metadata_cache.set_single_alias(api_key_id, model_name_clean, target, ttl=settings.metadata_cache_ttl)
 
-        return target if target else model_name
+        if target:
+            return target
+
+        # Match display name (e.g. "Qwen 3.8-27B") or clean basename
+        if model_name_clean.lower() in (
+            settings.model_display_name.lower(),
+            settings.default_model.split("/")[-1].lower(),
+        ):
+            return settings.default_model
+
+        return model_name_clean
 
     @classmethod
     def is_model_allowed(cls, api_key_id: int, model_name: str, db_path: Optional[str] = None) -> bool:
