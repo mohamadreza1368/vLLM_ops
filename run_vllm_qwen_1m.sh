@@ -5,8 +5,10 @@ set -e
 # Convertor vLLM Gateway - Run Qwen 27B with 1M Context (YaRN + LMCache)
 # ==============================================================================
 
+export VLLM_USE_V1=0
+export VLLM_USE_RUST_FRONTEND=0
 export VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
-export VLLM_USE_RUST_FRONTEND=1
+export TRITON_CACHE_DIR=/tmp/.triton_cache
 
 MODEL_NAME="${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}"
 VLLM_PORT="${VLLM_PORT:-8005}"
@@ -32,6 +34,7 @@ exec vllm serve "${MODEL_NAME}" \
   --port "${VLLM_PORT}" \
   --tensor-parallel-size "${TENSOR_PARALLEL_SIZE}" \
   --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}" \
+  --enforce-eager \
   --enable-auto-tool-choice \
   --tool-call-parser qwen3_coder \
   --reasoning-parser qwen3 \

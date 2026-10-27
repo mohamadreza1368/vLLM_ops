@@ -73,8 +73,10 @@ services:
         condition: service_healthy
 
     environment:
+      VLLM_USE_V1: "0"
+      VLLM_USE_RUST_FRONTEND: "0"
       VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
-      VLLM_USE_RUST_FRONTEND: "1"
+      TRITON_CACHE_DIR: "/tmp/.triton_cache"
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
       TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
       HF_ENDPOINT: ${HF_ENDPOINT:-}
@@ -106,6 +108,7 @@ services:
       - "1"
       - --gpu-memory-utilization
       - "${GPU_MEMORY_UTILIZATION:-0.75}"
+      - --enforce-eager
       - --enable-auto-tool-choice
       - --tool-call-parser
       - qwen3_coder
