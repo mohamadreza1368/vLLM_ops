@@ -1358,8 +1358,11 @@
         });
     }
 
-    // Background live stats fetcher (every 10s)
+    // Background live stats fetcher (with overlap lock & debouncing)
+    var _isFetchingLiveStats = false;
     function fetchLiveStats() {
+        if (_isFetchingLiveStats) return;
+        _isFetchingLiveStats = true;
         fetch('/admin/api/live-stats')
             .then(function(res) { return res.json(); })
             .then(function(data) {
@@ -1532,6 +1535,9 @@
             })
             .catch(function(err) {
                 // Ignore network hiccups silently in background
+            })
+            .finally(function() {
+                _isFetchingLiveStats = false;
             });
 
     }
@@ -1552,8 +1558,8 @@
         }
     });
 
-    // Start background poller every 5 seconds for snappy updates
-    setInterval(fetchLiveStats, 5000);
+    // Start background poller every 8 seconds for rock-solid stability
+    setInterval(fetchLiveStats, 8000);
     // Initial fetch for week total and backend states
     setTimeout(fetchLiveStats, 400);
 </script>

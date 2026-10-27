@@ -1305,7 +1305,10 @@
         }).catch(() => {});
     }
 
+    let _isRefreshingPublicModels = false;
     async function refreshPublicModelsStatus() {
+        if (_isRefreshingPublicModels) return;
+        _isRefreshingPublicModels = true;
         try {
             const res = await fetch('/api/public/models-status');
             if (!res.ok) return;
@@ -1322,6 +1325,9 @@
                 onUserModelChange();
             }
         } catch(e) {}
+        finally {
+            _isRefreshingPublicModels = false;
+        }
     }
 
     setInterval(refreshPublicModelsStatus, 8000);

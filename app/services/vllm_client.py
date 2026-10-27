@@ -133,7 +133,7 @@ class VLLMClient:
         """
         try:
             client = self._get_client()
-            response = await client.get("/health", timeout=3.0)
+            response = await client.get("/health", timeout=5.0)
             if response.status_code == 200:
                 return "healthy"
             elif response.status_code == 503:
@@ -365,7 +365,7 @@ class VLLMClient:
 
         try:
             client = self._get_client()
-            response = await client.get("/metrics", timeout=3.0)
+            response = await client.get("/metrics", timeout=5.0)
             if response.status_code != 200:
                 return metrics
 
@@ -454,41 +454,69 @@ def _extract_port(url_str: str, default_port: int) -> int:
 
 
 _backends_status_cache: Dict[str, Any] = {"data": None, "timestamp": 0.0}
+_backend_health_state: Dict[str, Any] = {
+    "consecutive_failures": 0,
+    "last_known_status": "offline",
+    "last_known_metrics": {},
+}
 
 
 def reset_backends_status_cache() -> None:
     """Reset backends status cache (useful for testing or configuration changes)."""
-    global _backends_status_cache
+    global _backends_status_cache, _backend_health_state
     _backends_status_cache = {"data": None, "timestamp": 0.0}
+    _backend_health_state = {
+        "consecutive_failures": 0,
+        "last_known_status": "offline",
+        "last_known_metrics": {},
+    }
 
 
 async def get_all_backends_status(force: bool = False) -> List[Dict[str, Any]]:
     """
     Probe the configured vLLM backend (Qwen on 8005)
     with timeout protection and return comprehensive live telemetry.
-    Cached for 2.0s to avoid hammering backend during concurrent dashboard loads.
+    Cached for 4.0s with anti-flap debouncing to eliminate flickering.
     """
     now = time.time()
-    if not force and _backends_status_cache["data"] is not None and (now - _backends_status_cache["timestamp"]) < 2.0:
+    if not force and _backends_status_cache["data"] is not None and (now - _backends_status_cache["timestamp"]) < 4.0:
         return _backends_status_cache["data"]
 
     qwen = get_vllm_client()
     q_port = _extract_port(qwen.base_url, settings.vllm_port)
 
+    # 1. Probe health independently with generous 5.0s timeout
     try:
-        tasks = [
-            qwen.get_health_status(),
-            qwen.get_metrics(),
-        ]
-        results = await asyncio.wait_for(
-            asyncio.gather(*tasks, return_exceptions=True),
-            timeout=2.5,
-        )
-        q_status = results[0] if isinstance(results[0], str) else "offline"
-        q_metrics = results[1] if isinstance(results[1], dict) else {}
+        raw_status = await asyncio.wait_for(qwen.get_health_status(), timeout=5.0)
     except Exception:
-        q_status = "offline"
-        q_metrics = {}
+        raw_status = "offline"
+
+    # 2. Hysteresis / Anti-Flap logic:
+    # A single timeout or network jitter should not immediately flip an online server to offline
+    if raw_status == "healthy":
+        _backend_health_state["consecutive_failures"] = 0
+        _backend_health_state["last_known_status"] = "healthy"
+        q_status = "healthy"
+    elif raw_status == "loading":
+        _backend_health_state["consecutive_failures"] = 0
+        _backend_health_state["last_known_status"] = "loading"
+        q_status = "loading"
+    else:  # raw_status == "offline"
+        _backend_health_state["consecutive_failures"] += 1
+        if _backend_health_state["last_known_status"] == "healthy" and _backend_health_state["consecutive_failures"] < 2:
+            # Dampen transient flap: retain healthy for 1 missed ping
+            q_status = "healthy"
+        else:
+            _backend_health_state["last_known_status"] = "offline"
+            q_status = "offline"
+
+    # 3. Probe metrics separately (so slow metrics scraping never marks model offline)
+    try:
+        q_metrics = await asyncio.wait_for(qwen.get_metrics(), timeout=4.0)
+        if isinstance(q_metrics, dict) and q_metrics.get("raw_available", True):
+            _backend_health_state["last_known_metrics"] = q_metrics
+    except Exception:
+        q_metrics = _backend_health_state.get("last_known_metrics", {})
 
     def _format_status(s: str) -> tuple[str, bool]:
         if s == "healthy":
