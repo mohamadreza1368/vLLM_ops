@@ -1,64 +1,7 @@
 services:
 
   # =========================================================================
-  # 0. LMCache KV Cache Server (Required for 1M Context with LMCacheMPConnector)
-  # =========================================================================
-  lmcache:
-    image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:qwen38}
-    container_name: convertot-lmcache-server
-    restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
-
-    runtime: nvidia
-    privileged: true
-    network_mode: host
-    ipc: host
-
-    environment:
-      NVIDIA_VISIBLE_DEVICES: ${NVIDIA_VISIBLE_DEVICES:-all}
-      NVIDIA_DRIVER_CAPABILITIES: ${NVIDIA_DRIVER_CAPABILITIES:-utility,compute}
-      CUDA_VISIBLE_DEVICES: ${CUDA_VISIBLE_DEVICES:-0}
-
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities:
-                - gpu
-
-    entrypoint:
-      - /bin/bash
-      - -c
-
-    command:
-      - >-
-        exec lmcache server
-        --port ${LMCACHE_PORT:-5555}
-        --http-port ${LMCACHE_HTTP_PORT:-8085}
-        --chunk-size ${LMCACHE_CHUNK_SIZE:-784}
-        --l1-size-gb ${LMCACHE_L1_SIZE_GB:-60}
-        --eviction-policy LRU
-        --max-workers 4
-
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          curl -f http://127.0.0.1:${LMCACHE_HTTP_PORT:-8085}/healthcheck ||
-          python3 -c "import socket; s = socket.socket(); s.connect(('127.0.0.1', int('${LMCACHE_PORT:-5555}'))); s.close()" ||
-          exit 1
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
-
-    labels:
-      autoheal: "false"
-
-
-  # =========================================================================
-  # 1. Primary vLLM Engine - Qwen
+  # 1. Primary vLLM Engine - Qwen with SimpleCPUOffloadConnector
   # =========================================================================
   vllm:
     image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:qwen38}
@@ -70,13 +13,8 @@ services:
     network_mode: host
     ipc: host
 
-    depends_on:
-      lmcache:
-        condition: service_healthy
-
     environment:
       VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
-      VLLM_USE_RUST_FRONTEND: "1"
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
       TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
       HF_ENDPOINT: ${HF_ENDPOINT:-}
@@ -120,7 +58,7 @@ services:
       - --max-model-len
       - "1000000"
       - --kv-transfer-config
-      - '{"kv_connector":"LMCacheMPConnector","kv_role":"kv_both","kv_connector_extra_config":{"lmcache.mp.port":5555,"lmcache.mp.mq_timeout":300}}'
+      - '{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":128849018880,"lazy_offload":false}}'
 
     healthcheck:
       test:
