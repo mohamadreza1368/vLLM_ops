@@ -15,8 +15,8 @@ services:
 
     environment:
       VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
-      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
-      TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-1}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+      TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-0}
       HF_ENDPOINT: ${HF_ENDPOINT:-}
       HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
       HF_TOKEN: ${HF_TOKEN:-}
@@ -24,7 +24,7 @@ services:
       OMP_NUM_THREADS: ${OMP_NUM_THREADS:-16}
 
     volumes:
-      - ${HF_CACHE_DIR:-~/.cache/huggingface}:/root/.cache/huggingface
+      - ${HF_CACHE_DIR:-${HOME}/.cache/huggingface}:/root/.cache/huggingface
       - ${MODELS_LOCAL_DIR:-./models}:/models:ro
 
     deploy:
