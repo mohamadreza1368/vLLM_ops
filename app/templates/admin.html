@@ -1,127 +1,92 @@
 {% extends "base.html" %}
 
-{% block title %}داشبورد مدیریت و مانیتورینگ vLLM | Convertot{% endblock %}
+{% block title %}داشبورد مانیتورینگ و مدیریت vLLM | Convertot{% endblock %}
 
 {% block extra_head %}
 <style>
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 16px;
-        margin-bottom: 24px;
+    /* ========================================================
+       Convertot Cyber-Glass Visual System
+       ======================================================== */
+    
+    /* Layout Animations */
+    @keyframes pulseGlow {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.7; transform: scale(0.96); }
     }
 
-    .stat-card {
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-md);
-        padding: 18px 20px;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        transition: transform 0.2s, border-color 0.2s;
-    }
-
-    .stat-card:hover {
-        border-color: #388bfd;
-        transform: translateY(-2px);
-    }
-
-    .stat-icon {
-        width: 46px;
-        height: 46px;
-        border-radius: var(--radius-md);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 22px;
-        flex-shrink: 0;
-    }
-
-    .stat-info {
-        min-width: 0;
-        overflow: hidden;
-    }
-
-    .stat-info .stat-value {
-        font-size: 22px;
-        font-weight: 800;
-        color: var(--text-main);
-        font-family: var(--font-mono);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .stat-info .stat-label {
-        font-size: 12px;
-        color: var(--text-muted);
-        margin-top: 2px;
-    }
-
-    .grid-2col {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 20px;
-        margin-bottom: 24px;
-    }
-
-    @media (max-width: 900px) {
-        .grid-2col {
-            grid-template-columns: 1fr;
+    @keyframes modalEntrance {
+        from {
+            opacity: 0;
+            transform: scale(0.92) translateY(12px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
         }
     }
 
-    .section-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    /* Header Live Sync Status Bar */
-    .live-status-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: rgba(22, 27, 34, 0.7);
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-md);
-        padding: 12px 18px;
+    /* --------------------------------------------------------
+       1. Top Hero Telemetry Capsule
+       -------------------------------------------------------- */
+    .telemetry-hero {
+        background: rgba(16, 22, 34, 0.75);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-card);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--inner-glow), var(--shadow-md);
+        padding: 14px 22px;
         margin-bottom: 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 16px;
     }
 
-    .live-sync-indicator {
+    .telemetry-status-group {
         display: flex;
         align-items: center;
-        gap: 10px;
-        font-size: 13px;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 13.5px;
+    }
+
+    .status-badge-capsule {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+        padding: 6px 14px;
+        border-radius: var(--radius-pill);
+        font-size: 12.5px;
+        font-weight: 600;
     }
 
     .pulse-dot {
-        width: 10px;
-        height: 10px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
         display: inline-block;
+        flex-shrink: 0;
     }
 
     .pulse-online {
-        background: #3fb950;
-        box-shadow: 0 0 10px #3fb950;
+        background: #10b981;
+        box-shadow: 0 0 10px #10b981, 0 0 20px rgba(16, 185, 129, 0.5);
+        animation: pulseGlow 2.4s infinite ease-in-out;
     }
 
     .pulse-loading {
-        background: #d29922;
-        box-shadow: 0 0 10px #d29922;
+        background: #f59e0b;
+        box-shadow: 0 0 10px #f59e0b, 0 0 20px rgba(245, 158, 11, 0.5);
+        animation: pulseGlow 1.4s infinite ease-in-out;
     }
 
     .pulse-offline {
-        background: #f85149;
-        box-shadow: 0 0 10px #f85149;
+        background: #ef4444;
+        box-shadow: 0 0 10px #ef4444, 0 0 20px rgba(239, 68, 68, 0.5);
     }
 
     /* Multi-Model Dropdown Selector */
@@ -131,69 +96,67 @@
     }
 
     .model-dropdown-btn {
-        display: flex;
+        display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(33, 38, 45, 0.9);
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-md);
-        padding: 5px 12px;
+        background: rgba(30, 41, 59, 0.5);
+        border: 1px solid var(--border-card);
+        border-radius: var(--radius-pill);
+        padding: 6px 14px;
         color: var(--text-main);
-        font-size: 13px;
-        font-weight: 500;
+        font-size: 12.5px;
+        font-weight: 600;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .model-dropdown-btn:hover {
-        background: #30363d;
-        border-color: #58a6ff;
+        background: rgba(51, 65, 85, 0.8);
+        border-color: #38bdf8;
+        transform: translateY(-1px);
     }
 
     .model-dropdown-menu {
         display: none;
         position: absolute;
-        top: calc(100% + 6px);
+        top: calc(100% + 8px);
         right: 0;
         z-index: 1000;
-        width: 390px;
-        background: #161b22;
-        border: 1px solid var(--border-color);
+        width: 420px;
+        max-width: 90vw;
+        background: rgba(15, 20, 32, 0.95);
+        border: 1px solid var(--border-card);
         border-radius: var(--radius-lg);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-        padding: 12px;
-        backdrop-filter: blur(8px);
+        box-shadow: var(--inner-glow), 0 20px 48px rgba(0, 0, 0, 0.75);
+        padding: 14px;
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
     }
 
     .model-dropdown-menu.show {
         display: block;
-        animation: fadeInDown 0.15s ease-out;
-    }
-
-    @keyframes fadeInDown {
-        from { opacity: 0; transform: translateY(-6px); }
-        to { opacity: 1; transform: translateY(0); }
+        animation: modalEntrance 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .model-dropdown-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding-bottom: 8px;
-        margin-bottom: 8px;
-        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 10px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--border-subtle);
         font-size: 12px;
         color: var(--text-muted);
-        font-weight: 600;
+        font-weight: 700;
     }
 
     .model-dropdown-item {
-        background: #0d1117;
-        border: 1px solid var(--border-color);
+        background: rgba(10, 14, 22, 0.7);
+        border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
-        padding: 10px 12px;
+        padding: 12px 14px;
         margin-bottom: 8px;
-        transition: border-color 0.2s;
+        transition: all 0.2s ease;
     }
 
     .model-dropdown-item:last-child {
@@ -201,7 +164,9 @@
     }
 
     .model-dropdown-item:hover {
-        border-color: #388bfd;
+        border-color: rgba(56, 189, 248, 0.5);
+        background: rgba(15, 23, 42, 0.9);
+        transform: translateX(-2px);
     }
 
     .model-item-top {
@@ -216,14 +181,14 @@
         align-items: center;
         gap: 8px;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 700;
         color: #fff;
     }
 
     .status-pill {
         font-size: 11px;
         padding: 2px 8px;
-        border-radius: 12px;
+        border-radius: var(--radius-pill);
         font-weight: 600;
         display: inline-flex;
         align-items: center;
@@ -231,21 +196,21 @@
     }
 
     .pill-online {
-        background: rgba(63, 185, 80, 0.15);
-        color: #3fb950;
-        border: 1px solid rgba(63, 185, 80, 0.4);
+        background: rgba(16, 185, 129, 0.15);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.35);
     }
 
     .pill-loading {
-        background: rgba(210, 153, 34, 0.15);
-        color: #d29922;
-        border: 1px solid rgba(210, 153, 34, 0.4);
+        background: rgba(245, 158, 11, 0.15);
+        color: #fbbf24;
+        border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
     .pill-offline {
-        background: rgba(248, 81, 73, 0.15);
-        color: #f85149;
-        border: 1px solid rgba(248, 81, 73, 0.4);
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
     .model-item-id {
@@ -256,20 +221,22 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        color: #38bdf8;
     }
 
     .model-item-meta {
-        font-size: 11px;
+        font-size: 11.5px;
         margin-bottom: 6px;
+        color: var(--text-muted);
     }
 
     .model-item-metrics {
         display: flex;
-        gap: 12px;
+        gap: 14px;
         font-size: 11px;
         color: var(--text-muted);
         border-top: 1px dashed rgba(255, 255, 255, 0.08);
-        padding-top: 6px;
+        padding-top: 8px;
     }
 
     .model-item-metrics strong {
@@ -277,43 +244,204 @@
         font-family: var(--font-mono);
     }
 
-    /* vLLM Metrics Grid */
-    .vllm-metrics-grid {
+    /* --------------------------------------------------------
+       2. Asymmetrical Bento Telemetry Grid
+       -------------------------------------------------------- */
+    .bento-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        grid-template-columns: repeat(12, 1fr);
+        gap: 18px;
+        margin-bottom: 24px;
+    }
+
+    .bento-col-8 { grid-column: span 8; }
+    .bento-col-4 { grid-column: span 4; }
+    .bento-col-6 { grid-column: span 6; }
+    .bento-col-12 { grid-column: span 12; }
+
+    @media (max-width: 1100px) {
+        .bento-col-8 { grid-column: span 12; }
+        .bento-col-4 { grid-column: span 12; }
+        .bento-col-6 { grid-column: span 12; }
+    }
+
+    .bento-card {
+        background: var(--bg-card);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-card);
+        border-radius: var(--radius-lg);
+        padding: 22px 24px;
+        box-shadow: var(--inner-glow), var(--shadow-sm);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .bento-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.15) 50%, transparent 100%);
+        pointer-events: none;
+    }
+
+    .bento-card:hover {
+        border-color: rgba(255, 255, 255, 0.18);
+        box-shadow: var(--inner-glow), var(--shadow-md);
+        transform: translateY(-2px);
+    }
+
+    .bento-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .bento-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .bento-hero-metric {
+        display: flex;
+        align-items: baseline;
         gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .bento-hero-val {
+        font-size: 38px;
+        font-weight: 900;
+        font-family: var(--font-mono);
+        letter-spacing: -1px;
+        line-height: 1;
+        background: linear-gradient(135deg, #ffffff 30%, #38bdf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .bento-hero-sub {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-weight: 500;
+    }
+
+    /* Sub-metrics pill cluster */
+    .metric-pills-row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
         margin-top: 14px;
     }
 
-    .vllm-metric-box {
-        background: #0d1117;
-        border: 1px solid var(--border-color);
+    .metric-pill-item {
+        background: rgba(10, 14, 22, 0.6);
+        border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
-        padding: 12px 14px;
+        padding: 8px 12px;
+        flex: 1;
+        min-width: 110px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
     }
 
-    .vllm-metric-label {
-        font-size: 11px;
-        color: var(--text-muted);
-        display: block;
-        margin-bottom: 4px;
-    }
-
-    .vllm-metric-val {
+    .metric-pill-item .val {
         font-size: 18px;
         font-weight: 800;
         font-family: var(--font-mono);
+        color: var(--text-main);
     }
 
-    /* Charts Container */
-    .chart-container {
+    .metric-pill-item .lbl {
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+
+    /* Telemetry Gauge Grid inside Bento */
+    .telemetry-compact-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+
+    .telemetry-mini-box {
+        background: rgba(10, 14, 22, 0.65);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .telemetry-mini-lbl {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+
+    .telemetry-mini-val {
+        font-size: 17px;
+        font-weight: 800;
+        font-family: var(--font-mono);
+        display: flex;
+        align-items: baseline;
+        gap: 4px;
+    }
+
+    /* Multi-Tier Cache Progress Rows */
+    .cache-tier-row {
+        margin-bottom: 12px;
+    }
+
+    .cache-tier-row:last-child {
+        margin-bottom: 0;
+    }
+
+    .cache-tier-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 12px;
+        margin-bottom: 6px;
+    }
+
+    .cache-tier-bar {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .cache-tier-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.4s ease;
+    }
+
+    /* 7-Day Pure CSS Bar Chart */
+    .chart-bento-container {
         display: flex;
         align-items: flex-end;
-        height: 130px;
+        height: 120px;
         gap: 12px;
-        padding-top: 16px;
-        padding-bottom: 8px;
-        border-bottom: 1px solid var(--border-color);
+        padding-top: 10px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border-subtle);
     }
 
     .chart-bar-group {
@@ -323,22 +451,32 @@
         align-items: center;
         height: 100%;
         justify-content: flex-end;
+        position: relative;
     }
 
     .chart-bar {
         width: 100%;
         max-width: 38px;
-        background: var(--accent-gradient);
-        border-radius: 4px 4px 0 0;
+        background: linear-gradient(180deg, #06b6d4 0%, #0284c7 100%);
+        border-radius: 6px 6px 0 0;
         min-height: 4px;
-        transition: height 0.3s;
+        transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+        position: relative;
+    }
+
+    .chart-bar:hover {
+        background: linear-gradient(180deg, #38bdf8 0%, #06b6d4 100%);
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+        transform: scaleY(1.04);
+        transform-origin: bottom;
     }
 
     .chart-bar-value {
         font-size: 10px;
         font-family: var(--font-mono);
         color: var(--text-muted);
-        margin-bottom: 4px;
+        margin-bottom: 5px;
     }
 
     .chart-label {
@@ -348,52 +486,218 @@
         font-family: var(--font-mono);
     }
 
-    /* Secret box for new key */
-    .key-secret-box {
-        background: #040d21;
-        border: 1px solid #1f6feb;
-        border-radius: var(--radius-md);
-        padding: 16px 20px;
-        margin-bottom: 24px;
-        box-shadow: 0 0 20px rgba(31, 111, 235, 0.2);
+    /* --------------------------------------------------------
+       3. API Keys Management & Interactive Filter Chips
+       -------------------------------------------------------- */
+    .table-control-hub {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 18px;
     }
 
-    /* Filter & Search Bar */
-    .table-toolbar {
+    .filter-chips-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .filter-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 14px;
+        border-radius: var(--radius-pill);
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+
+    .filter-chip:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text-main);
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .filter-chip.active {
+        background: rgba(56, 189, 248, 0.15);
+        color: #38bdf8;
+        border-color: rgba(56, 189, 248, 0.4);
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+    }
+
+    .search-sort-bar {
         display: flex;
         gap: 12px;
-        margin-bottom: 16px;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
     }
 
-    .search-box {
-        flex: 1;
-        min-width: 240px;
+    .search-input-wrap {
         position: relative;
+        flex: 1;
+        min-width: 260px;
     }
 
-    .filters-group {
+    .search-input-wrap input {
+        padding-left: 54px;
+        padding-right: 36px;
+    }
+
+    .search-icon-badge {
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        pointer-events: none;
+        font-size: 14px;
+    }
+
+    .search-shortcut-pill {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--border-subtle);
+        padding: 2px 7px;
+        border-radius: 4px;
+        color: var(--text-muted);
+        pointer-events: none;
+    }
+
+    /* Table Design Details */
+    .user-avatar-cell {
         display: flex;
-        gap: 10px;
         align-items: center;
-        flex-wrap: wrap;
+        gap: 10px;
     }
 
-    /* Modal Backdrop & Dialog */
+    .user-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: #38bdf8;
+        flex-shrink: 0;
+    }
+
+    .key-copy-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(10, 14, 22, 0.7);
+        border: 1px solid var(--border-subtle);
+        padding: 3px 8px;
+        border-radius: var(--radius-xs);
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .key-copy-chip:hover {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.1);
+    }
+
+    .quota-meter-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 120px;
+    }
+
+    .quota-meter-bg {
+        width: 100%;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .quota-meter-fill {
+        height: 100%;
+        border-radius: 3px;
+        background: #10b981;
+    }
+
+    .quota-meter-fill.warning { background: #f59e0b; }
+    .quota-meter-fill.danger { background: #ef4444; }
+
+    /* Action Hub Buttons */
+    .action-hub {
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .btn-action-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: var(--radius-sm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+        text-decoration: none;
+        font-size: 13px;
+    }
+
+    .btn-action-icon:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        border-color: rgba(255, 255, 255, 0.25);
+        transform: translateY(-1px);
+    }
+
+    .btn-action-icon.danger:hover {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+        border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .btn-action-icon.warning:hover {
+        background: rgba(245, 158, 11, 0.2);
+        color: #fde68a;
+        border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    /* --------------------------------------------------------
+       4. Modals with Cyber Glass & Spring Animations
+       -------------------------------------------------------- */
     .modal-backdrop {
         position: fixed;
         top: 0;
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(0, 0, 0, 0.75);
-        backdrop-filter: blur(4px);
+        background: rgba(0, 0, 0, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         display: none;
         align-items: center;
         justify-content: center;
-        z-index: 1000;
+        z-index: 1500;
         padding: 20px;
     }
 
@@ -402,58 +706,59 @@
     }
 
     .modal-box {
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-lg);
+        background: rgba(15, 21, 33, 0.94);
+        border: 1px solid var(--border-card);
+        border-radius: var(--radius-xl);
         width: 100%;
-        max-width: 540px;
+        max-width: 560px;
         max-height: 90vh;
         overflow-y: auto;
-        padding: 26px;
-        box-shadow: var(--shadow-lg);
+        padding: 28px 30px;
+        box-shadow: var(--inner-glow), 0 24px 60px rgba(0, 0, 0, 0.8);
         position: relative;
+        animation: modalEntrance 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .modal-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 18px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border-subtle);
     }
 
     .modal-close {
-        background: transparent;
-        border: none;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-subtle);
+        border-radius: 50%;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         color: var(--text-muted);
-        font-size: 20px;
+        font-size: 18px;
         cursor: pointer;
-        padding: 4px;
         line-height: 1;
+        transition: all 0.2s ease;
     }
 
     .modal-close:hover {
-        color: var(--text-main);
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border-color: rgba(239, 68, 68, 0.3);
     }
 
-    .progress-bar-bg {
-        width: 100%;
-        height: 6px;
-        background: #21262d;
-        border-radius: 3px;
-        overflow: hidden;
-        margin-top: 4px;
+    /* Secret box for newly generated key */
+    .key-secret-box {
+        background: linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(2, 132, 199, 0.06) 100%);
+        border: 1px solid rgba(6, 182, 212, 0.4);
+        border-radius: var(--radius-lg);
+        padding: 20px 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 0 30px rgba(6, 182, 212, 0.2), var(--inner-glow);
     }
-
-    .progress-bar-fill {
-        height: 100%;
-        background: var(--success);
-        border-radius: 3px;
-    }
-
-    .progress-bar-fill.warning { background: var(--warning); }
-    .progress-bar-fill.danger { background: var(--danger); }
 </style>
 {% endblock %}
 
@@ -461,7 +766,7 @@
 
 <!-- Flash Notifications -->
 {% if flash_success %}
-<div class="alert alert-success" style="background: rgba(63, 185, 80, 0.15); border: 1px solid #3fb950; color: #3fb950; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 8px;">
+<div class="alert alert-success">
     <span>✅ {{ flash_success }}</span>
 </div>
 {% endif %}
@@ -480,13 +785,17 @@
 
 {% if new_key %}
 <div class="key-secret-box">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;">
         <div>
-            <h3 style="color: #58a6ff; font-size: 16px; margin-bottom: 4px;">🎉 کلید جدید با موفقیت ایجاد شد!</h3>
-            <p class="text-muted" style="font-size: 13px;">این کلید تنها همین یک‌بار نمایش داده می‌شود. لطفاً آن را کپی کرده و در محل امنی نگهداری کنید:</p>
-            <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
-                <input type="text" readonly value="{{ new_key.raw_key }}" id="newKeyRaw" style="font-family: var(--font-mono); direction: ltr; font-size: 13px; max-width: 480px; background: #0d1117; color: #58a6ff; border-color: #1f6feb;" onclick="this.select();">
-                <button type="button" class="btn btn-accent btn-sm" onclick="copyToClipboard('{{ new_key.raw_key }}');">📋 کپی کلید</button>
+            <h3 style="color: #38bdf8; font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                <span>🎉</span> کلید جدید با موفقیت ایجاد شد!
+            </h3>
+            <p class="text-muted" style="font-size: 13px;">این کلید فقط همین یک‌بار نمایش داده می‌شود. لطفاً آن را کپی کرده و در محل امنی نگهداری فرمایید:</p>
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap;">
+                <input type="text" readonly value="{{ new_key.raw_key }}" id="newKeyRaw" style="font-family: var(--font-mono); direction: ltr; font-size: 13.5px; max-width: 500px; background: rgba(10, 14, 22, 0.9); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);" onclick="this.select();">
+                <button type="button" class="btn btn-accent btn-sm" onclick="copyToClipboard('{{ new_key.raw_key }}');">
+                    <span>📋</span> کپی کلید
+                </button>
             </div>
         </div>
     </div>
@@ -494,38 +803,46 @@
 {% endif %}
 
 {% if rotated_key %}
-<div class="key-secret-box" style="border-color: #d29922; background: #1f1803;">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
+<div class="key-secret-box" style="border-color: rgba(245, 158, 11, 0.4); background: linear-gradient(135deg, rgba(245, 158, 11, 0.12) 0%, rgba(180, 83, 9, 0.06) 100%); box-shadow: 0 0 30px rgba(245, 158, 11, 0.2);">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;">
         <div>
-            <h3 style="color: #f2cc60; font-size: 16px; margin-bottom: 4px;">🔄 کلید کاربر «{{ rotated_key.user_name }}» بازتولید شد!</h3>
+            <h3 style="color: #fbbf24; font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+                <span>🔄</span> کلید کاربر «{{ rotated_key.user_name }}» با موفقیت بازتولید شد!
+            </h3>
             <p class="text-muted" style="font-size: 13px;">کلید قبلی باطل شد. کلید جدید را کپی و در کلاینت خود جایگزین کنید:</p>
-            <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
-                <input type="text" readonly value="{{ rotated_key.raw_key }}" style="font-family: var(--font-mono); direction: ltr; font-size: 13px; max-width: 480px; background: #0d1117; color: #f2cc60; border-color: #d29922;" onclick="this.select();">
-                <button type="button" class="btn btn-warning btn-sm" onclick="copyToClipboard('{{ rotated_key.raw_key }}');">📋 کپی کلید جدید</button>
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap;">
+                <input type="text" readonly value="{{ rotated_key.raw_key }}" style="font-family: var(--font-mono); direction: ltr; font-size: 13.5px; max-width: 500px; background: rgba(10, 14, 22, 0.9); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);" onclick="this.select();">
+                <button type="button" class="btn btn-warning btn-sm" onclick="copyToClipboard('{{ rotated_key.raw_key }}');">
+                    <span>📋</span> کپی کلید جدید
+                </button>
             </div>
         </div>
     </div>
 </div>
 {% endif %}
 
-<!-- Top Live Status Bar -->
-<div class="live-status-bar">
-    <div class="live-sync-indicator" style="flex-wrap: wrap; gap: 12px;">
-        <span class="pulse-dot {% if vllm_healthy %}pulse-online{% else %}pulse-offline{% endif %}" id="statusDot"></span>
-        <span>
-            وضعیت سرویس:
-            <strong><span id="statusText" class="{% if vllm_healthy %}text-success{% else %}text-danger{% endif %}">{% if vllm_healthy %}آماده به خدمت{% else %}آفلاین / در دسترس نیست{% endif %}</span></strong>
-        </span>
-        &nbsp;|&nbsp;
-        
-        <!-- Multi-Model Dropdown & Live Status Selector -->
+<!-- 1. Top Hero Telemetry Capsule -->
+<div class="telemetry-hero">
+    <div class="telemetry-status-group">
+        <!-- Live Service Status Pill -->
+        <div class="status-badge-capsule">
+            <span class="pulse-dot {% if vllm_healthy %}pulse-online{% else %}pulse-offline{% endif %}" id="statusDot"></span>
+            <span>
+                موتور vLLM:
+                <strong id="statusText" class="{% if vllm_healthy %}text-success{% else %}text-danger{% endif %}">
+                    {% if vllm_healthy %}آماده به خدمت{% else %}آفلاین / در دسترس نیست{% endif %}
+                </strong>
+            </span>
+        </div>
+
+        <!-- Multi-Model Selector Dropdown -->
         <div class="model-dropdown-container" id="modelDropdownContainer">
             <button type="button" class="model-dropdown-btn" id="modelDropdownBtn" onclick="toggleModelDropdown(event)">
-                <span style="font-size: 14px;">🤖</span>
-                <span id="modelDropdownSummary" style="font-weight: 600;">
+                <span>🤖</span>
+                <span id="modelDropdownSummary">
                     مدل‌های هوش مصنوعی ({% set online_count = backends | default([]) | selectattr('is_online') | list | length %}{{ online_count }}/{{ backends | default([]) | length }} آنلاین)
                 </span>
-                <span style="font-size: 10px; opacity: 0.7;">▼</span>
+                <span style="font-size: 9px; opacity: 0.7;">▼</span>
             </button>
 
             <div class="model-dropdown-menu" id="modelDropdownMenu">
@@ -540,7 +857,7 @@
                             <div class="model-item-title">
                                 <span class="pulse-dot {% if b.is_online %}pulse-online{% elif b.status == 'loading' %}pulse-loading{% else %}pulse-offline{% endif %}" id="backendDot-{{ loop.index }}"></span>
                                 <strong>{{ b.short_name }}</strong>
-                                <span class="badge badge-secondary font-mono" style="font-size: 10px;">پورت {{ b.port }}</span>
+                                <span class="badge badge-neutral font-mono" style="font-size: 10px;">پورت {{ b.port }}</span>
                             </div>
                             <span class="status-pill {% if b.is_online %}pill-online{% elif b.status == 'loading' %}pill-loading{% else %}pill-offline{% endif %}" id="backendStatusPill-{{ loop.index }}">
                                 {{ b.status_fa }}
@@ -549,7 +866,7 @@
                         <div class="model-item-id font-mono text-muted" title="{{ b.id }}">
                             {{ b.id }}
                         </div>
-                        <div class="model-item-meta text-muted">
+                        <div class="model-item-meta">
                             {{ b.role }}
                         </div>
                         <div class="model-item-metrics">
@@ -563,186 +880,210 @@
             </div>
         </div>
 
-        &nbsp;|&nbsp;
-        <!-- Quick Model Badges Visible at a Glance -->
-        <div style="display: flex; gap: 8px; align-items: center;" id="quickModelBadges">
+        <!-- Quick Glance Badges for models -->
+        <div style="display: flex; gap: 6px; align-items: center;" id="quickModelBadges">
             {% for b in backends | default([]) %}
-            <span class="badge font-mono" id="quickBadge-{{ loop.index }}" style="font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; {% if b.is_online %}background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.4);{% elif b.status == 'loading' %}background: rgba(210, 153, 34, 0.15); color: #d29922; border: 1px solid rgba(210, 153, 34, 0.4);{% else %}background: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid rgba(248, 81, 73, 0.4);{% endif %}">
-                <span class="pulse-dot {% if b.is_online %}pulse-online{% elif b.status == 'loading' %}pulse-loading{% else %}pulse-offline{% endif %}" style="width: 7px; height: 7px;" id="quickDot-{{ loop.index }}"></span>
+            <span class="badge font-mono" id="quickBadge-{{ loop.index }}" style="font-size: 11px; padding: 4px 9px; {% if b.is_online %}background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);{% elif b.status == 'loading' %}background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);{% else %}background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);{% endif %}">
+                <span class="pulse-dot {% if b.is_online %}pulse-online{% elif b.status == 'loading' %}pulse-loading{% else %}pulse-offline{% endif %}" style="width: 6px; height: 6px;" id="quickDot-{{ loop.index }}"></span>
                 {{ b.short_name }} (:{{ b.port }})
             </span>
             {% endfor %}
         </div>
 
-        &nbsp;|&nbsp;
-        <span class="text-muted">دمای GPU:</span>
+        <!-- GPU Thermic Capsule -->
         <span class="badge font-mono" id="headerGpuBadge" style="background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};" title="{{ gpu_metrics.label }}">
             🌡️ <span id="headerGpuTemp">{% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}</span>
         </span>
     </div>
 
-    <div style="display: flex; align-items: center; gap: 10px;">
+    <!-- Quick Actions -->
+    <div style="display: flex; align-items: center; gap: 8px;">
         <form action="/admin/models/sync" method="post" style="display: inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button type="submit" class="btn btn-secondary btn-sm" title="همگام‌سازی کاتالوگ مدل‌ها از سرور vLLM">
-                🔄 سینک مدل‌ها
+                <span>🔄</span>
+                <span>سینک مدل‌ها</span>
             </button>
         </form>
         <button type="button" class="btn btn-primary btn-sm" onclick="openModal('createKeyModal');">
-            ➕ ایجاد کلید جدید
+            <span>➕</span>
+            <span>ایجاد کلید جدید</span>
         </button>
     </div>
 </div>
 
-<!-- 9 Top Metric Stat Cards -->
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(31, 111, 235, 0.15); color: #58a6ff;">🔑</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardTotalKeys">{{ stats.total_keys }}</div>
-            <div class="stat-label">کلیدهای API ساخته‌شده</div>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(63, 185, 80, 0.15); color: #56d364;">🟢</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardActiveKeys">{{ stats.active_keys }}</div>
-            <div class="stat-label">کلیدهای فعال</div>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(137, 87, 229, 0.15); color: #d2a8ff;">🤖</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardTotalModels">{{ stats.total_models }}</div>
-            <div class="stat-label">مدل‌های موجود در کاتالوگ</div>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(210, 153, 34, 0.15); color: #e3b341;">📨</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardTotalRequests" title="{{ '{:,}'.format(stats.total_requests) }}">{{ stats.total_requests | compact }}</div>
-            <div class="stat-label">کل درخواست‌های ثبت‌شده</div>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(63, 185, 80, 0.15); color: #7ee787;">🪙</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardTotalTokens" title="{{ '{:,}'.format(stats.total_tokens) }}">{{ stats.total_tokens | compact }}</div>
-            <div class="stat-label">مجموع توکن‌های مصرفی</div>
-        </div>
-    </div>
-
-    <div class="stat-card" id="cardGpuTempCard" style="border-color: {{ gpu_metrics.color }}40;">
-        <div class="stat-icon" id="cardGpuTempIcon" style="background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }};">🌡️</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardGpuTemp" style="color: {{ gpu_metrics.color }};" title="وضعیت دمای کارت گرافیک: {{ gpu_metrics.label }}">
-                {% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}
+<!-- 2. Asymmetrical Bento Telemetry Grid -->
+<div class="bento-grid">
+    <!-- Hero Bento Card: Total Tokens & Inference Load (Span 8) -->
+    <div class="bento-card bento-col-8">
+        <div>
+            <div class="bento-card-header">
+                <span class="bento-title">
+                    <span>🪙</span> مجموع کل توکن‌های پردازش‌شده در درگاه
+                </span>
+                <span class="badge badge-accent font-mono">Convertot Inference</span>
             </div>
-            <div class="stat-label" id="cardGpuTempLabel">دمای کارت گرافیک (GPU)</div>
-        </div>
-    </div>
 
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(56, 139, 253, 0.15); color: #79c0ff;">⚡</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardCacheHitRate">{{ stats.cache_hit_rate }}%</div>
-            <div class="stat-label">نرخ کش پرامپت (Hit Rate)</div>
+            <div class="bento-hero-metric">
+                <span class="bento-hero-val" id="cardTotalTokens" title="{{ '{:,}'.format(stats.total_tokens) }}">
+                    {{ stats.total_tokens | compact }}
+                </span>
+                <span class="bento-hero-sub">توکن پردازش‌شده</span>
+            </div>
         </div>
-    </div>
 
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(227, 179, 65, 0.15); color: #f2cc60;">⏳</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardQueueActive">{{ stats.active_requests }}/{{ stats.max_concurrent }}</div>
-            <div class="stat-label">درخواست‌های فعال در صف</div>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon" style="background: rgba(248, 81, 73, 0.15); color: #ff7b72;">🚦</div>
-        <div class="stat-info">
-            <div class="stat-value" id="cardQueuedRequests">{{ stats.queued_requests }}</div>
-            <div class="stat-label">درخواست‌های در انتظار صف</div>
-        </div>
-    </div>
-</div>
-
-<!-- 2 Column Section: vLLM GPU Performance + 7-Day Usage Analytics -->
-<div class="grid-2col">
-    <!-- vLLM GPU Engine Live Telemetry -->
-    <div class="card">
-        <div class="section-header">
-            <h3>⚡ مانیتورینگ زنده vLLM & GPU</h3>
-            <span class="badge badge-accent font-mono">Prometheus Metrics</span>
-        </div>
-        <p class="text-muted" style="font-size: 13px;">اطلاعات زنده مصرف کش حافظه کارت گرافیک، سرعت تولید توکن، دمای GPU و وضعیت صف استنتاج:</p>
-
-        <div class="vllm-metrics-grid">
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">دمای کارت گرافیک (GPU)</span>
-                <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 6px;">
-                    <span class="vllm-metric-val" id="metricGpuTemp" style="color: {{ gpu_metrics.color }};">
-                        {% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}
-                    </span>
-                    <span class="badge font-mono" id="metricGpuTempStatus" style="font-size: 10px; background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};">
-                        {{ gpu_metrics.label }}
-                    </span>
-                </div>
-                <div class="progress-bar-bg" style="margin-top: 6px; height: 5px;" title="سبز: زیر ۶۰°C | زرد: بین ۶۰ تا ۸۰°C | قرمز: بالای ۸۰°C">
-                    <div id="metricGpuTempBar" class="progress-bar-fill" style="width: {{ [((gpu_metrics.temperature or 0) / 100 * 100) | int, 100] | min }}%; background-color: {{ gpu_metrics.color }};"></div>
-                </div>
+        <div class="metric-pills-row">
+            <div class="metric-pill-item">
+                <span class="lbl">کل درخواست‌ها</span>
+                <span class="val text-cyan" id="cardTotalRequests" title="{{ '{:,}'.format(stats.total_requests) }}">{{ stats.total_requests | compact }}</span>
             </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">مصرف KV Cache رم گرافیک</span>
-                <span class="vllm-metric-val text-accent" id="metricGpuCache">{{ vllm_metrics.gpu_cache_usage_percent }}%</span>
+            <div class="metric-pill-item">
+                <span class="lbl">کلیدهای فعال</span>
+                <span class="val text-success">
+                    <span id="cardActiveKeys">{{ stats.active_keys }}</span>
+                    <span style="font-size: 13px; color: var(--text-muted);">/ <span id="cardTotalKeys">{{ stats.total_keys }}</span></span>
+                </span>
             </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">نرخ هیت کش پرفیکس (Prefix Hit)</span>
-                <span class="vllm-metric-val text-success" id="metricPrefixHitRate">{{ vllm_metrics.prefix_cache_hit_rate or 0.0 }}%</span>
+            <div class="metric-pill-item">
+                <span class="lbl">مدل‌های کاتالوگ</span>
+                <span class="val text-purple" id="cardTotalModels">{{ stats.total_models }}</span>
             </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">نرخ هیت کش معنایی (Semantic Hit)</span>
-                <span class="vllm-metric-val text-purple" id="metricSemanticHitRate">{{ stats.semantic_hit_rate or 0.0 }}%</span>
-            </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">نرخ هیت کش متادیتا (Metadata Hit)</span>
-                <span class="vllm-metric-val text-warning" id="metricMetadataHitRate">{{ stats.metadata_hit_rate or 0.0 }}%</span>
-            </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">درخواست‌های در حال پردازش</span>
-                <span class="vllm-metric-val text-success" id="metricRunningReqs">{{ vllm_metrics.num_requests_running }}</span>
-            </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">درخواست‌های در انتظار vLLM</span>
-                <span class="vllm-metric-val text-warning" id="metricWaitingReqs">{{ vllm_metrics.num_requests_waiting }}</span>
-            </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">نرخ تولید توکن (Generation)</span>
-                <span class="vllm-metric-val text-purple" id="metricGenThroughput">{{ vllm_metrics.avg_generation_throughput_tok_s }} <span style="font-size: 11px;">tok/s</span></span>
-            </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">نرخ پردازش پرامپت (Prompt)</span>
-                <span class="vllm-metric-val text-accent" id="metricPromptThroughput">{{ vllm_metrics.avg_prompt_throughput_tok_s }} <span style="font-size: 11px;">tok/s</span></span>
-            </div>
-            <div class="vllm-metric-box">
-                <span class="vllm-metric-label">تعداد درخواست‌های Swapped</span>
-                <span class="vllm-metric-val text-muted" id="metricSwappedReqs">{{ vllm_metrics.num_requests_swapped }}</span>
+            <div class="metric-pill-item">
+                <span class="lbl">صف همزمانی</span>
+                <span class="val text-warning">
+                    <span id="cardQueueActive">{{ stats.active_requests }}/{{ stats.max_concurrent }}</span>
+                </span>
             </div>
         </div>
     </div>
 
-    <!-- 7-Day Usage Analytics (Pure CSS Bar Chart) -->
-    <div class="card">
-        <div class="section-header">
-            <h3>📊 آمار درخواست‌های ۷ روز گذشته</h3>
-            <span class="text-muted" style="font-size: 12px;">مجموع توکن‌های هفته: <strong class="text-success font-mono" id="chartTokensSum">--</strong></span>
+    <!-- Bento Card 2: GPU VRAM & Hardware Health (Span 4) -->
+    <div class="bento-card bento-col-4" id="cardGpuTempCard" style="border-color: {{ gpu_metrics.color }}40;">
+        <div class="bento-card-header">
+            <span class="bento-title">
+                <span>🌡️</span> وضعیت سخت‌افزار و VRAM
+            </span>
+            <span class="badge font-mono" id="metricGpuTempStatus" style="font-size: 10px; background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};">
+                {{ gpu_metrics.label }}
+            </span>
         </div>
-        
-        <div class="chart-container" id="chartBarsContainer">
+
+        <div style="margin-bottom: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                <span class="text-muted" style="font-size: 12.5px;">دمای هسته کارت گرافیک:</span>
+                <span class="font-mono" id="metricGpuTemp" style="font-size: 22px; font-weight: 800; color: {{ gpu_metrics.color }};">
+                    {% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}
+                </span>
+            </div>
+            <div class="quota-meter-bg" style="height: 6px;">
+                <div id="metricGpuTempBar" class="quota-meter-fill" style="width: {{ [((gpu_metrics.temperature or 0) / 100 * 100) | int, 100] | min }}%; background-color: {{ gpu_metrics.color }};"></div>
+            </div>
+        </div>
+
+        <div class="telemetry-compact-grid">
+            <div class="telemetry-mini-box">
+                <span class="telemetry-mini-lbl">مصرف KV Cache</span>
+                <span class="telemetry-mini-val text-accent" id="metricGpuCache">{{ vllm_metrics.gpu_cache_usage_percent }}%</span>
+            </div>
+            <div class="telemetry-mini-box">
+                <span class="telemetry-mini-lbl">درخواست‌های Swapped</span>
+                <span class="telemetry-mini-val text-muted" id="metricSwappedReqs">{{ vllm_metrics.num_requests_swapped }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bento Card 3: vLLM Real-time Speed & Concurrency (Span 4) -->
+    <div class="bento-card bento-col-4">
+        <div class="bento-card-header">
+            <span class="bento-title">
+                <span>⚡</span> سرعت و پایش استنتاج
+            </span>
+            <span class="badge badge-accent font-mono" style="font-size: 10px;">Throughput</span>
+        </div>
+
+        <div class="telemetry-compact-grid" style="margin-bottom: 12px;">
+            <div class="telemetry-mini-box">
+                <span class="telemetry-mini-lbl">سرعت تولید (Generation)</span>
+                <span class="telemetry-mini-val text-purple" id="metricGenThroughput">
+                    {{ vllm_metrics.avg_generation_throughput_tok_s }} <span style="font-size: 11px;">tok/s</span>
+                </span>
+            </div>
+            <div class="telemetry-mini-box">
+                <span class="telemetry-mini-lbl">سرعت پرامپت (Prompt)</span>
+                <span class="telemetry-mini-val text-cyan" id="metricPromptThroughput">
+                    {{ vllm_metrics.avg_prompt_throughput_tok_s }} <span style="font-size: 11px;">tok/s</span>
+                </span>
+            </div>
+            <div class="telemetry-mini-box">
+                <span class="telemetry-mini-lbl">در حال پردازش (Running)</span>
+                <span class="telemetry-mini-val text-success" id="metricRunningReqs">{{ vllm_metrics.num_requests_running }}</span>
+            </div>
+            <div class="telemetry-mini-box">
+                <span class="telemetry-mini-lbl">در انتظار پردازش (Waiting)</span>
+                <span class="telemetry-mini-val text-warning" id="metricWaitingReqs">{{ vllm_metrics.num_requests_waiting }}</span>
+            </div>
+        </div>
+
+        <div style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
+            <span>درخواست‌های معلق صف: <strong class="font-mono text-danger" id="cardQueuedRequests">{{ stats.queued_requests }}</strong></span>
+            <span>هیت‌ریت کلی: <strong class="font-mono text-cyan" id="cardCacheHitRate">{{ stats.cache_hit_rate }}%</strong></span>
+        </div>
+    </div>
+
+    <!-- Bento Card 4: Multi-Tier Cache Performance (Span 4) -->
+    <div class="bento-card bento-col-4">
+        <div class="bento-card-header">
+            <span class="bento-title">
+                <span>🎯</span> بازدهی لایه‌های ۳ گانه کش
+            </span>
+            <span class="badge badge-purple font-mono" style="font-size: 10px;">Multi-Tier</span>
+        </div>
+
+        <div class="cache-tier-row">
+            <div class="cache-tier-header">
+                <span style="color: #34d399;">۱. کش پرفیکس سخت‌افزاری (Prefix Hit)</span>
+                <strong class="font-mono text-success" id="metricPrefixHitRate">{{ vllm_metrics.prefix_cache_hit_rate or 0.0 }}%</strong>
+            </div>
+            <div class="cache-tier-bar">
+                <div class="cache-tier-fill" style="width: {{ [vllm_metrics.prefix_cache_hit_rate or 0.0, 100] | min }}%; background: #10b981;"></div>
+            </div>
+        </div>
+
+        <div class="cache-tier-row">
+            <div class="cache-tier-header">
+                <span style="color: #c084fc;">۲. کش برداری معنایی (Semantic Hit)</span>
+                <strong class="font-mono text-purple" id="metricSemanticHitRate">{{ stats.semantic_hit_rate or 0.0 }}%</strong>
+            </div>
+            <div class="cache-tier-bar">
+                <div class="cache-tier-fill" style="width: {{ [stats.semantic_hit_rate or 0.0, 100] | min }}%; background: #8b5cf6;"></div>
+            </div>
+        </div>
+
+        <div class="cache-tier-row">
+            <div class="cache-tier-header">
+                <span style="color: #fbbf24;">۳. کش متادیتا / تطابق دقیق (Metadata Hit)</span>
+                <strong class="font-mono text-warning" id="metricMetadataHitRate">{{ stats.metadata_hit_rate or 0.0 }}%</strong>
+            </div>
+            <div class="cache-tier-bar">
+                <div class="cache-tier-fill" style="width: {{ [stats.metadata_hit_rate or 0.0, 100] | min }}%; background: #f59e0b;"></div>
+            </div>
+        </div>
+
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">
+            💡 ذخیره پاسخ‌های تکراری باعث کاهش زمان تاخیر استنتاج به زیر ۲۰ میلی‌ثانیه می‌گردد.
+        </div>
+    </div>
+
+    <!-- Bento Card 5: 7-Day Usage Analytics (Span 4) -->
+    <div class="bento-card bento-col-4">
+        <div class="bento-card-header">
+            <span class="bento-title">
+                <span>📊</span> تقاضای ۷ روز گذشته
+            </span>
+            <span class="text-muted" style="font-size: 11px;">مجموع توکن هفته: <strong class="text-success font-mono" id="chartTokensSum">--</strong></span>
+        </div>
+
+        <div class="chart-bento-container" id="chartBarsContainer">
             {% if daily_stats %}
                 {% set max_count = 1 %}
                 {% for d in daily_stats %}
@@ -751,57 +1092,79 @@
                 {% for d in daily_stats %}
                 <div class="chart-bar-group">
                     <span class="chart-bar-value">{{ d.count }}</span>
-                    <div class="chart-bar" style="height: {{ ((d.count / (max_count or 1)) * 90) | int + 10 }}px;" title="{{ d.count }} درخواست ({{ d.cached_count }} کش)"></div>
+                    <div class="chart-bar" style="height: {{ ((d.count / (max_count or 1)) * 75) | int + 10 }}px;" title="{{ d.count }} درخواست ({{ d.cached_count }} کش)"></div>
                     <span class="chart-label">{{ d.day[5:] if d.day else '' }}</span>
                 </div>
                 {% endfor %}
             {% else %}
-                <div style="width: 100%; text-align: center; color: var(--text-muted); font-size: 13px; padding-top: 40px;">
+                <div style="width: 100%; text-align: center; color: var(--text-muted); font-size: 12.5px; padding-top: 35px;">
                     هنوز آماری برای ۷ روز گذشته ثبت نشده است.
                 </div>
             {% endif %}
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 11px; color: var(--text-muted);">
-            <span>🟦 میله‌های نمودار: تعداد کل درخواست‌ها</span>
-            <span>⚡ پاسخ‌های کش‌شده با سرعت بالا تحویل داده می‌شوند</span>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 11px; color: var(--text-muted);">
+            <span>🟦 میله‌ها: تعداد درخواست‌ها</span>
+            <span>⚡ پاسخ‌های کش‌شده فوق‌سریع</span>
         </div>
     </div>
 </div>
 
-<!-- API Keys Management Section -->
+<!-- 3. API Keys Management Section -->
 <div class="card">
-    <div class="section-header">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
         <div>
-            <h2>مدیریت کلیدهای API</h2>
-            <p class="text-muted" style="font-size: 13px; margin-top: 2px;">مشاهده، تنظیم محدودیت نرخ (RPM)، سهمیه مصرف توکن، تاریخ انقضا و دسترسی به مدل‌ها</p>
+            <h2>مدیریت و پایش کلیدهای API</h2>
+            <p class="text-muted" style="font-size: 13px; margin-top: 2px;">
+                تنظیم سهمیه مصرف، محدودیت نرخ (RPM)، تخصیص مدل‌ها و مدیریت دسترسی‌های ایجنت‌ها
+            </p>
         </div>
         <button type="button" class="btn btn-primary btn-sm" onclick="openModal('createKeyModal');">
-            ➕ کلید جدید
+            <span>➕</span>
+            <span>ایجاد کلید جدید</span>
         </button>
     </div>
 
-    <!-- Search & Filter Bar -->
-    <div class="table-toolbar">
-        <div class="search-box">
-            <input type="text" id="keySearchInput" placeholder="🔍 جستجو در نام کاربر یا پیشوند کلید..." onkeyup="filterKeysTable();">
+    <!-- Table Control Hub: Quick Filter Chips + Search + Sort -->
+    <div class="table-control-hub">
+        <!-- Interactive Quick Filter Chips -->
+        <div class="filter-chips-row">
+            <span class="text-muted" style="font-size: 12px; margin-left: 4px;">فیلتر سریع:</span>
+            <button type="button" class="filter-chip active" data-filter="all" onclick="setQuickFilter('all', this);">همه کلیدها</button>
+            <button type="button" class="filter-chip" data-filter="active" onclick="setQuickFilter('active', this);">🟢 فقط فعال</button>
+            <button type="button" class="filter-chip" data-filter="inactive" onclick="setQuickFilter('inactive', this);">🔴 غیرفعال</button>
+            <button type="button" class="filter-chip" data-filter="vip" onclick="setQuickFilter('vip', this);">⭐ فقط VIP</button>
+            <button type="button" class="filter-chip" data-filter="cached" onclick="setQuickFilter('cached', this);">⚡ دارای کش</button>
         </div>
-        <div class="filters-group">
-            <select id="statusFilter" style="width: auto;" onchange="filterKeysTable();">
-                <option value="all">همه وضعیت‌ها</option>
-                <option value="active">فقط فعال</option>
-                <option value="inactive">فقط غیرفعال</option>
-            </select>
-            <select id="priorityFilter" style="width: auto;" onchange="filterKeysTable();">
-                <option value="all">همه اولویت‌ها</option>
-                <option value="vip">⭐ فقط VIP (اولویت ۱)</option>
-                <option value="normal">عادی (اولویت ۲)</option>
-            </select>
-            <select id="sortFilter" style="width: auto;" onchange="filterKeysTable();">
-                <option value="newest">جدیدترین</option>
-                <option value="name">نام کاربر</option>
-                <option value="usage">بیشترین مصرف توکن</option>
-                <option value="rpm">بیشترین RPM</option>
-            </select>
+
+        <div class="search-sort-bar">
+            <!-- Search input with Keyboard Shortcut -->
+            <div class="search-input-wrap">
+                <span class="search-icon-badge">🔍</span>
+                <input type="text" id="keySearchInput" placeholder="جستجو در نام کاربر، پیشوند یا شناسه کلید..." onkeyup="filterKeysTable();">
+                <span class="search-shortcut-pill" title="کلید میانبر اسلش">/</span >
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <select id="statusFilter" style="display: none;" onchange="filterKeysTable();">
+                    <option value="all">همه</option>
+                    <option value="active">فعال</option>
+                    <option value="inactive">غیرفعال</option>
+                </select>
+                <select id="priorityFilter" style="display: none;" onchange="filterKeysTable();">
+                    <option value="all">همه</option>
+                    <option value="vip">VIP</option>
+                    <option value="normal">عادی</option>
+                </select>
+
+                <label style="margin: 0; font-size: 12px; color: var(--text-muted); white-space: nowrap;">مرتب‌سازی:</label>
+                <select id="sortFilter" style="width: auto; min-width: 170px;" onchange="filterKeysTable();">
+                    <option value="newest">🕒 جدیدترین</option>
+                    <option value="name">🔤 نام کاربر</option>
+                    <option value="usage">🪙 بیشترین مصرف توکن</option>
+                    <option value="rpm">⚡ بیشترین RPM</option>
+                </select>
+            </div>
         </div>
     </div>
 
@@ -811,7 +1174,7 @@
             <thead>
                 <tr>
                     <th style="width: 50px;">شناسه</th>
-                    <th>نام کاربر</th>
+                    <th>نام کاربر / ایجنت</th>
                     <th>پیشوند کلید</th>
                     <th>اولویت صف</th>
                     <th>محدودیت (RPM)</th>
@@ -822,68 +1185,86 @@
                     <th>وضعیت</th>
                     <th>ثبت لاگ</th>
                     <th>وضعیت کش</th>
-                    <th style="width: 170px; text-align: center;">عملیات</th>
+                    <th style="width: 160px; text-align: center;">عملیات</th>
                 </tr>
             </thead>
             <tbody id="keysTableBody">
                 {% for key in keys %}
-                <tr class="key-row" data-id="{{ key.id }}" data-name="{{ key.user_name }}" data-prefix="{{ key.key_prefix }}" data-active="{{ 'active' if key.is_active else 'inactive' }}" data-priority="{{ 'vip' if key.priority == 1 else 'normal' }}" data-tokens="{{ key.tokens_used }}" data-rpm="{{ key.rpm_limit }}">
-                    <td class="font-mono">#{{ key.id }}</td>
+                <tr class="key-row" data-id="{{ key.id }}" data-name="{{ key.user_name }}" data-prefix="{{ key.key_prefix }}" data-active="{{ 'active' if key.is_active else 'inactive' }}" data-priority="{{ 'vip' if key.priority == 1 else 'normal' }}" data-tokens="{{ key.tokens_used }}" data-rpm="{{ key.rpm_limit }}" data-cached="{{ '1' if key.enable_prompt_cache or key.enable_semantic_cache else '0' }}">
+                    <td class="font-mono text-muted">#{{ key.id }}</td>
                     <td>
-                        <strong style="color: var(--text-main);">{{ key.user_name }}</strong>
-                        <div style="font-size: 11px; color: var(--text-muted);" title="{{ '{:,}'.format(key.request_count or 0) }} درخواست">{{ (key.request_count or 0) | compact }} درخواست</div>
+                        <div class="user-avatar-cell">
+                            <div class="user-avatar">
+                                {{ key.user_name[:1] | upper }}
+                            </div>
+                            <div>
+                                <strong style="color: var(--text-main); font-size: 13.5px;">{{ key.user_name }}</strong>
+                                <div style="font-size: 11px; color: var(--text-muted);" title="{{ '{:,}'.format(key.request_count or 0) }} درخواست">
+                                    {{ (key.request_count or 0) | compact }} درخواست
+                                </div>
+                            </div>
+                        </div>
                     </td>
                     <td>
-                        <span class="font-mono text-accent" style="font-weight: 600;">{{ key.key_prefix }}...</span>
+                        <span class="key-copy-chip font-mono text-accent" onclick="copyToClipboard('{{ key.key_prefix }}');" title="کپی پیشوند کلید">
+                            <span>{{ key.key_prefix }}...</span>
+                            <span style="font-size: 10px; opacity: 0.6;">📋</span>
+                        </span>
                     </td>
                     <td>
                         {% if key.priority == 1 %}
-                        <span class="badge" style="background: rgba(227, 179, 65, 0.2); color: #f2cc60; border: 1px solid #d29922;">⭐ اولویت ۱ (VIP)</span>
+                        <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">
+                            ⭐ VIP (اولویت ۱)
+                        </span>
                         {% else %}
-                        <span class="badge badge-neutral">اولویت ۲ (عادی)</span>
+                        <span class="badge badge-neutral">عادی (اولویت ۲)</span>
                         {% endif %}
                     </td>
                     <td>
-                        <button class="btn btn-outline btn-sm font-mono" onclick='openRpmModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.rpm_limit }});' title="ویرایش محدودیت نرخ">
+                        <button class="btn btn-outline btn-xs font-mono" onclick='openRpmModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.rpm_limit }});' title="ویرایش محدودیت نرخ RPM">
                             ⚡ {{ key.rpm_limit }} RPM
                         </button>
                     </td>
                     <td>
-                        <div class="font-mono" style="font-size: 13px;" title="مصرف روزانه: {{ '{:,}'.format(key.daily_tokens_used) }}{% if key.daily_tokens_limit > 0 %} از {{ '{:,}'.format(key.daily_tokens_limit) }}{% endif %}">
-                            {{ key.daily_tokens_used | compact }}
+                        <div class="quota-meter-wrap">
+                            <div class="font-mono" style="font-size: 12.5px;" title="مصرف روزانه: {{ '{:,}'.format(key.daily_tokens_used) }}{% if key.daily_tokens_limit > 0 %} از {{ '{:,}'.format(key.daily_tokens_limit) }}{% endif %}">
+                                <span>{{ key.daily_tokens_used | compact }}</span>
+                                {% if key.daily_tokens_limit > 0 %}
+                                <span class="text-muted">/ {{ key.daily_tokens_limit | compact }}</span>
+                                {% endif %}
+                            </div>
                             {% if key.daily_tokens_limit > 0 %}
-                            <span class="text-muted">/ {{ key.daily_tokens_limit | compact }}</span>
+                            {% set daily_pct = (key.daily_tokens_used / key.daily_tokens_limit * 100) | int %}
+                            <div class="quota-meter-bg" title="{{ daily_pct }}% مصرف روزانه">
+                                <div class="quota-meter-fill {% if daily_pct > 90 %}danger{% elif daily_pct > 70 %}warning{% endif %}" style="width: {{ [daily_pct, 100] | min }}%;"></div>
+                            </div>
                             {% endif %}
                         </div>
-                        {% if key.daily_tokens_limit > 0 %}
-                        {% set daily_pct = (key.daily_tokens_used / key.daily_tokens_limit * 100) | int %}
-                        <div class="progress-bar-bg" title="{{ daily_pct }}% مصرف روزانه ({{ '{:,}'.format(key.daily_tokens_used) }} / {{ '{:,}'.format(key.daily_tokens_limit) }})">
-                            <div class="progress-bar-fill {% if daily_pct > 90 %}danger{% elif daily_pct > 70 %}warning{% endif %}" style="width: {{ [daily_pct, 100] | min }}%;"></div>
-                        </div>
-                        {% endif %}
-                        <form action="/admin/keys/{{ key.id }}/reset-daily" method="post" style="display: block; margin-top: 5px;" onsubmit='return confirm("آیا از صفر کردن مصرف روزانه کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                        <form action="/admin/keys/{{ key.id }}/reset-daily" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("آیا از صفر کردن مصرف روزانه کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-outline btn-sm" style="font-size: 10px; padding: 2px 6px; color: #d29922; border-color: rgba(210,153,34,0.4);" title="صفر کردن مصرف روزانه این کلید">
+                            <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #fbbf24; border-color: rgba(245, 158, 11, 0.3);" title="صفر کردن مصرف روزانه این کلید">
                                 🔄 ریست روزانه
                             </button>
                         </form>
                     </td>
                     <td>
-                        <div class="font-mono text-success" style="font-size: 13px;" title="کل مصرف: {{ '{:,}'.format(key.tokens_used) }}{% if key.total_tokens_limit > 0 %} از {{ '{:,}'.format(key.total_tokens_limit) }}{% endif %}">
-                            {{ key.tokens_used | compact }}
+                        <div class="quota-meter-wrap">
+                            <div class="font-mono text-success" style="font-size: 12.5px;" title="کل مصرف: {{ '{:,}'.format(key.tokens_used) }}{% if key.total_tokens_limit > 0 %} از {{ '{:,}'.format(key.total_tokens_limit) }}{% endif %}">
+                                <span>{{ key.tokens_used | compact }}</span>
+                                {% if key.total_tokens_limit > 0 %}
+                                <span class="text-muted">/ {{ key.total_tokens_limit | compact }}</span>
+                                {% endif %}
+                            </div>
                             {% if key.total_tokens_limit > 0 %}
-                            <span class="text-muted">/ {{ key.total_tokens_limit | compact }}</span>
+                            {% set total_pct = (key.tokens_used / key.total_tokens_limit * 100) | int %}
+                            <div class="quota-meter-bg" title="{{ total_pct }}% کل سهمیه">
+                                <div class="quota-meter-fill {% if total_pct > 90 %}danger{% elif total_pct > 70 %}warning{% endif %}" style="width: {{ [total_pct, 100] | min }}%;"></div>
+                            </div>
                             {% endif %}
                         </div>
-                        {% if key.total_tokens_limit > 0 %}
-                        {% set total_pct = (key.tokens_used / key.total_tokens_limit * 100) | int %}
-                        <div class="progress-bar-bg" title="{{ total_pct }}% کل سهمیه ({{ '{:,}'.format(key.tokens_used) }} / {{ '{:,}'.format(key.total_tokens_limit) }})">
-                            <div class="progress-bar-fill {% if total_pct > 90 %}danger{% elif total_pct > 70 %}warning{% endif %}" style="width: {{ [total_pct, 100] | min }}%;"></div>
-                        </div>
-                        {% endif %}
-                        <form action="/admin/keys/{{ key.id }}/reset-total" method="post" style="display: block; margin-top: 5px;" onsubmit='return confirm("آیا از صفر کردن کل توکن‌های مصرف‌شده کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                        <form action="/admin/keys/{{ key.id }}/reset-total" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("آیا از صفر کردن کل توکن‌های مصرف‌شده کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-outline btn-sm" style="font-size: 10px; padding: 2px 6px; color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="صفر کردن کل توکن‌های مصرف‌شده این کلید">
+                            <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #f87171; border-color: rgba(239, 68, 68, 0.3);" title="صفر کردن کل توکن‌های مصرف‌شده این کلید">
                                 🔄 ریست کل
                             </button>
                         </form>
@@ -892,15 +1273,19 @@
                         {% if key.expires_at %}
                         <span class="font-mono text-muted" dir="ltr">{{ key.expires_at[:10] }}</span>
                         {% else %}
-                        <span class="badge badge-neutral">نامحدود</span>
+                        <span class="badge badge-neutral" style="font-size: 10.5px;">نامحدود</span>
                         {% endif %}
                     </td>
                     <td>
-                        <div style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ key.assigned_model_names | join(', ') }}">
+                        <div style="max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ key.assigned_model_names | join(', ') }}">
                             {% if key.assigned_model_ids %}
-                            <span class="badge badge-accent font-mono" style="font-size: 11px;">{{ key.assigned_model_ids | length }} مدل</span>
+                            <span class="badge badge-accent font-mono" style="font-size: 10.5px; cursor: pointer;" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});'>
+                                {{ key.assigned_model_ids | length }} مدل
+                            </span>
                             {% else %}
-                            <span class="badge badge-neutral" style="font-size: 11px;">همه مدل‌ها</span>
+                            <span class="badge badge-neutral" style="font-size: 10.5px; cursor: pointer;" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});'>
+                                همه مدل‌ها
+                            </span>
                             {% endif %}
                         </div>
                     </td>
@@ -908,11 +1293,11 @@
                         <form action="/admin/keys/{{ key.id }}/toggle" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             {% if key.is_active %}
-                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: none;" title="برای غیرفعال‌سازی کلیک کنید">
+                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);" title="کلیک برای غیرفعال‌سازی">
                                 🟢 فعال
                             </button>
                             {% else %}
-                            <button type="submit" class="badge badge-danger" style="cursor: pointer; border: none;" title="برای فعال‌سازی کلیک کنید">
+                            <button type="submit" class="badge badge-danger" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.4);" title="کلیک برای فعال‌سازی">
                                 🔴 غیرفعال
                             </button>
                             {% endif %}
@@ -922,52 +1307,52 @@
                         <form action="/admin/keys/{{ key.id }}/toggle-logging" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             {% if key.log_requests %}
-                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: none; font-size: 11px;" title="لاگ‌گیری فعال است. برای غیرفعال‌سازی کلیک کنید">
+                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 11px;" title="لاگ‌گیری فعال است. برای خاموش‌کردن کلیک کنید">
                                 📝 فعال
                             </button>
                             {% else %}
-                            <button type="submit" class="badge" style="background: rgba(139, 148, 158, 0.2); color: #8b949e; border: 1px dashed var(--border-color); cursor: pointer; font-size: 11px;" title="لاگ‌گیری خاموش است. برای فعال‌سازی کلیک کنید">
+                            <button type="submit" class="badge badge-neutral" style="cursor: pointer; border: 1px dashed var(--border-subtle); font-size: 11px;" title="لاگ‌گیری خاموش است. برای روشن‌کردن کلیک کنید">
                                 🚫 غیرفعال
                             </button>
                             {% endif %}
                         </form>
                     </td>
                     <td>
-                        <button type="button" class="btn btn-outline btn-sm font-mono" style="font-size: 11px; padding: 2px 7px; cursor: pointer; border-radius: 4px;" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="ویرایش وضعیت کشینگ این کلید">
+                        <button type="button" class="btn btn-outline btn-xs font-mono" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="ویرایش وضعیت کشینگ این کلید">
                             {% if key.enable_prompt_cache and key.enable_semantic_cache %}
-                            <span style="color: #3fb950; font-weight: 600;">⚡ تمام کش‌ها</span>
+                            <span style="color: #34d399; font-weight: 600;">⚡ تمام کش‌ها</span>
                             {% elif key.enable_prompt_cache %}
-                            <span style="color: #58a6ff; font-weight: 600;">🎯 فقط پرامپت</span>
+                            <span style="color: #38bdf8; font-weight: 600;">🎯 فقط پرامپت</span>
                             {% elif key.enable_semantic_cache %}
-                            <span style="color: #bc8cff; font-weight: 600;">🧠 فقط معنایی</span>
+                            <span style="color: #c084fc; font-weight: 600;">🧠 فقط معنایی</span>
                             {% else %}
-                            <span style="color: #ff7b72; font-weight: 600;">🚫 بدون کش</span>
+                            <span style="color: #f87171; font-weight: 600;">🚫 بدون کش</span>
                             {% endif %}
                         </button>
                     </td>
                     <td style="text-align: center;">
-                        <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
-                            <button type="button" class="btn btn-outline btn-sm" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});' title="تخصیص مدل‌های مجاز برای این کاربر" style="color: #58a6ff; border-color: rgba(88, 166, 255, 0.4);">
-                                🤖 مدل‌ها
-                            </button>
-                            <a href="/admin/keys/{{ key.id }}" class="btn btn-outline btn-sm" title="مشاهده لاگ‌های این کلید">
+                        <div class="action-hub">
+                            <a href="/admin/keys/{{ key.id }}" class="btn-action-icon" title="مشاهده لاگ‌های این کلید">
                                 📜
                             </a>
-                            <button class="btn btn-outline btn-sm" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="ویرایش سهمیه و انقضا">
+                            <button type="button" class="btn-action-icon" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});' title="تخصیص مدل‌های مجاز">
+                                🤖
+                            </button>
+                            <button type="button" class="btn-action-icon" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="ویرایش سهمیه و تاریخ انقضا">
                                 ⚙️
                             </button>
-                            <button class="btn btn-outline btn-sm" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="تنظیمات کش این کلید" style="color: #3fb950; border-color: rgba(63, 185, 80, 0.4);">
+                            <button type="button" class="btn-action-icon" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="تنظیمات کش کلید">
                                 ⚡
                             </button>
                             <form action="/admin/keys/{{ key.id }}/rotate" method="post" style="display: inline;" onsubmit='return confirm("آیا از باطل‌کردن و تولید مجدد کلید برای کاربر " + {{ key.user_name | tojson }} + " مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn btn-outline btn-sm" style="color: #d29922;" title="تولید مجدد کلید (Rotate)">
+                                <button type="submit" class="btn-action-icon warning" title="تولید مجدد کلید (Rotate)">
                                     🔄
                                 </button>
                             </form>
-                            <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل کلید " + {{ key.user_name | tojson }} + " مطمئن هستید؟");'>
+                            <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل کلید کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72;" title="حذف کلید">
+                                <button type="submit" class="btn-action-icon danger" title="حذف کامل کلید">
                                     🗑️
                                 </button>
                             </form>
@@ -976,8 +1361,12 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 40px; color: var(--text-muted);">
-                        هنوز هیچ کلید API ایجاد نشده است. روی دکمه «ایجاد کلید جدید» کلیک کنید.
+                    <td colspan="13" style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
+                        <div style="font-size: 28px; margin-bottom: 10px;">🔑</div>
+                        <p>هنوز هیچ کلید API ایجاد نشده است.</p>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top: 14px;" onclick="openModal('createKeyModal');">
+                            ایجاد اولین کلید API
+                        </button>
                     </td>
                 </tr>
                 {% endfor %}
@@ -985,6 +1374,10 @@
         </table>
     </div>
 </div>
+
+<!-- ========================================================
+     MODALS
+     ======================================================== -->
 
 <!-- Modal 1: Create New API Key -->
 <div class="modal-backdrop" id="createKeyModal">
@@ -1028,13 +1421,13 @@
 
             <div style="margin-bottom: 16px;">
                 <label for="createExpiresAt">تاریخ انقضا (اختیاری)</label>
-                <input type="datetime-local" id="createExpiresAt" name="expires_at" style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 14px; color: var(--text-main); width: 100%;">
+                <input type="datetime-local" id="createExpiresAt" name="expires_at">
             </div>
 
             {% if all_models %}
             <div style="margin-bottom: 20px;">
-                <label>مدل‌های مجاز (در صورت عدم انتخاب، همه مدل‌ها مجاز هستند):</label>
-                <div style="max-height: 120px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 8px 12px; background: #0d1117;">
+                <label>مدل‌های مجاز (در صورت عدم انتخاب، همه مدل‌ها مجاز خواهند بود):</label>
+                <div style="max-height: 120px; overflow-y: auto; border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 8px 12px; background: rgba(10, 14, 22, 0.7);">
                     {% for m in all_models %}
                     <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer; color: var(--text-main); font-size: 13px;">
                         <input type="checkbox" name="model_ids" value="{{ m.id }}" style="width: auto;">
@@ -1048,20 +1441,20 @@
             <div style="margin-bottom: 20px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
                     <input type="checkbox" name="log_requests" value="1" checked style="width: auto;">
-                    <span>📝 ثبت لاگ درخواست‌ها (ذخیره متن پرامپت و پاسخ در تاریخچه)</span>
+                    <span>📝 ثبت لاگ درخواست‌ها (ذخیره متن پرامپت و پاسخ در دیتابیس)</span>
                 </label>
-                <span class="text-muted" style="font-size: 11px; display: block; margin-top: 4px; margin-right: 22px;">در صورت غیرفعال بودن، توکن‌های مصرفی محاسبه می‌شوند ولی متن درخواست‌ها در دیتابیس ذخیره نخواهد شد.</span>
+                <span class="text-muted" style="font-size: 11px; display: block; margin-top: 4px; margin-right: 22px;">در صورت غیرفعال بودن، توکن‌های مصرفی محاسبه می‌شوند ولی متن مکالمات ذخیره نمی‌شود.</span>
             </div>
 
-            <div style="margin-bottom: 20px; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px; background: rgba(22, 27, 34, 0.7);">
-                <label style="font-weight: 600; color: var(--text-main); margin-bottom: 10px; display: block; font-size: 13px;">⚡ تنظیمات کشینگ این کلید API:</label>
+            <div style="margin-bottom: 20px; border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 14px; background: rgba(15, 23, 42, 0.5);">
+                <label style="font-weight: 700; color: var(--text-main); margin-bottom: 10px; display: block; font-size: 13px;">⚡ تنظیمات کشینگ این کلید API:</label>
                 
                 <div style="margin-bottom: 10px;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
                         <input type="checkbox" name="enable_prompt_cache" value="1" checked style="width: auto;">
                         <span>🎯 کش تطابق دقیق پرامپت (Exact Prompt Cache)</span>
                     </label>
-                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ درخواست‌های دقیقاً مشابه مستقیماً از حافظه رم برگردانده می‌شود. در صورت برداشتن تیک، ریکوئست‌ها وارد این کش نمی‌شوند.</span>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ درخواست‌های کاملاً مشابه مستقیماً از حافظه رم تحویل داده می‌شود.</span>
                 </div>
 
                 <div>
@@ -1069,7 +1462,7 @@
                         <input type="checkbox" name="enable_semantic_cache" value="1" checked style="width: auto;">
                         <span>🧠 کش معنایی پرامپت (Semantic Cache)</span>
                     </label>
-                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ به پرامپت‌های با شباهت معنایی بالا از کش معنایی داده می‌شود. در صورت برداشتن تیک، از این کش صرف‌نظر می‌شود.</span>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ به پرامپت‌های با شباهت معنایی بالا از کش برگردانده می‌شود.</span>
                 </div>
             </div>
 
@@ -1083,7 +1476,7 @@
 
 <!-- Modal 2: Edit RPM Limit -->
 <div class="modal-backdrop" id="editRpmModal">
-    <div class="modal-box" style="max-width: 400px;">
+    <div class="modal-box" style="max-width: 420px;">
         <div class="modal-header">
             <h3>⚡ تغییر محدودیت نرخ (RPM)</h3>
             <button class="modal-close" onclick="closeModal('editRpmModal');">&times;</button>
@@ -1112,7 +1505,7 @@
         </div>
         <form id="editQuotaForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <p style="margin-bottom: 16px;">ویرایش سهمیه برای کاربر: <strong id="editQuotaUserName" class="text-accent"></strong></p>
+            <p style="margin-bottom: 16px; font-size: 13.5px;">ویرایش سهمیه برای کاربر: <strong id="editQuotaUserName" class="text-accent"></strong></p>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                 <div>
@@ -1127,7 +1520,7 @@
 
             <div style="margin-bottom: 20px;">
                 <label for="editExpiresAt">تاریخ و زمان انقضا (خالی = نامحدود)</label>
-                <input type="datetime-local" id="editExpiresAt" name="expires_at" style="background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 14px; color: var(--text-main); width: 100%;">
+                <input type="datetime-local" id="editExpiresAt" name="expires_at">
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
@@ -1138,7 +1531,7 @@
     </div>
 </div>
 
-<!-- Modal: Edit Key Allowed Models -->
+<!-- Modal 4: Edit Key Allowed Models -->
 <div class="modal-backdrop" id="editKeyModelsModal">
     <div class="modal-box" style="max-width: 550px;">
         <div class="modal-header">
@@ -1147,20 +1540,20 @@
         </div>
         <form id="editKeyModelsForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <p style="margin-bottom: 12px;">انتخاب مدل‌های مجاز برای کاربر: <strong id="editKeyModelsUserName" class="text-accent"></strong></p>
-            <div style="background: rgba(88, 166, 255, 0.1); border: 1px solid rgba(88, 166, 255, 0.25); border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #79c0ff; margin-bottom: 16px;">
-                💡 <strong>نکته:</strong> در صورتی که هیچ مدلی را تیک نزنید، این کاربر به <strong>همه مدل‌های فعال</strong> دسترسی خواهد داشت. با تیک زدن یک یا چند مدل، دسترسی کاربر دقیقاً به همان مدل‌ها محدود می‌شود.
+            <p style="margin-bottom: 12px; font-size: 13.5px;">انتخاب مدل‌های مجاز برای کاربر: <strong id="editKeyModelsUserName" class="text-accent"></strong></p>
+            <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: #7dd3fc; margin-bottom: 16px;">
+                💡 <strong>نکته:</strong> در صورتی که هیچ مدلی را تیک نزنید، این کاربر به <strong>همه مدل‌های فعال</strong> دسترسی خواهد داشت. با تیک زدن مدل‌ها، دسترسی کاربر دقیقاً به همان موارد محدود خواهد شد.
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span class="text-muted" style="font-size: 12px;">فهرست مدل‌ها:</span>
                 <div style="display: flex; gap: 8px;">
-                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="toggleAllModalModels(true);">انتخاب همه</button>
-                    <button type="button" class="btn btn-outline btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="toggleAllModalModels(false);">لغو همه</button>
+                    <button type="button" class="btn btn-outline btn-xs" onclick="toggleAllModalModels(true);">انتخاب همه</button>
+                    <button type="button" class="btn btn-outline btn-xs" onclick="toggleAllModalModels(false);">لغو همه</button>
                 </div>
             </div>
 
-            <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 10px 14px; background: #0d1117; margin-bottom: 20px;">
+            <div style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 10px 14px; background: rgba(10, 14, 22, 0.7); margin-bottom: 20px;">
                 {% for m in all_models %}
                 <label style="display: flex; align-items: center; justify-content: space-between; padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); cursor: pointer;">
                     <div style="display: flex; align-items: center; gap: 10px;">
@@ -1186,7 +1579,7 @@
     </div>
 </div>
 
-<!-- Modal: Edit Key Cache Settings -->
+<!-- Modal 5: Edit Key Cache Settings -->
 <div class="modal-backdrop" id="editCacheModal">
     <div class="modal-box" style="max-width: 520px;">
         <div class="modal-header">
@@ -1195,31 +1588,31 @@
         </div>
         <form id="editCacheForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <p style="margin-bottom: 16px;">مدیریت وضعیت استفاده از کش برای کاربر: <strong id="editCacheUserName" class="text-accent"></strong></p>
+            <p style="margin-bottom: 16px; font-size: 13.5px;">مدیریت وضعیت استفاده از کش برای کاربر: <strong id="editCacheUserName" class="text-accent"></strong></p>
 
-            <div style="background: rgba(22, 27, 34, 0.6); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px;">
+            <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px;">
                 <div style="margin-bottom: 12px;">
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 500;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 600;">
                         <input type="checkbox" id="edit_enable_prompt_cache" name="enable_prompt_cache" value="1" style="width: auto;">
                         <span>🎯 کش دقیق پرامپت (Exact Prompt Cache)</span>
                     </label>
                     <span class="text-muted" style="font-size: 11px; display: block; margin-top: 3px; margin-right: 22px;">
-                        ذخیره و بازیابی پاسخ پرامپت‌های کاملاً یکسان در حافظه Redis/حافظه موقت، برای پاسخ‌دهی زیر ۲۰ میلی‌ثانیه بدون بار پردازشی روی کارت گرافیک.
+                        ذخیره و بازیابی پاسخ پرامپت‌های کاملاً یکسان در حافظه موقت برای پاسخ‌دهی زیر ۲۰ میلی‌ثانیه بدون بار پردازشی روی کارت گرافیک.
                     </span>
                 </div>
 
                 <div style="margin-bottom: 6px;">
-                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 500;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 600;">
                         <input type="checkbox" id="edit_enable_semantic_cache" name="enable_semantic_cache" value="1" style="width: auto;">
                         <span>🧠 کش معنایی (Semantic Cache)</span>
                     </label>
                     <span class="text-muted" style="font-size: 11px; display: block; margin-top: 3px; margin-right: 22px;">
-                        تشخیص سوالات با مفهوم یکسان با استفاده از بردار مقایسه شباهت کسینوسی (Embeddings) و بازگرداندن پاسخ قبلی در صورت تطابق بالا.
+                        تشخیص سوالات با مفهوم یکسان با استفاده از بردار شباهت کسینوسی (Embedding) و بازگرداندن پاسخ قبلی.
                     </span>
                 </div>
             </div>
 
-            <div style="font-size: 11.5px; color: #8b949e; background: rgba(56, 139, 253, 0.08); border-right: 3px solid #58a6ff; padding: 8px 12px; border-radius: 4px; margin-bottom: 18px;">
+            <div style="font-size: 11.5px; color: #94a3b8; background: rgba(56, 189, 248, 0.08); border-right: 3px solid #38bdf8; padding: 8px 12px; border-radius: 4px; margin-bottom: 18px;">
                 💡 <strong>نکته کاربردی:</strong> برای استفاده از ایجنت‌های کدنویسی، کامپایلرها یا محیط‌های تست که نیاز به پاسخ‌های نو و بدون کش دارند، می‌توانید هر دو گزینه یا یکی از آن‌ها را برای این کلید غیرفعال کنید.
             </div>
 
@@ -1258,7 +1651,7 @@
         return (v < 100 ? v.toFixed(2).replace(/\.?0+$/, '') : v.toFixed(1).replace(/\.0$/, '')) + 'B';
     }
 
-    // Modal helpers
+    // Modal helpers with smooth state
     function openModal(id) {
         var m = document.getElementById(id);
         if (m) m.classList.add('active');
@@ -1268,6 +1661,32 @@
         var m = document.getElementById(id);
         if (m) m.classList.remove('active');
     }
+
+    // Close modal on click outside box or Escape key
+    document.querySelectorAll('.modal-backdrop').forEach(function(backdrop) {
+        backdrop.addEventListener('click', function(e) {
+            if (e.target === backdrop) {
+                backdrop.classList.remove('active');
+            }
+        });
+    });
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.active').forEach(function(m) {
+                m.classList.remove('active');
+            });
+            var menu = document.getElementById('modelDropdownMenu');
+            if (menu) menu.classList.remove('show');
+        } else if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            var searchInput = document.getElementById('keySearchInput');
+            if (searchInput) {
+                searchInput.focus();
+                searchInput.select();
+            }
+        }
+    });
 
     function openRpmModal(keyId, userName, currentRpm) {
         document.getElementById('editRpmForm').action = '/admin/keys/' + keyId + '/rate-limit';
@@ -1313,11 +1732,20 @@
         openModal('editCacheModal');
     }
 
+    // Quick Filter Chips handling
+    var _activeQuickFilter = 'all';
+    function setQuickFilter(filterType, el) {
+        _activeQuickFilter = filterType;
+        document.querySelectorAll('.filter-chip').forEach(function(chip) {
+            chip.classList.remove('active');
+        });
+        if (el) el.classList.add('active');
+        filterKeysTable();
+    }
+
     // Filter, Search, and Sort API Keys Table
     function filterKeysTable() {
         var searchVal = (document.getElementById('keySearchInput').value || '').toLowerCase();
-        var statusVal = document.getElementById('statusFilter').value;
-        var priorityVal = document.getElementById('priorityFilter').value;
         var sortVal = document.getElementById('sortFilter').value;
 
         var rows = Array.from(document.querySelectorAll('.key-row'));
@@ -1325,14 +1753,20 @@
         rows.forEach(function(row) {
             var name = (row.getAttribute('data-name') || '').toLowerCase();
             var prefix = (row.getAttribute('data-prefix') || '').toLowerCase();
+            var keyId = (row.getAttribute('data-id') || '');
             var status = row.getAttribute('data-active');
             var priority = row.getAttribute('data-priority');
+            var isCached = row.getAttribute('data-cached');
 
-            var matchesSearch = !searchVal || name.includes(searchVal) || prefix.includes(searchVal);
-            var matchesStatus = (statusVal === 'all') || (status === statusVal);
-            var matchesPriority = (priorityVal === 'all') || (priority === priorityVal);
+            var matchesSearch = !searchVal || name.includes(searchVal) || prefix.includes(searchVal) || keyId.includes(searchVal);
+            
+            var matchesChip = true;
+            if (_activeQuickFilter === 'active') matchesChip = (status === 'active');
+            else if (_activeQuickFilter === 'inactive') matchesChip = (status === 'inactive');
+            else if (_activeQuickFilter === 'vip') matchesChip = (priority === 'vip');
+            else if (_activeQuickFilter === 'cached') matchesChip = (isCached === '1');
 
-            if (matchesSearch && matchesStatus && matchesPriority) {
+            if (matchesSearch && matchesChip) {
                 row.style.display = '';
             } else {
                 row.style.display = 'none';
@@ -1358,7 +1792,7 @@
         });
     }
 
-    // Background live stats fetcher (with overlap lock, tab visibility check & debouncing)
+    // Background live stats fetcher (with overlap lock & visibility check)
     var _isFetchingLiveStats = false;
     function fetchLiveStats() {
         if (_isFetchingLiveStats) return;
@@ -1394,8 +1828,8 @@
                 if (data.gpu_metrics) {
                     var gm = data.gpu_metrics;
                     var tempStr = gm.temperature !== null ? gm.temperature + '°C' : 'N/A';
-                    var color = gm.color || '#8b949e';
-                    var bgColor = gm.bg_color || 'rgba(139, 148, 158, 0.15)';
+                    var color = gm.color || '#94a3b8';
+                    var bgColor = gm.bg_color || 'rgba(148, 163, 184, 0.15)';
                     var label = gm.label || 'در دسترس نیست';
 
                     // Header badge
@@ -1470,7 +1904,7 @@
                     var statusText = document.getElementById('statusText');
                     if (data.vllm_healthy || data.vllm_status === 'healthy') {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-online'; }
-                        if (statusText) { statusText.className = 'text-success'; statusText.innerText = 'آنلاین و آماده'; }
+                        if (statusText) { statusText.className = 'text-success'; statusText.innerText = 'آماده به خدمت'; }
                     } else if (data.vllm_status === 'loading') {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-loading'; }
                         if (statusText) { statusText.className = 'text-warning'; statusText.innerText = 'در حال راه‌اندازی و لود مدل...'; }
@@ -1491,10 +1925,6 @@
                     if (summaryEl) {
                         summaryEl.innerText = 'مدل‌های هوش مصنوعی (' + onlineCount + '/' + totalCount + ' آنلاین)';
                     }
-                    var dropDot = document.getElementById('dropdownGlobalDot');
-                    if (dropDot) {
-                        dropDot.className = 'pulse-dot ' + (onlineCount === totalCount ? 'pulse-online' : (onlineCount > 0 ? 'pulse-loading' : 'pulse-offline'));
-                    }
 
                     data.backends.forEach(function(b, idx) {
                         var i = idx + 1;
@@ -1505,7 +1935,7 @@
 
                         var dotClass = b.is_online ? 'pulse-online' : (b.status === 'loading' ? 'pulse-loading' : 'pulse-offline');
                         var pillClass = b.is_online ? 'status-pill pill-online' : (b.status === 'loading' ? 'status-pill pill-loading' : 'status-pill pill-offline');
-                        var badgeStyle = b.is_online ? 'background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid rgba(63, 185, 80, 0.4);' : (b.status === 'loading' ? 'background: rgba(210, 153, 34, 0.15); color: #d29922; border: 1px solid rgba(210, 153, 34, 0.4);' : 'background: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid rgba(248, 81, 73, 0.4);');
+                        var badgeStyle = b.is_online ? 'background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);' : (b.status === 'loading' ? 'background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3);' : 'background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);');
 
                         if (bDot) bDot.className = 'pulse-dot ' + dotClass;
                         if (bPill) {
@@ -1514,7 +1944,7 @@
                         }
                         if (qDot) qDot.className = 'pulse-dot ' + dotClass;
                         if (qBadge) {
-                            qBadge.style.cssText = 'font-size: 11px; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 5px; ' + badgeStyle;
+                            qBadge.style.cssText = 'font-size: 11px; padding: 4px 9px; ' + badgeStyle;
                         }
 
                         var mCache = document.getElementById('backendCache-' + i);
@@ -1540,7 +1970,6 @@
             .finally(function() {
                 _isFetchingLiveStats = false;
             });
-
     }
 
     function toggleModelDropdown(e) {
@@ -1559,7 +1988,7 @@
         }
     });
 
-    // Prevent duplicate form submissions on fast clicks (e.g. key toggle)
+    // Prevent duplicate form submissions on fast clicks
     document.addEventListener('submit', function(e) {
         var form = e.target;
         var btn = form.querySelector('button[type="submit"]');
@@ -1569,7 +1998,7 @@
         }
     });
 
-    // Start background poller every 15 seconds for rock-solid stability and low DB load
+    // Start background poller every 15 seconds
     setInterval(fetchLiveStats, 15000);
     // When tab becomes visible again, fetch immediately
     document.addEventListener('visibilitychange', function() {
