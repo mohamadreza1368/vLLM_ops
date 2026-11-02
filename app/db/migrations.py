@@ -114,6 +114,18 @@ def _run_migrations(db_path: str | None = None) -> None:
         db.execute(
             "CREATE INDEX IF NOT EXISTS idx_request_logs_created_at ON request_logs(created_at)"
         )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_logs_key ON request_logs(api_key_id)"
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_logs_stats ON request_logs(total_tokens, cached, cached_tokens)"
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_logs_daily ON request_logs(created_at, total_tokens, cached)"
+        )
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_logs_model ON request_logs(model, total_tokens)"
+        )
 
         cols = _column_names(db, "request_logs")
         if "completion" not in cols:

@@ -1,12 +1,40 @@
 import sqlite3
-from typing import Any, Dict, List, Optional
+import threading
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.security import utcnow_iso
 from ..session import get_db_connection
 
 
 class LogRepository:
-    """Repository handling request logging and analytics metrics."""
+    """Repository handling request logging and analytics metrics with optimized caching and indexes."""
+
+    _stats_cache: Dict[str, Tuple[float, Any]] = {}
+    _cache_lock = threading.Lock()
+    _CACHE_TTL = 15.0  # seconds
+
+    @classmethod
+    def _get_cached_stat(cls, key: str) -> Optional[Any]:
+        with cls._cache_lock:
+            if key in cls._stats_cache:
+                exp, val = cls._stats_cache[key]
+                if time.time() < exp:
+                    return val
+                cls._stats_cache.pop(key, None)
+        return None
+
+    @classmethod
+    def _set_cached_stat(cls, key: str, val: Any, ttl: Optional[float] = None) -> None:
+        duration = ttl if ttl is not None else cls._CACHE_TTL
+        with cls._cache_lock:
+            cls._stats_cache[key] = (time.time() + duration, val)
+
+    @classmethod
+    def invalidate_stats_cache(cls) -> None:
+        """Purge in-memory analytics cache."""
+        with cls._cache_lock:
+            cls._stats_cache.clear()
 
     @staticmethod
     def create(
@@ -118,10 +146,11 @@ class LogRepository:
         offset: int = 0,
         db_path: Optional[str] = None,
     ) -> List[sqlite3.Row]:
+        """Fetch paginated request logs for a key. Uses substring on prompt for fast list rendering."""
         with get_db_connection(db_path) as db:
             return db.execute(
                 """
-                SELECT id, endpoint, model, prompt, total_tokens, cached, created_at
+                SELECT id, endpoint, model, substr(prompt, 1, 300) AS prompt, total_tokens, cached, created_at
                 FROM request_logs
                 WHERE api_key_id = ?
                 ORDER BY id DESC
@@ -152,13 +181,21 @@ class LogRepository:
             ).fetchone()
             return dict(row) if row else None
 
-    @staticmethod
-    def count_total(db_path: Optional[str] = None) -> int:
+    @classmethod
+    def count_total(cls, db_path: Optional[str] = None) -> int:
+        cached = cls._get_cached_stat("count_total")
+        if cached is not None:
+            return cached
         with get_db_connection(db_path) as db:
-            return db.execute("SELECT COUNT(*) FROM request_logs").fetchone()[0]
+            val = db.execute("SELECT COUNT(*) FROM request_logs").fetchone()[0]
+            cls._set_cached_stat("count_total", val)
+            return val
 
-    @staticmethod
-    def get_tokens_stats(db_path: Optional[str] = None) -> Dict[str, Any]:
+    @classmethod
+    def get_tokens_stats(cls, db_path: Optional[str] = None) -> Dict[str, Any]:
+        cached = cls._get_cached_stat("tokens_stats")
+        if cached is not None:
+            return cached
         with get_db_connection(db_path) as db:
             row = db.execute(
                 """
@@ -169,11 +206,13 @@ class LogRepository:
                 FROM request_logs
                 """
             ).fetchone()
-            return {
+            res = {
                 "total_tokens": row["total_tokens"] if row else 0,
                 "cached_requests": row["cached_requests"] if row else 0,
                 "cached_tokens": row["cached_tokens"] if row else 0,
             }
+            cls._set_cached_stat("tokens_stats", res)
+            return res
 
     @staticmethod
     def get_key_token_stats(api_key_id: int, db_path: Optional[str] = None) -> Dict[str, Any]:
@@ -194,8 +233,12 @@ class LogRepository:
                 "total_tokens": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached_tokens": 0
             }
 
-    @staticmethod
-    def get_daily_stats(days: int = 7, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    @classmethod
+    def get_daily_stats(cls, days: int = 7, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        cache_key = f"daily_stats_{days}"
+        cached = cls._get_cached_stat(cache_key)
+        if cached is not None:
+            return cached
         with get_db_connection(db_path) as db:
             rows = db.execute(
                 """
@@ -205,20 +248,25 @@ class LogRepository:
                     COALESCE(SUM(total_tokens), 0) AS tokens,
                     COALESCE(SUM(CASE WHEN cached = 1 THEN 1 ELSE 0 END), 0) AS cached_count
                 FROM request_logs
-                WHERE substr(created_at, 1, 10) >= date('now', ?)
+                WHERE created_at >= date('now', ?)
                 GROUP BY day
                 ORDER BY day ASC
                 """,
                 (f"-{days} days",),
             ).fetchall()
-            return [dict(r) for r in rows]
+            res = [dict(r) for r in rows]
+            cls._set_cached_stat(cache_key, res)
+            return res
 
-    @staticmethod
-    def get_7day_token_metrics(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-        return LogRepository.get_daily_stats(7, db_path)
+    @classmethod
+    def get_7day_token_metrics(cls, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        return cls.get_daily_stats(7, db_path)
 
-    @staticmethod
-    def get_model_distribution(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    @classmethod
+    def get_model_distribution(cls, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        cached = cls._get_cached_stat("model_distribution")
+        if cached is not None:
+            return cached
         with get_db_connection(db_path) as db:
             rows = db.execute(
                 """
@@ -231,14 +279,16 @@ class LogRepository:
                 ORDER BY count DESC
                 """
             ).fetchall()
-            return [dict(r) for r in rows]
+            res = [dict(r) for r in rows]
+            cls._set_cached_stat("model_distribution", res)
+            return res
 
-    @staticmethod
-    def get_model_usage_distribution(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
-        return LogRepository.get_model_distribution(db_path)
+    @classmethod
+    def get_model_usage_distribution(cls, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+        return cls.get_model_distribution(db_path)
 
-    @staticmethod
-    def reconcile_token_counts(db_path: Optional[str] = None) -> None:
+    @classmethod
+    def reconcile_token_counts(cls, db_path: Optional[str] = None) -> None:
         """Sync api_keys.tokens_used with actual SUM from request_logs."""
         with get_db_connection(db_path) as db:
             db.execute(
@@ -249,6 +299,7 @@ class LogRepository:
                 )
                 """
             )
+        cls.invalidate_stats_cache()
 
     @staticmethod
     def get_model_distribution_for_key(api_key_id: int, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -268,16 +319,22 @@ class LogRepository:
             ).fetchall()
             return [dict(r) for r in rows]
 
-    @staticmethod
-    def delete_by_id(log_id: int, db_path: Optional[str] = None) -> bool:
+    @classmethod
+    def delete_by_id(cls, log_id: int, db_path: Optional[str] = None) -> bool:
         """Delete a single request log entry by ID."""
         with get_db_connection(db_path) as db:
             cur = db.execute("DELETE FROM request_logs WHERE id = ?", (log_id,))
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                cls.invalidate_stats_cache()
+            return success
 
-    @staticmethod
-    def delete_for_key(api_key_id: int, db_path: Optional[str] = None) -> int:
+    @classmethod
+    def delete_for_key(cls, api_key_id: int, db_path: Optional[str] = None) -> int:
         """Delete all request logs associated with a specific API key."""
         with get_db_connection(db_path) as db:
             cur = db.execute("DELETE FROM request_logs WHERE api_key_id = ?", (api_key_id,))
-            return cur.rowcount
+            count = cur.rowcount
+            if count > 0:
+                cls.invalidate_stats_cache()
+            return count

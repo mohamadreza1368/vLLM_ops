@@ -1358,10 +1358,11 @@
         });
     }
 
-    // Background live stats fetcher (with overlap lock & debouncing)
+    // Background live stats fetcher (with overlap lock, tab visibility check & debouncing)
     var _isFetchingLiveStats = false;
     function fetchLiveStats() {
         if (_isFetchingLiveStats) return;
+        if (document.hidden) return;
         _isFetchingLiveStats = true;
         fetch('/admin/api/live-stats')
             .then(function(res) { return res.json(); })
@@ -1568,8 +1569,12 @@
         }
     });
 
-    // Start background poller every 8 seconds for rock-solid stability
-    setInterval(fetchLiveStats, 8000);
+    // Start background poller every 15 seconds for rock-solid stability and low DB load
+    setInterval(fetchLiveStats, 15000);
+    // When tab becomes visible again, fetch immediately
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) fetchLiveStats();
+    });
     // Initial fetch for week total and backend states
     setTimeout(fetchLiveStats, 400);
 </script>

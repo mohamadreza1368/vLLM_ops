@@ -98,10 +98,8 @@ class ApiKeyRepository:
                     COALESCE(k.enable_semantic_cache, 1) AS enable_semantic_cache,
                     k.created_at,
                     k.last_used_at,
-                    COUNT(r.id) AS request_count
+                    (SELECT COUNT(*) FROM request_logs r WHERE r.api_key_id = k.id) AS request_count
                 FROM api_keys k
-                LEFT JOIN request_logs r ON r.api_key_id = k.id
-                GROUP BY k.id
                 ORDER BY k.id DESC
                 """
             ).fetchall()
@@ -113,6 +111,23 @@ class ApiKeyRepository:
                     item["daily_tokens_used"] = 0
                 result.append(item)
             return result
+
+    @staticmethod
+    def get_keys_summary(db_path: Optional[str] = None) -> Dict[str, int]:
+        """Ultra-fast summary of key counts without querying request_logs."""
+        with get_db_connection(db_path) as db:
+            row = db.execute(
+                """
+                SELECT
+                    COUNT(*) AS total_keys,
+                    COALESCE(SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END), 0) AS active_keys
+                FROM api_keys
+                """
+            ).fetchone()
+            return {
+                "total_keys": row["total_keys"] if row else 0,
+                "active_keys": row["active_keys"] if row else 0,
+            }
 
     @staticmethod
     def count_total(db_path: Optional[str] = None) -> int:
@@ -156,13 +171,14 @@ class ApiKeyRepository:
             return success
 
     @staticmethod
-    def update_quota_and_expiration(
+    def update_quota(
         key_id: int,
-        expires_at: Optional[str],
-        total_tokens_limit: int,
-        daily_tokens_limit: int,
+        daily_tokens_limit: int = 0,
+        total_tokens_limit: int = 0,
+        expires_at: Optional[str] = None,
         db_path: Optional[str] = None,
     ) -> bool:
+        """Update token limits and expiration datetime for an API key."""
         with get_db_connection(db_path) as db:
             cur = db.execute(
                 """
@@ -176,6 +192,23 @@ class ApiKeyRepository:
             if success:
                 metadata_cache.invalidate_key(key_id)
             return success
+
+    @staticmethod
+    def update_quota_and_expiration(
+        key_id: int,
+        expires_at: Optional[str] = None,
+        total_tokens_limit: int = 0,
+        daily_tokens_limit: int = 0,
+        db_path: Optional[str] = None,
+    ) -> bool:
+        """Backward-compatible alias for update_quota."""
+        return ApiKeyRepository.update_quota(
+            key_id=key_id,
+            daily_tokens_limit=daily_tokens_limit,
+            total_tokens_limit=total_tokens_limit,
+            expires_at=expires_at,
+            db_path=db_path,
+        )
 
     @staticmethod
     def rotate_key(key_id: int, db_path: Optional[str] = None) -> Optional[Tuple[str, str]]:

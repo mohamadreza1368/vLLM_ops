@@ -120,7 +120,7 @@ class DashboardService:
     @classmethod
     async def get_live_stats(cls) -> Dict[str, Any]:
         """Generate JSON live-stats payload for client-side polling without full page load."""
-        keys_rows = ApiKeyRepository.list_all_with_stats()
+        keys_summary = ApiKeyRepository.get_keys_summary()
         models_rows = ModelRepository.list_all()
         total_logs = LogRepository.count_total()
         tokens_stats = LogRepository.get_tokens_stats()
@@ -142,15 +142,12 @@ class DashboardService:
 
         vllm_metrics = cls._compute_aggregated_vllm_metrics(backends, tokens_stats)
 
-        keys = [dict(k) for k in keys_rows]
         models = [dict(m) for m in models_rows]
-
-        active_keys_count = sum(1 for k in keys if k.get("is_active"))
         enabled_models_count = sum(1 for m in models if m["is_enabled"])
 
         stats = {
-            "total_keys": len(keys),
-            "active_keys": active_keys_count,
+            "total_keys": keys_summary["total_keys"],
+            "active_keys": keys_summary["active_keys"],
             "total_models": len(models),
             "enabled_models": enabled_models_count,
             "total_requests": total_logs,
