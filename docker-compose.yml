@@ -15,6 +15,8 @@ services:
 
     environment:
       VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      LD_PRELOAD: ${LD_PRELOAD:-/usr/lib/x86_64-linux-gnu/libjemalloc.so.2}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
       TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-0}
       HF_ENDPOINT: ${HF_ENDPOINT:-}
@@ -53,12 +55,15 @@ services:
       - qwen3
       - --mm-encoder-tp-mode
       - data
+      - --disable-log-stats
+      - --max-num-seqs
+      - "${MAX_NUM_SEQS:-32}"
       - --hf-overrides
       - '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}'
       - --max-model-len
-      - "1000000"
+      - "${MAX_MODEL_LEN:-1000000}"
       - --kv-transfer-config
-      - '{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":128849018880,"lazy_offload":false}}'
+      - '{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":${CPU_OFFLOAD_BYTES:-128849018880},"lazy_offload":false}}'
 
     healthcheck:
       test:

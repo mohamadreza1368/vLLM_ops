@@ -247,120 +247,128 @@ class ChatService:
                 content_filter = StreamTagFilter()
                 reasoning_filter = StreamTagFilter()
 
-                async for raw_line in source:
-                    if is_disconnected and await is_disconnected():
-                        break
+                try:
+                    async for raw_line in source:
+                        if is_disconnected and await is_disconnected():
+                            logger.info("[Stream] Client disconnected during generation; closing upstream vLLM connection.")
+                            break
 
-                    if not raw_line:
-                        continue
+                        if not raw_line:
+                            continue
 
-                    raw_line_stripped = raw_line.strip()
-
-                    # Parse exact token usage and handle reasoning tags in stream chunks
-                    if raw_line_stripped.startswith("data:"):
-                        payload_str = raw_line_stripped[5:].strip()
-                        if payload_str == "[DONE]":
-                            # Flush any buffered text before emitting [DONE]
-                            flushed_c = content_filter.flush()
-                            flushed_r = reasoning_filter.flush()
-                            if flushed_c or flushed_r:
-                                flush_delta: Dict[str, Any] = {}
-                                if flushed_c:
-                                    flush_delta["content"] = flushed_c
-                                    completion_text_list.append(flushed_c)
-                                    total_chars_generated += len(flushed_c)
-                                if flushed_r:
-                                    flush_delta["reasoning"] = flushed_r
-                                    flush_delta["reasoning_content"] = flushed_r
-                                    completion_text_list.append(flushed_r)
-                                    total_chars_generated += len(flushed_r)
-                                flush_chunk = {
-                                    "id": f"chatcmpl-flush-{int(time.time())}",
-                                    "object": "chat.completion.chunk",
-                                    "created": int(time.time()),
-                                    "model": requested_model or settings.default_model,
-                                    "choices": [{"index": 0, "delta": flush_delta, "finish_reason": None}],
-                                }
-                                yield f"data: {json.dumps(flush_chunk, ensure_ascii=False)}\n\n"
-                        elif payload_str:
-                            try:
-                                chunk_dict = json.loads(payload_str)
-                                if requested_model and "model" in chunk_dict:
-                                    chunk_dict["model"] = requested_model
-
-                                # Exact token counts provided by vLLM model tokenizer
-                                usage = chunk_dict.get("usage")
-                                if usage:
-                                    if usage.get("prompt_tokens") is not None:
-                                        prompt_tokens_logged = int(usage["prompt_tokens"])
-                                    if usage.get("completion_tokens") is not None:
-                                        completion_tokens_logged = int(usage["completion_tokens"])
-                                    if usage.get("total_tokens") is not None:
-                                        total_tokens_logged = int(usage["total_tokens"])
-                                    prompt_details = usage.get("prompt_tokens_details") or {}
-                                    if prompt_details.get("cached_tokens") is not None:
-                                        cached_tokens_logged = int(prompt_details["cached_tokens"])
-
-                                choices = chunk_dict.get("choices", [])
-                                if choices:
-                                    delta = choices[0].get("delta", {})
-
-                                    # Filter system-reminder and total_tokens from streaming content
-                                    if "content" in delta and delta["content"]:
-                                        filtered_content = content_filter.process(delta["content"])
-                                        delta["content"] = filtered_content
-                                        if filtered_content:
-                                            completion_text_list.append(filtered_content)
-                                            total_chars_generated += len(filtered_content)
-
-                                    raw_r = delta.get("reasoning") or delta.get("reasoning_content")
-                                    if raw_r:
-                                        filtered_r = reasoning_filter.process(raw_r)
-                                        delta["reasoning"] = filtered_r
-                                        delta["reasoning_content"] = filtered_r
-                                        if filtered_r:
-                                            completion_text_list.append(filtered_r)
-                                            total_chars_generated += len(filtered_r)
-
-                                    tool_calls = delta.get("tool_calls")
-                                    if tool_calls:
-                                        total_chars_generated += len(str(tool_calls))
-
-                                # Re-serialize chunk
-                                raw_line = f"data: {json.dumps(chunk_dict, ensure_ascii=False)}"
-                            except Exception:
-                                pass
-
-                    # Forward chunk with standard SSE format
-                    if raw_line.startswith("data:"):
-                        yield f"{raw_line}\n\n"
-                    elif raw_line.startswith(":"):
-                        yield f"{raw_line}\n\n"
-                    else:
-                        yield f"data: {raw_line}\n\n"
-
-                # Flush any remaining text held in stream tag filters if stream ended without [DONE]
-                flushed_c = content_filter.flush()
-                flushed_r = reasoning_filter.flush()
-                if flushed_c or flushed_r:
-                    flush_delta = {}
-                    if flushed_c:
-                        flush_delta["content"] = flushed_c
-                        completion_text_list.append(flushed_c)
-                        total_chars_generated += len(flushed_c)
-                    if flushed_r:
-                        flush_delta["reasoning"] = flushed_r
-                        flush_delta["reasoning_content"] = flushed_r
-                        completion_text_list.append(flushed_r)
-                        total_chars_generated += len(flushed_r)
-                    flush_chunk = {
-                        "id": f"chatcmpl-flush-{int(time.time())}",
-                        "object": "chat.completion.chunk",
-                        "created": int(time.time()),
-                        "model": requested_model or settings.default_model,
-                        "choices": [{"index": 0, "delta": flush_delta, "finish_reason": None}],
-                    }
-                    yield f"data: {json.dumps(flush_chunk, ensure_ascii=False)}\n\n"
+                        raw_line_stripped = raw_line.strip()
+    
+                        # Parse exact token usage and handle reasoning tags in stream chunks
+                        if raw_line_stripped.startswith("data:"):
+                            payload_str = raw_line_stripped[5:].strip()
+                            if payload_str == "[DONE]":
+                                # Flush any buffered text before emitting [DONE]
+                                flushed_c = content_filter.flush()
+                                flushed_r = reasoning_filter.flush()
+                                if flushed_c or flushed_r:
+                                    flush_delta: Dict[str, Any] = {}
+                                    if flushed_c:
+                                        flush_delta["content"] = flushed_c
+                                        completion_text_list.append(flushed_c)
+                                        total_chars_generated += len(flushed_c)
+                                    if flushed_r:
+                                        flush_delta["reasoning"] = flushed_r
+                                        flush_delta["reasoning_content"] = flushed_r
+                                        completion_text_list.append(flushed_r)
+                                        total_chars_generated += len(flushed_r)
+                                    flush_chunk = {
+                                        "id": f"chatcmpl-flush-{int(time.time())}",
+                                        "object": "chat.completion.chunk",
+                                        "created": int(time.time()),
+                                        "model": requested_model or settings.default_model,
+                                        "choices": [{"index": 0, "delta": flush_delta, "finish_reason": None}],
+                                    }
+                                    yield f"data: {json.dumps(flush_chunk, ensure_ascii=False)}\n\n"
+                            elif payload_str:
+                                try:
+                                    chunk_dict = json.loads(payload_str)
+                                    if requested_model and "model" in chunk_dict:
+                                        chunk_dict["model"] = requested_model
+    
+                                    # Exact token counts provided by vLLM model tokenizer
+                                    usage = chunk_dict.get("usage")
+                                    if usage:
+                                        if usage.get("prompt_tokens") is not None:
+                                            prompt_tokens_logged = int(usage["prompt_tokens"])
+                                        if usage.get("completion_tokens") is not None:
+                                            completion_tokens_logged = int(usage["completion_tokens"])
+                                        if usage.get("total_tokens") is not None:
+                                            total_tokens_logged = int(usage["total_tokens"])
+                                        prompt_details = usage.get("prompt_tokens_details") or {}
+                                        if prompt_details.get("cached_tokens") is not None:
+                                            cached_tokens_logged = int(prompt_details["cached_tokens"])
+    
+                                    choices = chunk_dict.get("choices", [])
+                                    if choices:
+                                        delta = choices[0].get("delta", {})
+    
+                                        # Filter system-reminder and total_tokens from streaming content
+                                        if "content" in delta and delta["content"]:
+                                            filtered_content = content_filter.process(delta["content"])
+                                            delta["content"] = filtered_content
+                                            if filtered_content:
+                                                completion_text_list.append(filtered_content)
+                                                total_chars_generated += len(filtered_content)
+    
+                                        raw_r = delta.get("reasoning") or delta.get("reasoning_content")
+                                        if raw_r:
+                                            filtered_r = reasoning_filter.process(raw_r)
+                                            delta["reasoning"] = filtered_r
+                                            delta["reasoning_content"] = filtered_r
+                                            if filtered_r:
+                                                completion_text_list.append(filtered_r)
+                                                total_chars_generated += len(filtered_r)
+    
+                                        tool_calls = delta.get("tool_calls")
+                                        if tool_calls:
+                                            total_chars_generated += len(str(tool_calls))
+    
+                                    # Re-serialize chunk
+                                    raw_line = f"data: {json.dumps(chunk_dict, ensure_ascii=False)}"
+                                except Exception:
+                                    pass
+    
+                        # Forward chunk with standard SSE format
+                        if raw_line.startswith("data:"):
+                            yield f"{raw_line}\n\n"
+                        elif raw_line.startswith(":"):
+                            yield f"{raw_line}\n\n"
+                        else:
+                            yield f"data: {raw_line}\n\n"
+    
+                    # Flush any remaining text held in stream tag filters if stream ended without [DONE]
+                    flushed_c = content_filter.flush()
+                    flushed_r = reasoning_filter.flush()
+                    if flushed_c or flushed_r:
+                        flush_delta = {}
+                        if flushed_c:
+                            flush_delta["content"] = flushed_c
+                            completion_text_list.append(flushed_c)
+                            total_chars_generated += len(flushed_c)
+                        if flushed_r:
+                            flush_delta["reasoning"] = flushed_r
+                            flush_delta["reasoning_content"] = flushed_r
+                            completion_text_list.append(flushed_r)
+                            total_chars_generated += len(flushed_r)
+                        flush_chunk = {
+                            "id": f"chatcmpl-flush-{int(time.time())}",
+                            "object": "chat.completion.chunk",
+                            "created": int(time.time()),
+                            "model": requested_model or settings.default_model,
+                            "choices": [{"index": 0, "delta": flush_delta, "finish_reason": None}],
+                        }
+                        yield f"data: {json.dumps(flush_chunk, ensure_ascii=False)}\n\n"
+                finally:
+                    if hasattr(source, "aclose"):
+                        try:
+                            await source.aclose()
+                        except Exception:
+                            pass
 
 
 
