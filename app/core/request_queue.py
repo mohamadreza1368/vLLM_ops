@@ -50,14 +50,20 @@ class RequestQueue:
 
     def __init__(self):
         self._lock: Optional[asyncio.Lock] = None
+        self._lock_loop: Optional[asyncio.AbstractEventLoop] = None
         self._active_count: int = 0
         self._seq: int = 0
         self._waiters: List[_QueueWaiter] = []
         self._total_processed: int = 0
 
     def _get_lock(self) -> asyncio.Lock:
-        if self._lock is None:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if self._lock is None or (loop is not None and self._lock_loop != loop):
             self._lock = asyncio.Lock()
+            self._lock_loop = loop
         return self._lock
 
     @property

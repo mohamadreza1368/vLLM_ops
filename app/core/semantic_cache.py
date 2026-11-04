@@ -121,7 +121,7 @@ class SemanticCache:
         counts = Counter(feats)
         dim = self._vector_dim
         for f, count in counts.items():
-            h = abs(hash(f))
+            h = int(hashlib.md5(f.encode("utf-8")).hexdigest()[:8], 16)
             idx = h % dim
             sign = 1.0 if (h & 1) else -1.0
             weight = 4.0 if f.startswith("W_") else (2.0 if f.startswith("B_") else 0.2)

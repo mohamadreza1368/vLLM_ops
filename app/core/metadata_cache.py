@@ -167,6 +167,15 @@ class MetadataCache:
             self._aliases_by_key_id.clear()
             self._key_id_to_hash.clear()
 
+    def clear(self) -> None:
+        """Alias for invalidate_all, conforming to cache clearing interface."""
+        self.invalidate_all()
+
+    def __len__(self) -> int:
+        """Return number of cached API keys."""
+        with self._lock:
+            return len(self._keys_by_hash)
+
     def stats(self) -> Dict[str, Any]:
         """Telemetry statistics on cache performance."""
         with self._lock:

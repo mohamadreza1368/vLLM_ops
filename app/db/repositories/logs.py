@@ -50,33 +50,20 @@ class LogRepository:
         cached_tokens: int = 0,
         db_path: Optional[str] = None,
     ) -> None:
-        truncated_prompt = prompt[:2000000] if prompt else None
-        truncated_completion = completion[:2000000] if completion else None
-        now = utcnow_iso()
-        final_cached = 1 if (cached or cached_tokens > 0) else 0
-        with get_db_connection(db_path) as db:
-            db.execute(
-                """
-                INSERT INTO request_logs (
-                    api_key_id, endpoint, model, prompt, completion,
-                    total_tokens, prompt_tokens, completion_tokens, cached, cached_tokens, created_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    api_key_id,
-                    endpoint,
-                    model,
-                    truncated_prompt,
-                    truncated_completion,
-                    total_tokens,
-                    prompt_tokens,
-                    completion_tokens,
-                    final_cached,
-                    cached_tokens,
-                    now,
-                ),
-            )
+        """Create a request log entry (backward-compatible delegate to create_log)."""
+        LogRepository.create_log(
+            api_key_id=api_key_id,
+            endpoint=endpoint,
+            model=model,
+            prompt=prompt,
+            total_tokens=total_tokens,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            cached=cached,
+            completion=completion,
+            cached_tokens=cached_tokens,
+            db_path=db_path,
+        )
 
     @staticmethod
     def create_log(

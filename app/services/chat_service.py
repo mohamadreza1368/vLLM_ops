@@ -1,9 +1,13 @@
 import asyncio
+import inspect
 import json
+import logging
 import re
 import time
 import uuid
 from typing import Any, AsyncGenerator, Awaitable, Callable, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
 
 from ..config import settings
 from ..core.cache import prompt_cache
@@ -32,6 +36,26 @@ class ChatService:
     Coordinates chat completion requests, prompt caching, priority request queues,
     and streaming SSE communication with the vLLM backend.
     """
+
+    @staticmethod
+    def _invoke_on_complete(
+        callback: Optional[Callable[..., Any]],
+        total_tokens: int,
+        prompt_tokens: int,
+        completion_tokens: int,
+        completion_text: str,
+        cached_tokens: int = 0,
+    ) -> None:
+        if not callback:
+            return
+        try:
+            sig = inspect.signature(callback)
+            if len(sig.parameters) >= 5:
+                callback(total_tokens, prompt_tokens, completion_tokens, completion_text, cached_tokens)
+            else:
+                callback(total_tokens, prompt_tokens, completion_tokens, completion_text)
+        except Exception as exc:
+            logger.error(f"Error in on_complete callback: {exc}", exc_info=True)
 
     @staticmethod
     def _clean_system_reminders(text: str) -> str:
@@ -348,23 +372,18 @@ class ChatService:
                         t_tokens = total_tokens_logged
                     else:
                         if c_tokens == 0 and total_chars_generated > 0:
-                            import logging
-                            logging.warning("No usage data received from vLLM for streaming request")
+                            logger.warning("No usage data received from vLLM for streaming request")
                         t_tokens = p_tokens + c_tokens
                     
-                    try:
-                        import inspect
-                        full_completion = "".join(completion_text_list)
-                        sig = inspect.signature(on_complete)
-                        if len(sig.parameters) >= 5:
-                            on_complete(t_tokens, p_tokens, c_tokens, full_completion, cached_tokens_logged)
-                        else:
-                            on_complete(t_tokens, p_tokens, c_tokens, full_completion)
-                    except Exception as e:
-                        import logging
-                        logging.error(f"Error in on_complete: {e}")
-                    finally:
-                        on_complete_called = True
+                    ChatService._invoke_on_complete(
+                        on_complete,
+                        t_tokens,
+                        p_tokens,
+                        c_tokens,
+                        "".join(completion_text_list),
+                        cached_tokens_logged,
+                    )
+                    on_complete_called = True
 
             except OpenAIException as exc:
                 err_dict = exc.to_dict()
@@ -382,19 +401,15 @@ class ChatService:
                     c_tokens = completion_tokens_logged
                     t_tokens = total_tokens_logged if total_tokens_logged > 0 else (p_tokens + c_tokens)
                     
-                    try:
-                        import inspect
-                        full_completion = "".join(completion_text_list)
-                        sig = inspect.signature(on_complete)
-                        if len(sig.parameters) >= 5:
-                            on_complete(t_tokens, p_tokens, c_tokens, full_completion, cached_tokens_logged)
-                        else:
-                            on_complete(t_tokens, p_tokens, c_tokens, full_completion)
-                    except Exception as e:
-                        import logging
-                        logging.error(f"Error in on_complete finally: {e}")
-                    finally:
-                        on_complete_called = True
+                    ChatService._invoke_on_complete(
+                        on_complete,
+                        t_tokens,
+                        p_tokens,
+                        c_tokens,
+                        "".join(completion_text_list),
+                        cached_tokens_logged,
+                    )
+                    on_complete_called = True
 
                 if slot_acquired:
                     await request_queue._release_slot()

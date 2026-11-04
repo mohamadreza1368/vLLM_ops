@@ -88,6 +88,16 @@ class VLLMConnectionException(OpenAIException):
         )
 
 
+class PayloadTooLargeException(OpenAIException):
+    def __init__(self, max_bytes: int):
+        super().__init__(
+            status_code=413,
+            message=f"Payload too large. Maximum allowed size is {max_bytes // (1024 * 1024)} MB.",
+            error_type="invalid_request_error",
+            code="payload_too_large",
+        )
+
+
 async def openai_exception_handler(request: Request, exc: OpenAIException) -> JSONResponse:
     """FastAPI global exception handler formatting all custom exceptions into OpenAI spec."""
     if exc.status_code >= 500:

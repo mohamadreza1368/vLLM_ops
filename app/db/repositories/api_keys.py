@@ -274,7 +274,10 @@ class ApiKeyRepository:
                 """,
                 (today, key_id),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def reset_all_daily_usage(db_path: Optional[str] = None) -> int:
@@ -290,7 +293,10 @@ class ApiKeyRepository:
                 """,
                 (today,),
             )
-            return cur.rowcount
+            count = cur.rowcount
+            if count > 0:
+                metadata_cache.invalidate_all()
+            return count
 
     @staticmethod
     def reset_total_usage(key_id: int, db_path: Optional[str] = None) -> bool:
@@ -304,14 +310,20 @@ class ApiKeyRepository:
                 """,
                 (key_id,),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def reset_all_total_usage(db_path: Optional[str] = None) -> int:
         """Reset total lifetime tokens used to 0 for all active API keys."""
         with get_db_connection(db_path) as db:
             cur = db.execute("UPDATE api_keys SET tokens_used = 0")
-            return cur.rowcount
+            count = cur.rowcount
+            if count > 0:
+                metadata_cache.invalidate_all()
+            return count
 
     @staticmethod
     def update_logging_status(key_id: int, log_requests: bool, db_path: Optional[str] = None) -> bool:
@@ -321,7 +333,10 @@ class ApiKeyRepository:
                 "UPDATE api_keys SET log_requests = ? WHERE id = ?",
                 (1 if log_requests else 0, key_id),
             )
-            return cur.rowcount > 0
+            success = cur.rowcount > 0
+            if success:
+                metadata_cache.invalidate_key(key_id)
+            return success
 
     @staticmethod
     def update_cache_settings(

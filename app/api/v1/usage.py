@@ -19,6 +19,11 @@ async def get_usage(key_id: int = Depends(require_api_key_for_usage)) -> Dict[st
         key_info["daily_tokens_used"] = 0
     
     latest_log = LogRepository.get_latest_for_key(int(key_id))
+    if latest_log:
+        prompt = latest_log.get("prompt")
+        completion = latest_log.get("completion")
+        latest_log["prompt"] = (prompt[:250] + "...") if prompt and len(prompt) > 250 else prompt
+        latest_log["completion"] = (completion[:250] + "...") if completion and len(completion) > 250 else completion
 
     return {
         "usage": {
