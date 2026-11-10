@@ -100,12 +100,14 @@
             </p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
+            {% if request.session.get('admin_role') == 'superadmin' %}
             <form action="/admin/keys/{{ key.id }}/logs/clear" method="post" style="display: inline;" onsubmit='return confirm("آیا از پاکسازی تمام لاگ‌های این کلید مطمئن هستید؟ این عملیات غیرقابل بازگشت است.");'>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="حذف تمام لاگ‌های ثبت‌شده برای این کلید">
                     🗑️ پاکسازی تمام لاگ‌ها
                 </button>
             </form>
+            {% endif %}
             <a href="/admin/keys/{{ key.id }}/models" class="btn btn-secondary btn-sm">🤖 مدل‌های مجاز</a>
             <a href="/admin" class="btn btn-outline btn-sm">⬅️ بازگشت به داشبورد</a>
         </div>
@@ -162,12 +164,14 @@
                             <a href="/admin/logs/{{ log.id }}" target="_blank" class="btn btn-outline btn-sm" title="مشاهده پرتی‌فای و ساختار کامل">
                                 🔍
                             </a>
+                            {% if request.session.get('admin_role') == 'superadmin' %}
                             <form action="/admin/logs/{{ log.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف لاگ شماره #" + {{ log.id }} + " مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="حذف این لاگ">
                                     🗑️
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

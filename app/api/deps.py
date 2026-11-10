@@ -164,6 +164,23 @@ def admin_required(request: Request) -> None:
         )
 
 
+def superadmin_required(request: Request) -> None:
+    """Dependency ensuring active session has Super Admin privileges."""
+    admin_required(request)
+    role = request.session.get("admin_role", "admin")
+    if role != "superadmin":
+        accept_header = request.headers.get("accept", "")
+        if "application/json" in accept_header:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="دسترسی غیرمجاز: این عملیات فقط برای مدیر ارشد (Super Admin) مجاز است.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_303_SEE_OTHER,
+            headers={"Location": "/admin?error=superadmin_required"},
+        )
+
+
 def get_or_create_csrf_token(request: Request) -> str:
     """Ensure a CSRF token exists in the session and return it."""
     token = request.session.get("csrf_token")

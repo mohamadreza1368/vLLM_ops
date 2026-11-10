@@ -69,6 +69,7 @@ class VLLMClient:
             timeout=self._build_timeout(),
             limits=limits,
             headers=self._get_headers(),
+            trust_env=False,
         )
 
     async def start(self) -> None:
@@ -154,7 +155,7 @@ class VLLMClient:
                     alt_base = self.base_url.replace("localhost", "127.0.0.1")
 
                 if alt_base:
-                    async with httpx.AsyncClient(timeout=3.0) as temp_client:
+                    async with httpx.AsyncClient(timeout=3.0, trust_env=False) as temp_client:
                         alt_res = await temp_client.get(f"{alt_base}/health")
                         if alt_res.status_code == 200:
                             logger.info(f"[vLLM Client] Switched vLLM connection URL to responsive fallback: {alt_base}")

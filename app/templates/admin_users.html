@@ -1,0 +1,391 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت مدیران | Convertot{% endblock %}
+
+{% block extra_head %}
+<style>
+    .admin-page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+
+    .admin-grid {
+        display: grid;
+        grid-template-columns: 1fr 340px;
+        gap: 20px;
+        align-items: start;
+    }
+
+    @media (max-width: 992px) {
+        .admin-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .glass-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-card);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        backdrop-filter: blur(12px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .role-capsule {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: var(--radius-pill);
+        font-size: 11.5px;
+        font-weight: 700;
+    }
+
+    .role-superadmin {
+        background: rgba(139, 92, 246, 0.16);
+        color: #c084fc;
+        border: 1px solid rgba(139, 92, 246, 0.4);
+    }
+
+    .role-admin {
+        background: rgba(6, 182, 212, 0.16);
+        color: #38bdf8;
+        border: 1px solid rgba(6, 182, 212, 0.4);
+    }
+
+    .perm-card {
+        background: rgba(13, 17, 26, 0.7);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        font-size: 12.5px;
+        line-height: 1.7;
+    }
+
+    .perm-card strong {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+        font-size: 13px;
+    }
+
+    .perm-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .perm-list li {
+        position: relative;
+        padding-right: 18px;
+        margin-bottom: 4px;
+        color: var(--text-secondary);
+    }
+
+    .perm-list li::before {
+        content: "✓";
+        position: absolute;
+        right: 0;
+        color: var(--primary);
+        font-weight: bold;
+    }
+
+    .perm-list.forbidden li::before {
+        content: "✗";
+        color: var(--danger);
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 20px;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-content {
+        background: var(--bg-glass-modal);
+        border: 1px solid var(--border-card);
+        border-radius: var(--radius-lg);
+        padding: 24px;
+        max-width: 440px;
+        width: 100%;
+        box-shadow: var(--shadow-lg);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-header">
+    <div>
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
+            <a href="/admin" class="btn btn-secondary btn-xs">← بازگشت به داشبورد</a>
+            <span class="badge badge-purple">👑 ویژه مدیر ارشد</span>
+        </div>
+        <h1 style="font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+            <span>👥</span>
+            <span>مدیریت مدیران سیستم و سطوح دسترسی</span>
+        </h1>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+            تعریف مدیران جدید، تخصیص نقش‌های «مدیر عادی» یا «مدیر ارشد»، تغییر رمز عبور و کنترل دسترسی‌ها
+        </p>
+    </div>
+</div>
+
+{% if msg %}
+<div class="alert alert-success" style="margin-bottom: 18px; padding: 12px 16px; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 13px;">
+    ✅ {{ msg }}
+</div>
+{% endif %}
+
+{% if error %}
+<div class="alert alert-danger" style="margin-bottom: 18px; padding: 12px 16px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-size: 13px;">
+    ⚠️ {{ error }}
+</div>
+{% endif %}
+
+<div class="admin-grid">
+    <!-- Left Column: Admin Users Table -->
+    <div class="glass-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h2 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                <span>🛡️</span>
+                <span>فهرست حساب‌های کاربری مدیران ({{ admin_users | length }})</span>
+            </h2>
+        </div>
+
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">شناسه</th>
+                        <th>نام کاربری</th>
+                        <th>نقش</th>
+                        <th>وضعیت</th>
+                        <th>تاریخ ایجاد</th>
+                        <th>آخرین ورود</th>
+                        <th style="text-align: center; width: 140px;">عملیات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in admin_users %}
+                    <tr>
+                        <td class="font-mono text-muted" style="font-size: 12px;">#{{ u.id }}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <div style="width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(139, 92, 246, 0.2)); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 13px; border: 1px solid var(--border-card);">
+                                    {{ u.username[:1].upper() }}
+                                </div>
+                                <div>
+                                    <span class="font-mono" style="font-weight: 700; font-size: 13.5px; color: var(--text-main);">
+                                        {{ u.username }}
+                                    </span>
+                                    {% if u.id == current_admin_id %}
+                                    <span class="badge badge-neutral" style="font-size: 10px; margin-right: 4px;">حساب شما</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if u.role == 'superadmin' %}
+                            <span class="role-capsule role-superadmin">
+                                <span>👑</span>
+                                <span>مدیر ارشد</span>
+                            </span>
+                            {% else %}
+                            <span class="role-capsule role-admin">
+                                <span>🛡️</span>
+                                <span>مدیر عادی</span>
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form action="/admin/admins/{{ u.id }}/toggle" method="post" style="display: inline;">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                {% if u.is_active %}
+                                <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);" {% if u.id == current_admin_id %}disabled title="نمی‌توانید حساب خود را غیرفعال کنید"{% else %}title="کلیک برای غیرفعال‌سازی"{% endif %}>
+                                    🟢 فعال
+                                </button>
+                                {% else %}
+                                <button type="submit" class="badge badge-danger" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.4);" title="کلیک برای فعال‌سازی">
+                                    🔴 غیرفعال
+                                </button>
+                                {% endif %}
+                            </form>
+                        </td>
+                        <td style="font-size: 11.5px; color: var(--text-muted);" class="font-mono" dir="ltr">
+                            {{ u.created_at[:16].replace('T', ' ') if u.created_at else '-' }}
+                        </td>
+                        <td style="font-size: 11.5px; color: var(--text-muted);" class="font-mono" dir="ltr">
+                            {{ u.last_login_at[:16].replace('T', ' ') if u.last_login_at else 'هنوز وارد نشده' }}
+                        </td>
+                        <td>
+                            <div style="display: flex; align-items: center; justify-content: center; gap: 6px;">
+                                <!-- Password Reset Modal Trigger -->
+                                <button type="button" class="btn btn-secondary btn-xs" onclick='openPasswordModal({{ u.id }}, {{ u.username | tojson }});' title="تغییر رمز عبور">
+                                    🔑
+                                </button>
+
+                                <!-- Role Switch Form -->
+                                {% if u.id != current_admin_id %}
+                                <form action="/admin/admins/{{ u.id }}/role" method="post" style="display: inline;" onsubmit='return confirm("آیا از تغییر نقش «" + {{ u.username | tojson }} + "» به «" + (this.role.value === "superadmin" ? "مدیر ارشد" : "مدیر عادی") + "» مطمئن هستید؟");'>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="role" value="{{ 'admin' if u.role == 'superadmin' else 'superadmin' }}">
+                                    <button type="submit" class="btn btn-secondary btn-xs font-mono" title="{{ 'تنزل به مدیر عادی' if u.role == 'superadmin' else 'ارتقا به مدیر ارشد' }}">
+                                        {{ '⬇️ عادی' if u.role == 'superadmin' else '⬆️ ارشد' }}
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                                <!-- Delete Admin Form -->
+                                {% if u.id != current_admin_id %}
+                                <form action="/admin/admins/{{ u.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل حساب مدیر «" + {{ u.username | tojson }} + "» مطمئن هستید؟");'>
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="btn btn-danger btn-xs" title="حذف حساب">
+                                        🗑️
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Right Column: Add Admin & Permission Matrix -->
+    <div>
+        <!-- Add Admin Form Card -->
+        <div class="glass-panel" style="margin-bottom: 20px;">
+            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 6px;">
+                <span>➕</span>
+                <span>تعریف مدیر جدید</span>
+            </h3>
+
+            <form action="/admin/admins" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <div style="margin-bottom: 12px;">
+                    <label for="new_username">نام کاربری (انگلیسی):</label>
+                    <input type="text" id="new_username" name="username" required placeholder="مثال: operator1" pattern="[a-zA-Z0-9_\-\.]{3,32}" title="حداقل ۳ حرف، شامل حروف انگلیسی و ارقام" dir="ltr" class="font-mono" style="width: 100%;">
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <label for="new_password">رمز عبور (حداقل ۶ نویسه):</label>
+                    <input type="password" id="new_password" name="password" required placeholder="••••••••" minlength="6" dir="ltr" class="font-mono" style="width: 100%;">
+                </div>
+
+                <div style="margin-bottom: 16px;">
+                    <label for="new_role">نقش و سطح دسترسی:</label>
+                    <select id="new_role" name="role" required style="width: 100%;">
+                        <option value="admin" selected>🛡️ مدیر عادی (مدیریت اکانت‌ها و کش)</option>
+                        <option value="superadmin">👑 مدیر ارشد (دسترسی کامل و مدیریت سیستم)</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                    <span>ثبت و ایجاد مدیر</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Permissions Reference Card -->
+        <div class="glass-panel">
+            <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <span>📋</span>
+                <span>ماتریس دسترسی نقش‌ها</span>
+            </h3>
+
+            <div class="perm-card">
+                <strong style="color: #38bdf8;">🛡️ مدیر عادی (Admin)</strong>
+                <ul class="perm-list">
+                    <li>ساخت کلید API و اکانت جدید</li>
+                    <li>ویرایش سهمیه، انقضا، اولویت و ریت‌لیمیت</li>
+                    <li>صفر کردن مصرف روزانه کلیدها (Daily Reset)</li>
+                    <li>فعال یا غیرفعال‌کردن وضعیت کشینگ کلیدها</li>
+                    <li>پاکسازی کش سیستم (Prompt Cache / Semantic)</li>
+                    <li>روشن/خاموش کردن لاگ‌گیری درخواست‌ها</li>
+                    <li>مشاهده آمار داشبورد و لاگ‌ها</li>
+                </ul>
+                <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
+                    <ul class="perm-list forbidden">
+                        <li>حذف کلیدهای API</li>
+                        <li>صفر کردن کل توکن‌های مصرف‌شده (Total Usage)</li>
+                        <li>همگام‌سازی و تغییر وضعیت مدل‌های سرور</li>
+                        <li>مدیریت مدیران دیگر یا ارتقای نقش خود</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="perm-card">
+                <strong style="color: #c084fc;">👑 مدیر ارشد (Super Admin)</strong>
+                <ul class="perm-list">
+                    <li>دسترسی کامل و نامحدود به تمامی بخش‌ها</li>
+                    <li>تعریف، ویرایش و حذف سایر مدیران</li>
+                    <li>تغییر رمز عبور و نقش مدیران</li>
+                    <li>حذف کلیدهای API و صفر کردن مصرف کلی</li>
+                    <li>همگام‌سازی کاتالوگ مدل‌ها با سرور vLLM</li>
+                    <li>پاکسازی عمیق دیتابیس و لاگ‌های کلیدها</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Password Reset Modal -->
+<div id="passwordModal" class="modal-overlay" onclick="if(event.target === this) closePasswordModal();">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+            <h3 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                <span>🔑</span>
+                <span>تغییر رمز عبور مدیر: <span id="pwdModalUsername" class="font-mono text-cyan"></span></span>
+            </h3>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="closePasswordModal();">✕</button>
+        </div>
+
+        <form id="pwdModalForm" method="post" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div style="margin-bottom: 16px;">
+                <label for="modal_new_password">رمز عبور جدید (حداقل ۶ نویسه):</label>
+                <input type="password" id="modal_new_password" name="password" required placeholder="••••••••" minlength="6" dir="ltr" class="font-mono" style="width: 100%;">
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closePasswordModal();">انصراف</button>
+                <button type="submit" class="btn btn-primary btn-sm">ذخیره رمز جدید</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openPasswordModal(adminId, username) {
+        document.getElementById('pwdModalUsername').innerText = username;
+        document.getElementById('pwdModalForm').action = '/admin/admins/' + adminId + '/password';
+        document.getElementById('passwordModal').classList.add('active');
+        document.getElementById('modal_new_password').value = '';
+        document.getElementById('modal_new_password').focus();
+    }
+
+    function closePasswordModal() {
+        document.getElementById('passwordModal').classList.remove('active');
+    }
+</script>
+{% endblock %}

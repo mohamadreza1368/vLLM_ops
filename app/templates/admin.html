@@ -898,6 +898,7 @@
 
     <!-- Quick Actions -->
     <div style="display: flex; align-items: center; gap: 8px;">
+        {% if request.session.get('admin_role') == 'superadmin' %}
         <form action="/admin/models/sync" method="post" style="display: inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button type="submit" class="btn btn-secondary btn-sm" title="همگام‌سازی کاتالوگ مدل‌ها از سرور vLLM">
@@ -905,6 +906,7 @@
                 <span>سینک مدل‌ها</span>
             </button>
         </form>
+        {% endif %}
         <button type="button" class="btn btn-primary btn-sm" onclick="openModal('createKeyModal');">
             <span>➕</span>
             <span>ایجاد کلید جدید</span>
@@ -1262,12 +1264,14 @@
                             </div>
                             {% endif %}
                         </div>
+                        {% if request.session.get('admin_role') == 'superadmin' %}
                         <form action="/admin/keys/{{ key.id }}/reset-total" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("آیا از صفر کردن کل توکن‌های مصرف‌شده کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #f87171; border-color: rgba(239, 68, 68, 0.3);" title="صفر کردن کل توکن‌های مصرف‌شده این کلید">
                                 🔄 ریست کل
                             </button>
                         </form>
+                        {% endif %}
                     </td>
                     <td style="font-size: 12px;">
                         {% if key.expires_at %}
@@ -1350,12 +1354,14 @@
                                     🔄
                                 </button>
                             </form>
+                            {% if request.session.get('admin_role') == 'superadmin' %}
                             <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل کلید کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <button type="submit" class="btn-action-icon danger" title="حذف کامل کلید">
                                     🗑️
                                 </button>
                             </form>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>

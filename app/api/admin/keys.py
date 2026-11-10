@@ -10,7 +10,7 @@ from ...core.rate_limiter import rate_limiter
 from ...db.repositories.api_keys import ApiKeyRepository
 from ...db.repositories.logs import LogRepository
 from ...db.repositories.models import ModelRepository
-from ..deps import admin_required, get_or_create_csrf_token, verify_csrf_token_form
+from ..deps import admin_required, get_or_create_csrf_token, superadmin_required, verify_csrf_token_form
 
 router = APIRouter(dependencies=[Depends(admin_required)])
 templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
@@ -253,9 +253,9 @@ async def reset_all_keys_daily_usage(request: Request):
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
-@router.post("/keys/{key_id}/reset-total")
+@router.post("/keys/{key_id}/reset-total", dependencies=[Depends(superadmin_required)])
 async def reset_key_total_usage(request: Request, key_id: int):
-    """Reset all-time total consumed tokens to zero for a single key."""
+    """Reset all-time total consumed tokens to zero for a single key (Super Admin only)."""
     await verify_csrf_token_form(request)
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
@@ -264,9 +264,9 @@ async def reset_key_total_usage(request: Request, key_id: int):
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
-@router.post("/keys/reset-all-total")
+@router.post("/keys/reset-all-total", dependencies=[Depends(superadmin_required)])
 async def reset_all_keys_total_usage(request: Request):
-    """Reset all-time total consumed tokens to zero for all keys."""
+    """Reset all-time total consumed tokens to zero for all keys (Super Admin only)."""
     await verify_csrf_token_form(request)
     count = ApiKeyRepository.reset_all_total_usage()
     request.session["flash_success"] = f"مصرف کل {count} کاربر با موفقیت صفر شد."
@@ -286,9 +286,9 @@ async def toggle_key_logging(request: Request, key_id: int):
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
-@router.post("/keys/{key_id}/delete")
+@router.post("/keys/{key_id}/delete", dependencies=[Depends(superadmin_required)])
 async def delete_key(request: Request, key_id: int):
-    """Permanently delete an API Key."""
+    """Permanently delete an API Key (Super Admin only)."""
     await verify_csrf_token_form(request)
     try:
         key = ApiKeyRepository.get_by_id(key_id)

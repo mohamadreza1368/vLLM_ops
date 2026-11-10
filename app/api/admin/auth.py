@@ -75,14 +75,42 @@ async def login_submit(
             status_code=status.HTTP_403_FORBIDDEN,
         )
 
-    # 3. Timing-safe credentials validation
-    valid_user = secrets.compare_digest(username.strip(), settings.admin_username)
-    valid_pass = verify_password(password, settings.admin_password)
+    # 3. Credentials validation (Database Admin Users with environment fallback)
+    from ...db.repositories.admin_users import AdminUserRepository
 
-    if valid_user and valid_pass:
+    admin = AdminUserRepository.authenticate(username, password)
+    if admin:
         reset_failed_login(client_ip)
         request.session.clear()
         request.session["admin"] = True
+        request.session["admin_id"] = admin["id"]
+        request.session["admin_username"] = admin["username"]
+        request.session["admin_role"] = admin.get("role", "admin")
+        request.session["csrf_token"] = generate_csrf_token()
+        AdminUserRepository.record_login(admin["id"])
+        return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+
+    # Fallback check against configured environment credentials (auto-seeds superadmin)
+    valid_env_user = secrets.compare_digest(username.strip(), settings.admin_username)
+    valid_env_pass = verify_password(password, settings.admin_password)
+
+    if valid_env_user and valid_env_pass:
+        db_admin = AdminUserRepository.get_by_username(settings.admin_username)
+        if not db_admin:
+            db_admin = AdminUserRepository.create(
+                username=settings.admin_username,
+                password=password,
+                role="superadmin",
+            )
+        admin_id = db_admin["id"] if db_admin else 1
+        admin_role = db_admin.get("role", "superadmin") if db_admin else "superadmin"
+
+        reset_failed_login(client_ip)
+        request.session.clear()
+        request.session["admin"] = True
+        request.session["admin_id"] = admin_id
+        request.session["admin_username"] = settings.admin_username
+        request.session["admin_role"] = admin_role
         request.session["csrf_token"] = generate_csrf_token()
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 

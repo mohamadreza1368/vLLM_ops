@@ -7,7 +7,12 @@ from fastapi.templating import Jinja2Templates
 from ...core.formatters import format_compact
 from ...core.json_utils import deep_parse_json
 from ...db.repositories.logs import LogRepository
-from ..deps import admin_required, get_or_create_csrf_token, verify_csrf_token_form
+from ..deps import (
+    admin_required,
+    get_or_create_csrf_token,
+    superadmin_required,
+    verify_csrf_token_form,
+)
 
 router = APIRouter(dependencies=[Depends(admin_required)])
 templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
@@ -53,9 +58,9 @@ async def log_details(request: Request, log_id: int):
     )
 
 
-@router.post("/logs/{log_id}/delete")
+@router.post("/logs/{log_id}/delete", dependencies=[Depends(superadmin_required)])
 async def delete_log_entry(request: Request, log_id: int):
-    """Delete a single audit log entry by ID."""
+    """Delete a single audit log entry by ID (Super Admin only)."""
     await verify_csrf_token_form(request)
     log = LogRepository.get_by_id(log_id)
     key_id = log.get("api_key_id") if log else None
@@ -66,9 +71,9 @@ async def delete_log_entry(request: Request, log_id: int):
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
-@router.post("/keys/{key_id}/logs/clear")
+@router.post("/keys/{key_id}/logs/clear", dependencies=[Depends(superadmin_required)])
 async def clear_key_logs(request: Request, key_id: int):
-    """Purge all logged completions and prompt history for a specific API Key."""
+    """Purge all logged completions and prompt history for a specific API Key (Super Admin only)."""
     await verify_csrf_token_form(request)
     count = LogRepository.delete_for_key(key_id)
     request.session["flash_success"] = f"{count} لاگ با موفقیت برای این کلید حذف شدند."

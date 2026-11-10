@@ -565,6 +565,20 @@
                 <div class="nav-actions">
                     {% block nav_actions %}
                     {% if request.session.get("admin") %}
+                    <span style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); font-size: 12px;">
+                        <span class="font-mono" style="font-weight: 600;">👤 {{ request.session.get('admin_username', 'admin') }}</span>
+                        {% if request.session.get('admin_role') == 'superadmin' %}
+                        <span class="badge badge-purple" style="font-size: 10.5px; padding: 2px 7px;">👑 مدیر ارشد</span>
+                        {% else %}
+                        <span class="badge badge-accent" style="font-size: 10.5px; padding: 2px 7px;">🛡️ مدیر</span>
+                        {% endif %}
+                    </span>
+                    {% if request.session.get('admin_role') == 'superadmin' %}
+                    <a href="/admin/admins" class="btn btn-secondary btn-sm">
+                        <span>👥</span>
+                        <span>مدیریت مدیران</span>
+                    </a>
+                    {% endif %}
                     <a href="/admin/models-list" class="btn btn-secondary btn-sm">
                         <span>🤖</span>
                         <span>کاتالوگ مدل‌ها</span>

@@ -166,6 +166,27 @@ def _run_migrations(db_path: str | None = None) -> None:
             "CREATE INDEX IF NOT EXISTS idx_ak_aliases_lookup ON api_key_model_aliases(api_key_id, alias_name)"
         )
 
+        # ============================================================
+        # 6. ADMIN USERS (RBAC: superadmin vs admin)
+        # ============================================================
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS admin_users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'admin',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                last_login_at TEXT
+            )
+            """
+        )
+
+        db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_admin_users_username ON admin_users(username)"
+        )
+
 
 def init_db(db_path: str | None = None) -> None:
     """
@@ -189,3 +210,21 @@ def init_db(db_path: str | None = None) -> None:
         auto_restore_legacy_data(target_path)
     except Exception as exc:
         print(f"[Convertot Recovery] Auto-restore notice: {exc}")
+
+    # Auto-seed default superadmin account if no admin accounts exist
+    try:
+        from ..core.security import hash_password
+        with get_db_connection(target_path) as db:
+            row = db.execute("SELECT COUNT(*) as cnt FROM admin_users").fetchone()
+            if row and row["cnt"] == 0:
+                admin_user = settings.admin_username or "admin"
+                admin_pass = settings.admin_password or "admin123456"
+                db.execute(
+                    """
+                    INSERT INTO admin_users (username, password_hash, role, is_active, created_at)
+                    VALUES (?, ?, 'superadmin', 1, ?)
+                    """,
+                    (admin_user, hash_password(admin_pass), utcnow_iso()),
+                )
+    except Exception as exc:
+        print(f"[Convertot Admin] Auto-seed notice: {exc}")
