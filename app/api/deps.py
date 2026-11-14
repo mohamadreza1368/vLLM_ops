@@ -156,11 +156,40 @@ def require_api_key_for_usage(authorization: str | None = Header(default=None)) 
 
 
 def admin_required(request: Request) -> None:
-    """Dependency ensuring admin session is active, otherwise redirects to login."""
+    """Dependency ensuring admin session is active, otherwise redirects to login.
+    Network monitor users are strictly restricted to /temperature.
+    """
     if not request.session.get("admin"):
         raise HTTPException(
             status_code=status.HTTP_303_SEE_OTHER,
             headers={"Location": "/admin/login"},
+        )
+    role = request.session.get("admin_role", "admin")
+    if role == "network":
+        accept_header = request.headers.get("accept", "")
+        if "application/json" in accept_header:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="دسترسی غیرمجاز: کاربر پایش شبکه فقط مجاز به مشاهده صفحه دما (/temperature) است.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_303_SEE_OTHER,
+            headers={"Location": "/temperature"},
+        )
+
+
+def temperature_viewer_required(request: Request) -> None:
+    """Dependency ensuring user is logged in with access to the temperature monitoring page."""
+    if not request.session.get("admin"):
+        raise HTTPException(
+            status_code=status.HTTP_303_SEE_OTHER,
+            headers={"Location": "/temperature/login"},
+        )
+    role = request.session.get("admin_role", "admin")
+    if role not in ("superadmin", "admin", "network"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="دسترسی غیرمجاز: حساب شما اجازه پایش دما را ندارد.",
         )
 
 

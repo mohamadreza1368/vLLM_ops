@@ -54,7 +54,16 @@ async def create_admin(
         request.session["flash_error"] = "رمز عبور باید حداقل ۶ کاراکتر باشد."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
-    clean_role = "superadmin" if role.strip().lower() == "superadmin" else "admin"
+    role_clean = role.strip().lower()
+    if role_clean == "superadmin":
+        clean_role = "superadmin"
+        role_label = "مدیر ارشد (Super Admin)"
+    elif role_clean == "network":
+        clean_role = "network"
+        role_label = "پایش شبکه (Network Monitor - اختصاصی دما)"
+    else:
+        clean_role = "admin"
+        role_label = "مدیر عادی (Admin)"
 
     existing = AdminUserRepository.get_by_username(clean_user)
     if existing:
@@ -67,7 +76,6 @@ async def create_admin(
         role=clean_role,
         is_active=True,
     )
-    role_label = "مدیر ارشد (Super Admin)" if clean_role == "superadmin" else "مدیر عادی (Admin)"
     request.session["flash_success"] = f"حساب کاربری «{clean_user}» با نقش {role_label} با موفقیت ایجاد شد."
     return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -87,7 +95,13 @@ async def update_admin_role(
         request.session["flash_error"] = "مدیر مورد نظر یافت نشد."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
-    new_role = "superadmin" if role.strip().lower() == "superadmin" else "admin"
+    role_clean = role.strip().lower()
+    if role_clean == "superadmin":
+        new_role = "superadmin"
+    elif role_clean == "network":
+        new_role = "network"
+    else:
+        new_role = "admin"
 
     # Prevent demoting oneself if you are the current superadmin
     if admin_id == current_id and new_role != "superadmin":
@@ -95,7 +109,7 @@ async def update_admin_role(
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     # Prevent demoting the last remaining active superadmin
-    if target["role"] == "superadmin" and new_role == "admin":
+    if target["role"] == "superadmin" and new_role != "superadmin":
         if AdminUserRepository.count_superadmins() <= 1:
             request.session["flash_error"] = "امکان کاهش نقش وجود ندارد؛ حداقل یک مدیر ارشد فعال در سیستم الزامی است."
             return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)

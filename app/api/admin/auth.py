@@ -24,6 +24,8 @@ templates = Jinja2Templates(directory=str(templates_dir))
 @router.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
     if request.session.get("admin"):
+        if request.session.get("admin_role") == "network":
+            return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
     csrf_token = get_or_create_csrf_token(request)
@@ -88,6 +90,8 @@ async def login_submit(
         request.session["admin_role"] = admin.get("role", "admin")
         request.session["csrf_token"] = generate_csrf_token()
         AdminUserRepository.record_login(admin["id"])
+        if admin.get("role") == "network":
+            return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
     # Fallback check against configured environment credentials (auto-seeds superadmin)

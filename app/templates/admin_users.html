@@ -57,6 +57,12 @@
         border: 1px solid rgba(6, 182, 212, 0.4);
     }
 
+    .role-network {
+        background: rgba(16, 185, 129, 0.16);
+        color: #34d399;
+        border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
     .perm-card {
         background: rgba(13, 17, 26, 0.7);
         border: 1px solid var(--border-subtle);
@@ -206,6 +212,11 @@
                                 <span>👑</span>
                                 <span>مدیر ارشد</span>
                             </span>
+                            {% elif u.role == 'network' %}
+                            <span class="role-capsule role-network">
+                                <span>🌐</span>
+                                <span>پایش شبکه</span>
+                            </span>
                             {% else %}
                             <span class="role-capsule role-admin">
                                 <span>🛡️</span>
@@ -242,12 +253,13 @@
 
                                 <!-- Role Switch Form -->
                                 {% if u.id != current_admin_id %}
-                                <form action="/admin/admins/{{ u.id }}/role" method="post" style="display: inline;" onsubmit='return confirm("آیا از تغییر نقش «" + {{ u.username | tojson }} + "» به «" + (this.role.value === "superadmin" ? "مدیر ارشد" : "مدیر عادی") + "» مطمئن هستید؟");'>
+                                <form action="/admin/admins/{{ u.id }}/role" method="post" style="display: inline;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <input type="hidden" name="role" value="{{ 'admin' if u.role == 'superadmin' else 'superadmin' }}">
-                                    <button type="submit" class="btn btn-secondary btn-xs font-mono" title="{{ 'تنزل به مدیر عادی' if u.role == 'superadmin' else 'ارتقا به مدیر ارشد' }}">
-                                        {{ '⬇️ عادی' if u.role == 'superadmin' else '⬆️ ارشد' }}
-                                    </button>
+                                    <select name="role" onchange="if(confirm('آیا از تغییر نقش «' + {{ u.username | tojson }} + '» اطمینان دارید؟')) this.form.submit(); else this.value='{{ u.role }}';" class="font-mono" style="background: rgba(255,255,255,0.06); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 4px; font-size: 11px; padding: 2px 4px; cursor: pointer;">
+                                        <option value="superadmin" {% if u.role == 'superadmin' %}selected{% endif %}>👑 ارشد</option>
+                                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>🛡️ عادی</option>
+                                        <option value="network" {% if u.role == 'network' %}selected{% endif %}>🌐 پایش شبکه</option>
+                                    </select>
                                 </form>
                                 {% endif %}
 
@@ -296,6 +308,7 @@
                     <select id="new_role" name="role" required style="width: 100%;">
                         <option value="admin" selected>🛡️ مدیر عادی (مدیریت اکانت‌ها و کش)</option>
                         <option value="superadmin">👑 مدیر ارشد (دسترسی کامل و مدیریت سیستم)</option>
+                        <option value="network">🌐 پایش شبکه (فقط پایش دمای سخت‌افزار در /temperature)</option>
                     </select>
                 </div>
 
@@ -329,6 +342,20 @@
                         <li>صفر کردن کل توکن‌های مصرف‌شده (Total Usage)</li>
                         <li>همگام‌سازی و تغییر وضعیت مدل‌های سرور</li>
                         <li>مدیریت مدیران دیگر یا ارتقای نقش خود</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="perm-card">
+                <strong style="color: #34d399;">🌐 پایش شبکه (Network Monitor)</strong>
+                <ul class="perm-list">
+                    <li>مشاهده گیج گرافیکی و برخط دمای GPU در مسیر /temperature</li>
+                    <li>استعلام زنده دمای سخت‌افزار بدون امکان دیدن سایر داده‌ها</li>
+                </ul>
+                <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
+                    <ul class="perm-list forbidden">
+                        <li>فاقد دسترسی به پنل ادمین (/admin)، کلیدها و مدل‌ها</li>
+                        <li>فاقد دسترسی به گزارش‌های مصرف، لاگ‌ها و مدیریت کش</li>
                     </ul>
                 </div>
             </div>

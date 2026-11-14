@@ -13,6 +13,7 @@ except ImportError:
 
 from .api.admin.router import admin_router
 from .api.health import router as health_router
+from .api.temperature import router as temperature_router
 from .api.user_dashboard import router as user_dashboard_router
 from .api.v1.router import v1_router
 from .config import settings
@@ -137,6 +138,7 @@ def create_app() -> FastAPI:
     application.include_router(v1_router)
     application.include_router(admin_router)
     application.include_router(user_dashboard_router)
+    application.include_router(temperature_router)
 
     return application
 

@@ -16,9 +16,15 @@ class AdminUserRepository:
         is_active: bool = True,
         db_path: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Create a new admin user with hashed password and role ('superadmin' or 'admin')."""
+        """Create a new admin user with hashed password and role ('superadmin', 'admin', or 'network')."""
         clean_user = username.strip()
-        clean_role = "superadmin" if role.strip().lower() == "superadmin" else "admin"
+        role_lower = role.strip().lower()
+        if role_lower == "superadmin":
+            clean_role = "superadmin"
+        elif role_lower == "network":
+            clean_role = "network"
+        else:
+            clean_role = "admin"
         now = utcnow_iso()
         pwd_hash = hash_password(password)
 
@@ -70,7 +76,13 @@ class AdminUserRepository:
 
     @staticmethod
     def update_role(user_id: int, role: str, db_path: Optional[str] = None) -> bool:
-        clean_role = "superadmin" if role.strip().lower() == "superadmin" else "admin"
+        role_lower = role.strip().lower()
+        if role_lower == "superadmin":
+            clean_role = "superadmin"
+        elif role_lower == "network":
+            clean_role = "network"
+        else:
+            clean_role = "admin"
         with get_db_connection(db_path) as db:
             cur = db.execute(
                 "UPDATE admin_users SET role = ? WHERE id = ?",
