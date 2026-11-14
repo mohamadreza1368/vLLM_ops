@@ -123,14 +123,14 @@ class FallbackSessionMiddleware:
         self.https_only = https_only
 
     def _sign(self, data: bytes) -> bytes:
-        sig = hmac.new(self.secret_key, data, hashlib.sha256).digest()
+        sig = hmac.new(self.secret_key, data, hashlib.sha256).hexdigest().encode("ascii")
         return base64.urlsafe_b64encode(data + b"." + sig)
 
     def _unsign(self, token: bytes) -> bytes | None:
         try:
             decoded = base64.urlsafe_b64decode(token)
             data, sig = decoded.rsplit(b".", 1)
-            expected_sig = hmac.new(self.secret_key, data, hashlib.sha256).digest()
+            expected_sig = hmac.new(self.secret_key, data, hashlib.sha256).hexdigest().encode("ascii")
             if hmac.compare_digest(sig, expected_sig):
                 return data
         except Exception:

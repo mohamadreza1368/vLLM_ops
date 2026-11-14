@@ -33,6 +33,10 @@ class TestRBAC(unittest.TestCase):
             pass
 
     def _login(self, username: str, password: str):
+        from app.core.security import reset_failed_login
+        reset_failed_login("testclient")
+        reset_failed_login("127.0.0.1")
+
         client = TestClient(self.app)
         res_get = client.get("/admin/login")
         m = re.search(r'name="csrf_token"\s+value="([^"]+)"', res_get.text)
