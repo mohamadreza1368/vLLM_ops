@@ -27,9 +27,10 @@ async def list_admins_page(request: Request):
             "request": request,
             "csrf_token": csrf_token,
             "admins": admins,
+            "admin_users": admins,
             "current_admin_id": current_admin_id,
-            "flash_success": request.session.pop("flash_success", None),
-            "flash_error": request.session.pop("flash_error", None),
+            "msg": request.session.pop("flash_success", None),
+            "error": request.session.pop("flash_error", None),
         },
     )
 

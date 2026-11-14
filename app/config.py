@@ -40,7 +40,10 @@ class Settings:
     def vllm_base_url(self) -> str:
         custom_url = os.getenv("VLLM_BASE_URL")
         if custom_url:
-            return custom_url.rstrip("/")
+            clean = custom_url.strip().rstrip("/")
+            if not clean.startswith(("http://", "https://")):
+                clean = f"http://{clean}"
+            return clean
         return f"http://127.0.0.1:{self.vllm_port}"
 
     @property

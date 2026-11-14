@@ -19,7 +19,7 @@ services:
       LD_PRELOAD: ${LD_PRELOAD:-/usr/lib/x86_64-linux-gnu/libjemalloc.so.2}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
       TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-0}
-      HF_ENDPOINT: ${HF_ENDPOINT:-}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://huggingface.co}
       HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
       HF_TOKEN: ${HF_TOKEN:-}
       VLLM_LOGGING_LEVEL: ${VLLM_LOGGING_LEVEL:-INFO}

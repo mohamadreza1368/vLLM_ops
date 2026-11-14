@@ -19,32 +19,31 @@ class TestRBAC(unittest.TestCase):
         self.db_path = self.temp_file.name
         init_db(self.db_path)
 
-        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
-            self.app = create_app()
-            self.client = TestClient(self.app)
+        self.env_patch = patch.dict(os.environ, {"DATABASE_PATH": self.db_path})
+        self.env_patch.start()
+        self.app = create_app()
+        self.client = TestClient(self.app)
 
     def tearDown(self):
         _login_failures.clear()
+        self.env_patch.stop()
         try:
             os.remove(self.db_path)
         except OSError:
             pass
 
     def _login(self, username: str, password: str):
-        self.client.cookies.clear()
-        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
-            res_get = self.client.get("/admin/login")
-            m = re.search(r'name="csrf_token"\s+value="([^"]+)"', res_get.text)
-            token = m.group(1) if m else ""
-            res = self.client.post(
-                "/admin/login",
-                data={"username": username, "password": password, "csrf_token": token},
-                follow_redirects=False,
-            )
-            if res.status_code != 303:
-                m_err = re.search(r'class="alert[^"]*"[^>]*>(.*?)</div>', res.text, re.DOTALL)
-                print(f"\nLOGIN FAILED FOR {username}: status={res.status_code}, error={m_err.group(1).strip() if m_err else 'NO ALERT'}")
-            return res
+        client = TestClient(self.app)
+        res_get = client.get("/admin/login")
+        m = re.search(r'name="csrf_token"\s+value="([^"]+)"', res_get.text)
+        token = m.group(1) if m else ""
+        res_post = client.post(
+            "/admin/login",
+            data={"username": username, "password": password, "csrf_token": token},
+            follow_redirects=False,
+        )
+        self.client = client
+        return res_post
 
     def test_admin_user_repository_crud(self):
         # Default superadmin should be seeded
