@@ -15,7 +15,7 @@ services:
 
     environment:
       VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
-      PYTORCH_CUDA_ALLOC_CONF: "expandable_segments:True"
+      # PYTORCH_CUDA_ALLOC_CONF is omitted because expandable_segments:True is incompatible with SimpleCPUOffloadConnector pinned memory
       LD_PRELOAD: ${LD_PRELOAD:-}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
       TRANSFORMERS_OFFLINE: ${TRANSFORMERS_OFFLINE:-0}

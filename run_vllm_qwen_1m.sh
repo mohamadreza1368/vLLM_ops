@@ -7,7 +7,8 @@ set -e
 # ==============================================================================
 
 export VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
-export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
+# PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True" is omitted because it breaks SimpleCPUOffloadConnector pinned memory
+# export PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True"
 
 # Check and activate jemalloc if present on host / container to eliminate memory fragmentation
 if [ -f /usr/lib/x86_64-linux-gnu/libjemalloc.so.2 ]; then
