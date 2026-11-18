@@ -34,7 +34,7 @@ exec vllm serve "${MODEL_NAME}" \
   --enable-auto-tool-choice \
   --tool-call-parser qwen3_coder \
   --reasoning-parser qwen3 \
-  --mm-encoder-tp-mode data \
+  --enable-prefix-caching \
   --disable-log-stats \
   --max-num-seqs "${MAX_NUM_SEQS}" \
   --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}' \

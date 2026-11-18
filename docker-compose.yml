@@ -53,8 +53,7 @@ services:
       - qwen3_coder
       - --reasoning-parser
       - qwen3
-      - --mm-encoder-tp-mode
-      - data
+      - --enable-prefix-caching
       - --disable-log-stats
       - --max-num-seqs
       - "${MAX_NUM_SEQS:-32}"
