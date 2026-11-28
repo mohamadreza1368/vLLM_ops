@@ -6,7 +6,7 @@
 [![vLLM](https://img.shields.io/badge/inference-vLLM-blue.svg)](https://github.com/vllm-project/vllm)
 [![FastAPI](https://img.shields.io/badge/gateway-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20v1%20Compatible-412991.svg)](https://platform.openai.com/docs/api-reference)
-[![Tests](https://img.shields.io/badge/tests-103%20passed-success.svg)](https://docs.pytest.org/)
+[![Tests](https://img.shields.io/badge/tests-104%20passed-success.svg)](https://docs.pytest.org/)
 
 **Convertor vLLM** is an enterprise-grade API Gateway, Hardware Observability, and Governance Platform designed to front high-throughput **vLLM** inference servers. It bridges autonomous AI coding agents (such as **Cline**, **Cursor**, **Roo Code**, **Mimo**, **LangChain**, and **LlamaIndex**) and production clients directly to your local GPU-accelerated LLMs.
 

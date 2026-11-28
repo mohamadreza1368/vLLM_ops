@@ -40,6 +40,8 @@ class ChatCompletionRequest(BaseModel):
     top_p: Optional[float] = None
     max_tokens: Optional[int] = Field(default=None, alias="max_tokens")
     max_completion_tokens: Optional[int] = Field(default=None, alias="max_completion_tokens")
+    reasoning_effort: Optional[str] = None
+    chat_template_kwargs: Optional[Dict[str, Any]] = None
     seed: Optional[int] = None
     stop: Optional[Union[str, List[str]]] = None
     presence_penalty: Optional[float] = None

@@ -193,6 +193,58 @@ class TestAPI(unittest.TestCase):
         finally:
             self.app.dependency_overrides.pop(admin_required, None)
 
+    def test_reasoning_effort_normalization_for_qwen(self):
+        """Verify OpenAI reasoning_effort 'high' is mapped to 'xhigh' to satisfy Qwen Jinja chat template."""
+        from app.services.message_normalizer import normalize_reasoning_effort, prepare_payload
+        from app.schemas.openai import ChatCompletionRequest
+
+        # Direct function test
+        self.assertEqual(normalize_reasoning_effort("high"), "xhigh")
+        self.assertEqual(normalize_reasoning_effort("x-high"), "xhigh")
+        self.assertEqual(normalize_reasoning_effort("MAX"), "xhigh")
+        self.assertEqual(normalize_reasoning_effort("medium"), "medium")
+        self.assertEqual(normalize_reasoning_effort("low"), "low")
+        self.assertIsNone(normalize_reasoning_effort("none"))
+        self.assertIsNone(normalize_reasoning_effort(None))
+
+        # Payload preparation test
+        req = ChatCompletionRequest(
+            model="Qwen/Qwen3.8-27B",
+            messages=[{"role": "user", "content": "hello"}],
+            reasoning_effort="high",
+            chat_template_kwargs={"reasoning_effort": "high"},
+        )
+        p = prepare_payload(req)
+        self.assertEqual(p["reasoning_effort"], "xhigh")
+        self.assertEqual(p["chat_template_kwargs"]["reasoning_effort"], "xhigh")
+
+        # Live endpoint test through client
+        raw_key, rec = ApiKeyRepository.create("ReasoningTester", db_path=self.db_path)
+        mock_vllm_response = {
+            "id": "chatcmpl-reasoning",
+            "object": "chat.completion",
+            "created": 1700000000,
+            "model": "Qwen/Qwen3.8-27B",
+            "choices": [{"index": 0, "message": {"role": "assistant", "content": "Reasoning OK"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
+        }
+
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
+             patch("app.services.vllm_client.VLLMClient.chat_completion", AsyncMock(return_value=mock_vllm_response)) as mock_chat:
+
+            headers = {"Authorization": f"Bearer {raw_key}"}
+            payload = {
+                "model": "Qwen/Qwen3.8-27B",
+                "messages": [{"role": "user", "content": "solve this math problem"}],
+                "reasoning_effort": "high",
+            }
+            response = self.client.post("/v1/chat/completions", headers=headers, json=payload)
+            self.assertEqual(response.status_code, 200)
+
+            # Ensure 'high' was normalized to 'xhigh' before calling vLLM
+            forwarded_payload = mock_chat.call_args[0][0]
+            self.assertEqual(forwarded_payload.get("reasoning_effort"), "xhigh")
+
 
 if __name__ == "__main__":
     unittest.main()

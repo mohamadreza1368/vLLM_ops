@@ -114,6 +114,23 @@ def extract_messages_dict(messages: List[Any]) -> List[Dict[str, Any]]:
     return [normalize_message(msg) for msg in messages]
 
 
+def normalize_reasoning_effort(val: Any) -> Optional[str]:
+    """
+    Map OpenAI reasoning_effort ('low', 'medium', 'high') to Qwen/vLLM template values.
+    Qwen Jinja chat template strictly supports: 'xhigh', 'medium', 'low'.
+    Passing standard OpenAI 'high' causes jinja2.exceptions.TemplateError: Unexpected reasoning effort high.
+    """
+    if val is None:
+        return None
+    s = str(val).strip().lower()
+    if s in ("high", "x-high", "x_high", "very_high", "very-high", "max"):
+        return "xhigh"
+    if s in ("low", "medium", "xhigh"):
+        return s
+    # If invalid or disabled, return None so it is stripped to prevent Jinja crashes
+    return None
+
+
 def prepare_payload(req: ChatCompletionRequest, stream: bool = False) -> Dict[str, Any]:
     """Convert ChatCompletionRequest Pydantic model into OpenAI-standard request dictionary."""
     payload = req.model_dump(exclude_none=True)
@@ -150,6 +167,51 @@ def prepare_payload(req: ChatCompletionRequest, stream: bool = False) -> Dict[st
         payload.pop("tools", None)
     if "tool_choice" in payload and (not payload["tool_choice"] or payload["tool_choice"] is None):
         payload.pop("tool_choice", None)
+
+    # 1. Normalize reasoning_effort (OpenAI 'high' -> Qwen 'xhigh' to prevent Jinja TemplateError)
+    if "reasoning_effort" in payload:
+        norm_effort = normalize_reasoning_effort(payload["reasoning_effort"])
+        if norm_effort is not None:
+            payload["reasoning_effort"] = norm_effort
+        else:
+            payload.pop("reasoning_effort", None)
+
+    # 2. Normalize chat_template_kwargs if passed by client or gateway
+    if "chat_template_kwargs" in payload:
+        if isinstance(payload["chat_template_kwargs"], dict):
+            ctk = payload["chat_template_kwargs"]
+            if "reasoning_effort" in ctk:
+                norm_effort = normalize_reasoning_effort(ctk["reasoning_effort"])
+                if norm_effort is not None:
+                    ctk["reasoning_effort"] = norm_effort
+                else:
+                    ctk.pop("reasoning_effort", None)
+        elif isinstance(payload["chat_template_kwargs"], str):
+            try:
+                import json
+                parsed_ctk = json.loads(payload["chat_template_kwargs"])
+                if isinstance(parsed_ctk, dict):
+                    if "reasoning_effort" in parsed_ctk:
+                        norm_effort = normalize_reasoning_effort(parsed_ctk["reasoning_effort"])
+                        if norm_effort is not None:
+                            parsed_ctk["reasoning_effort"] = norm_effort
+                        else:
+                            parsed_ctk.pop("reasoning_effort", None)
+                    payload["chat_template_kwargs"] = parsed_ctk
+            except Exception:
+                pass
+
+    # 3. Handle Anthropic-style or boolean thinking parameter
+    if "thinking" in payload:
+        thinking_val = payload.pop("thinking", None)
+        if isinstance(thinking_val, bool):
+            payload.setdefault("chat_template_kwargs", {})["enable_thinking"] = thinking_val
+        elif isinstance(thinking_val, dict):
+            t_type = str(thinking_val.get("type", "")).lower()
+            if t_type == "disabled":
+                payload.setdefault("chat_template_kwargs", {})["enable_thinking"] = False
+            elif t_type == "enabled":
+                payload.setdefault("chat_template_kwargs", {})["enable_thinking"] = True
 
     return payload
 
