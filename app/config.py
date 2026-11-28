@@ -180,8 +180,15 @@ class Settings:
         return os.getenv("REASONING_PARSER", "qwen3").strip()
 
     @property
+    def enable_thinking(self) -> bool:
+        return os.getenv("ENABLE_THINKING", "false").lower() in ("true", "1", "yes")
+
+    @property
     def default_chat_template_kwargs(self) -> str:
-        return os.getenv("DEFAULT_CHAT_TEMPLATE_KWARGS", '{"enable_thinking": false}').strip()
+        custom = os.getenv("DEFAULT_CHAT_TEMPLATE_KWARGS")
+        if custom:
+            return custom.strip()
+        return f'{{"enable_thinking": {"true" if self.enable_thinking else "false"}}}'
 
     @property
     def session_secret(self) -> str:

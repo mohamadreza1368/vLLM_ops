@@ -63,7 +63,7 @@ services:
       - --reasoning-parser
       - "${REASONING_PARSER:-qwen3}"
       - --default-chat-template-kwargs
-      - '${DEFAULT_CHAT_TEMPLATE_KWARGS:-{"enable_thinking": false}}'
+      - '{"enable_thinking": ${ENABLE_THINKING:-false}}'
       - --disable-log-stats
       - --max-num-seqs
       - "${MAX_NUM_SEQS:-32}"
