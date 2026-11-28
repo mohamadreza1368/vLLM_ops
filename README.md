@@ -6,7 +6,7 @@
 [![vLLM](https://img.shields.io/badge/inference-vLLM-blue.svg)](https://github.com/vllm-project/vllm)
 [![FastAPI](https://img.shields.io/badge/gateway-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20v1%20Compatible-412991.svg)](https://platform.openai.com/docs/api-reference)
-[![Tests](https://img.shields.io/badge/tests-98%20passed-success.svg)](https://docs.pytest.org/)
+[![Tests](https://img.shields.io/badge/tests-100%20passed-success.svg)](https://docs.pytest.org/)
 
 **Convertor vLLM** is an enterprise-grade API Gateway, Hardware Observability, and Governance Platform designed to front high-throughput **vLLM** inference servers. It bridges autonomous AI coding agents (such as **Cline**, **Cursor**, **Roo Code**, **Mimo**, **LangChain**, and **LlamaIndex**) and production clients directly to your local GPU-accelerated LLMs.
 
@@ -188,8 +188,10 @@ The gateway supports three distinct administrative user tiers managed by Super A
 | `REASONING_MODELS` | `qwen,deepseek,r1,qwq,...` | Comma-separated identifiers for chain-of-thought models |
 | `VLLM_PORT` | `8005` | Internal port exposed by the vLLM engine |
 | `GATEWAY_PORT` | `8080` | Port exposed by Convertor Gateway |
-| `ADMIN_USERNAME` | `admin` | Initial Super Admin username |
-| `ADMIN_PASSWORD` | `admin123456` | Initial Super Admin password |
+| `SUPERADMIN_USERNAME` | `superadmin` | Initial Super Admin username (full system control & RBAC) |
+| `SUPERADMIN_PASSWORD` | `superadmin123456` | Initial Super Admin password |
+| `ADMIN_USERNAME` | `admin` | Initial Regular Admin username (keys, models & quota management) |
+| `ADMIN_PASSWORD` | `admin123456` | Initial Regular Admin password |
 | `SESSION_SECRET` | `...` | Secret key for encrypted session cookies |
 | `ENABLE_PROMPT_CACHE` | `true` | Enable exact prompt matching cache |
 | `ENABLE_SEMANTIC_CACHE` | `true` | Enable vector semantic prompt cache |

@@ -116,6 +116,14 @@ class Settings:
         return str(default_dir / "Data.db")
 
     @property
+    def superadmin_username(self) -> str:
+        return os.getenv("SUPERADMIN_USERNAME") or os.getenv("ADMIN_USERNAME", "superadmin")
+
+    @property
+    def superadmin_password(self) -> str:
+        return os.getenv("SUPERADMIN_PASSWORD") or os.getenv("ADMIN_PASSWORD", "superadmin123456")
+
+    @property
     def admin_username(self) -> str:
         return os.getenv("ADMIN_USERNAME", "admin")
 

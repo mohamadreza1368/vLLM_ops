@@ -8,9 +8,9 @@ from fastapi.templating import Jinja2Templates
 from ...db.repositories.admin_users import AdminUserRepository
 from ..deps import get_or_create_csrf_token, superadmin_required, verify_csrf_token_form
 
+from ...core.templates import templates
+
 router = APIRouter(dependencies=[Depends(superadmin_required)])
-templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
-templates = Jinja2Templates(directory=str(templates_dir))
 
 
 @router.get("/admins", response_class=HTMLResponse)

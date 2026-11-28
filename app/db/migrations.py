@@ -211,20 +211,35 @@ def init_db(db_path: str | None = None) -> None:
     except Exception as exc:
         print(f"[Convertot Recovery] Auto-restore notice: {exc}")
 
-    # Auto-seed default superadmin account if no admin accounts exist
+    # Auto-seed default superadmin & admin accounts if not present
     try:
         from ..core.security import hash_password
         with get_db_connection(target_path) as db:
-            row = db.execute("SELECT COUNT(*) as cnt FROM admin_users").fetchone()
-            if row and row["cnt"] == 0:
-                admin_user = settings.admin_username or "admin"
-                admin_pass = settings.admin_password or "admin123456"
+            # 1. Super Admin
+            super_user = (settings.superadmin_username or "superadmin").strip()
+            super_pass = settings.superadmin_password or "superadmin123456"
+            super_row = db.execute("SELECT id FROM admin_users WHERE username = ?", (super_user,)).fetchone()
+            if not super_row:
                 db.execute(
                     """
                     INSERT INTO admin_users (username, password_hash, role, is_active, created_at)
                     VALUES (?, ?, 'superadmin', 1, ?)
                     """,
-                    (admin_user, hash_password(admin_pass), utcnow_iso()),
+                    (super_user, hash_password(super_pass), utcnow_iso()),
                 )
+
+            # 2. Regular Admin (if distinct username from superadmin)
+            reg_user = (settings.admin_username or "admin").strip()
+            reg_pass = settings.admin_password or "admin123456"
+            if reg_user != super_user:
+                reg_row = db.execute("SELECT id FROM admin_users WHERE username = ?", (reg_user,)).fetchone()
+                if not reg_row:
+                    db.execute(
+                        """
+                        INSERT INTO admin_users (username, password_hash, role, is_active, created_at)
+                        VALUES (?, ?, 'admin', 1, ?)
+                        """,
+                        (reg_user, hash_password(reg_pass), utcnow_iso()),
+                    )
     except Exception as exc:
         print(f"[Convertot Admin] Auto-seed notice: {exc}")

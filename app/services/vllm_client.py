@@ -74,11 +74,11 @@ class VLLMClient:
 
     async def start(self) -> None:
         """Initialize shared HTTP connection pool."""
-        if self._client is None or self._client.is_closed:
-            self._client = self._create_client(self.base_url)
+        self._get_client()
 
     async def close(self) -> None:
         """Gracefully close HTTP connection pool."""
+        self._bound_loop = None
         if self._client is not None and not self._client.is_closed:
             await self._client.aclose()
             self._client = None
@@ -91,6 +91,7 @@ class VLLMClient:
         """
         old_client = self._client
         self._client = None
+        self._bound_loop = None
         if old_client is not None:
             try:
                 if not old_client.is_closed:
@@ -111,13 +112,20 @@ class VLLMClient:
 
     def _get_client(self) -> httpx.AsyncClient:
         current_base = (self._custom_base_url or settings.vllm_base_url).rstrip("/")
+        try:
+            current_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            current_loop = None
+
         if self._client is not None and not self._client.is_closed:
-            if str(self._client.base_url).rstrip("/") != current_base:
+            # Recreate client if running event loop changed or base URL changed
+            if getattr(self, "_bound_loop", None) is not current_loop or str(self._client.base_url).rstrip("/") != current_base:
                 self._client = None
 
         if self._client is None or self._client.is_closed:
             self.base_url = current_base
             self._client = self._create_client(self.base_url)
+            self._bound_loop = current_loop
         return self._client
 
     async def check_health(self) -> bool:
@@ -134,14 +142,15 @@ class VLLMClient:
         """
         client = self._get_client()
         try:
-            response = await client.get("/health", timeout=6.0)
+            probe_timeout = httpx.Timeout(2.0, connect=1.5)
+            response = await client.get("/health", timeout=probe_timeout)
             if response.status_code == 200:
                 return "healthy"
             elif response.status_code == 503:
                 return "loading"
             elif response.status_code == 404:
                 # Fallback for vLLM endpoints that expose /v1/models instead of /health
-                models_res = await client.get("/v1/models", timeout=6.0)
+                models_res = await client.get("/v1/models", timeout=probe_timeout)
                 if models_res.status_code == 200:
                     return "healthy"
             return "offline"
@@ -177,7 +186,8 @@ class VLLMClient:
         """Fetch active models from vLLM standard GET /v1/models."""
         try:
             client = self._get_client()
-            response = await client.get("/v1/models", timeout=2.0)
+            probe_timeout = httpx.Timeout(2.0, connect=1.5)
+            response = await client.get("/v1/models", timeout=probe_timeout)
             response.raise_for_status()
             data = response.json()
             return data.get("data", [])
@@ -547,20 +557,8 @@ async def get_all_backends_status(force: bool = False, wait_for_probe: bool = Tr
     # If caller requested instant return (e.g. initial HTML page rendering):
     if not wait_for_probe:
         if _backends_status_cache["data"] is not None:
-            # Trigger background refresh if stale
-            try:
-                loop = asyncio.get_running_loop()
-                loop.create_task(get_all_backends_status(force=True, wait_for_probe=True))
-            except Exception:
-                pass
             return _backends_status_cache["data"]
-        else:
-            try:
-                loop = asyncio.get_running_loop()
-                loop.create_task(get_all_backends_status(force=True, wait_for_probe=True))
-            except Exception:
-                pass
-            return get_default_backends_status()
+        return get_default_backends_status()
 
     qwen = get_vllm_client()
     q_port = _extract_port(qwen.base_url, settings.vllm_port)

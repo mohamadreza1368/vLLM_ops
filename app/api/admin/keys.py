@@ -7,15 +7,13 @@ from fastapi.templating import Jinja2Templates
 
 from ...core.formatters import format_compact
 from ...core.rate_limiter import rate_limiter
+from ...core.templates import templates
 from ...db.repositories.api_keys import ApiKeyRepository
 from ...db.repositories.logs import LogRepository
 from ...db.repositories.models import ModelRepository
 from ..deps import admin_required, get_or_create_csrf_token, superadmin_required, verify_csrf_token_form
 
 router = APIRouter(dependencies=[Depends(admin_required)])
-templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
-templates = Jinja2Templates(directory=str(templates_dir))
-templates.env.filters["compact"] = format_compact
 
 
 @router.post("/keys")

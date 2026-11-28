@@ -201,8 +201,11 @@ class TestRBAC(unittest.TestCase):
              patch("app.api.admin.admins.verify_csrf_token_form", AsyncMock(return_value=None)), \
              patch("app.api.admin.keys.verify_csrf_token_form", AsyncMock(return_value=None)):
 
-            # Login with default superadmin
-            login_res = self._login("admin", "admin123456")
+            # Login with superadmin
+            from app.config import settings
+            super_user = settings.superadmin_username
+            super_pass = settings.superadmin_password
+            login_res = self._login(super_user, super_pass)
             self.assertEqual(login_res.status_code, 303)
 
             # 1. View /admin/admins
@@ -231,7 +234,7 @@ class TestRBAC(unittest.TestCase):
             self.assertIsNone(ApiKeyRepository.get_by_id(key_rec["id"], db_path=self.db_path))
 
             # 4. Superadmin cannot delete self
-            cur_admin = AdminUserRepository.get_by_username("admin", db_path=self.db_path)
+            cur_admin = AdminUserRepository.get_by_username(super_user, db_path=self.db_path)
             del_self_res = self.client.post(
                 f"/admin/admins/{cur_admin['id']}/delete",
                 follow_redirects=False,
@@ -239,6 +242,68 @@ class TestRBAC(unittest.TestCase):
             self.assertEqual(del_self_res.status_code, 303)
             # Admin still exists
             self.assertIsNotNone(AdminUserRepository.get_by_id(cur_admin["id"], db_path=self.db_path))
+
+    def test_env_configured_superadmin_and_admin_seeding(self):
+        """Verify both SUPERADMIN_USERNAME and ADMIN_USERNAME from .env are seeded and authenticated."""
+        custom_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False).name
+        try:
+            with patch.dict(os.environ, {
+                "DATABASE_PATH": custom_db,
+                "SUPERADMIN_USERNAME": "lead_super",
+                "SUPERADMIN_PASSWORD": "SuperPass456!",
+                "ADMIN_USERNAME": "regular_admin",
+                "ADMIN_PASSWORD": "AdminPass789!",
+            }):
+                init_db(custom_db)
+                super_user = AdminUserRepository.authenticate("lead_super", "SuperPass456!", db_path=custom_db)
+                self.assertIsNotNone(super_user)
+                self.assertEqual(super_user["role"], "superadmin")
+
+                reg_user = AdminUserRepository.authenticate("regular_admin", "AdminPass789!", db_path=custom_db)
+                self.assertIsNotNone(reg_user)
+                self.assertEqual(reg_user["role"], "admin")
+        finally:
+            try:
+                os.remove(custom_db)
+            except OSError:
+                pass
+
+    def test_7day_paired_demand_chart_metrics(self):
+        """Verify 7-day demand stats generate 7 consecutive days with dynamic request & token heights."""
+        from app.db.repositories.logs import LogRepository
+        from app.core.templates import templates
+
+        custom_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False).name
+        try:
+            init_db(custom_db)
+            raw_key, k = ApiKeyRepository.create("ChartTester", db_path=custom_db)
+            LogRepository.create(
+                api_key_id=k["id"],
+                endpoint="/v1/chat/completions",
+                model="qwen",
+                prompt="Test prompt",
+                prompt_tokens=50,
+                completion_tokens=150,
+                total_tokens=200,
+                db_path=custom_db,
+            )
+
+            stats = LogRepository.get_daily_stats(days=7, db_path=custom_db)
+            self.assertEqual(len(stats), 7)
+            today_stat = stats[-1]
+            self.assertEqual(today_stat["count"], 1)
+            self.assertEqual(today_stat["tokens"], 200)
+            self.assertEqual(today_stat["requests_height_px"], 82)
+            self.assertEqual(today_stat["tokens_height_px"], 82)
+
+            # Test template compilation & rendering with paired bars
+            t = templates.get_template("admin.html")
+            self.assertIsNotNone(t)
+        finally:
+            try:
+                os.remove(custom_db)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":

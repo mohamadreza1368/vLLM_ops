@@ -8,13 +8,11 @@ from ...core.formatters import format_compact
 from ...core.metadata_cache import metadata_cache
 from ...core.rate_limiter import rate_limiter
 from ...core.semantic_cache import semantic_cache
+from ...core.templates import templates
 from ...services.dashboard_service import DashboardService
 from ..deps import admin_required, get_or_create_csrf_token, verify_csrf_token_form
 
 router = APIRouter(dependencies=[Depends(admin_required)])
-templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
-templates = Jinja2Templates(directory=str(templates_dir))
-templates.env.filters["compact"] = format_compact
 
 
 @router.get("/", response_class=HTMLResponse)

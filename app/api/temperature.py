@@ -15,12 +15,11 @@ from ..core.security import (
     verify_password,
 )
 from ..db.repositories.admin_users import AdminUserRepository
+from ..core.templates import templates
 from ..services.gpu_service import get_gpu_temperature
 from .deps import get_or_create_csrf_token, temperature_viewer_required, verify_csrf_token_form
 
 router = APIRouter(tags=["temperature"])
-templates_dir = Path(__file__).resolve().parent.parent / "templates"
-templates = Jinja2Templates(directory=str(templates_dir))
 
 
 @router.get("/temperature", response_class=HTMLResponse)
@@ -135,18 +134,21 @@ async def temperature_login_submit(
         return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
 
     # Fallback to configured environment credentials
-    valid_env_user = secrets.compare_digest(username.strip(), settings.admin_username)
-    valid_env_pass = verify_password(password, settings.admin_password)
-    if valid_env_user and valid_env_pass:
-        db_admin = AdminUserRepository.get_by_username(settings.admin_username)
+    clean_user = username.strip()
+    is_super = secrets.compare_digest(clean_user, settings.superadmin_username) and verify_password(password, settings.superadmin_password)
+    is_admin = secrets.compare_digest(clean_user, settings.admin_username) and verify_password(password, settings.admin_password)
+    if is_super or is_admin:
+        matched_user = settings.superadmin_username if is_super else settings.admin_username
+        fallback_role = "superadmin" if is_super else "admin"
+        db_admin = AdminUserRepository.get_by_username(matched_user)
         admin_id = db_admin["id"] if db_admin else 1
-        admin_role = db_admin.get("role", "superadmin") if db_admin else "superadmin"
+        admin_role = db_admin.get("role", fallback_role) if db_admin else fallback_role
 
         reset_failed_login(client_ip)
         request.session.clear()
         request.session["admin"] = True
         request.session["admin_id"] = admin_id
-        request.session["admin_username"] = settings.admin_username
+        request.session["admin_username"] = matched_user
         request.session["admin_role"] = admin_role
         request.session["csrf_token"] = generate_csrf_token()
         return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)

@@ -14,10 +14,9 @@ from ..deps import (
     verify_csrf_token_form,
 )
 
+from ...core.templates import templates
+
 router = APIRouter(dependencies=[Depends(admin_required)])
-templates_dir = Path(__file__).resolve().parent.parent.parent / "templates"
-templates = Jinja2Templates(directory=str(templates_dir))
-templates.env.filters["compact"] = format_compact
 
 
 @router.get("/logs/{log_id}", response_class=HTMLResponse)

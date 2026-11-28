@@ -127,6 +127,8 @@ services:
 
       REASONING_MODELS: ${REASONING_MODELS:-qwen,deepseek,r1,qwq,reasoning,thinking,thought,cot}
 
+      SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:-superadmin}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-superadmin123456}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
       SESSION_SECRET: ${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}

@@ -241,7 +241,35 @@ class LogRepository:
                 """,
                 (f"-{days} days",),
             ).fetchall()
-            res = [dict(r) for r in rows]
+            row_map = {r["day"]: dict(r) for r in rows if r["day"]}
+
+            from datetime import datetime, timedelta, timezone
+            now_utc = datetime.now(timezone.utc)
+            full_days = [(now_utc - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(days - 1, -1, -1)]
+
+            res = []
+            for d_str in full_days:
+                item = row_map.get(d_str, {
+                    "day": d_str,
+                    "count": 0,
+                    "tokens": 0,
+                    "cached_count": 0,
+                })
+                res.append(item)
+
+            max_requests = max([d["count"] for d in res] + [1])
+            max_tokens = max([d["tokens"] for d in res] + [1])
+
+            # Precalculate dynamic scaled heights (in px) and percentages for crisp, reliable UI rendering
+            for d in res:
+                c = d["count"]
+                t = d["tokens"]
+                d["requests_pct"] = round((c / max_requests) * 100, 1) if max_requests else 0
+                d["tokens_pct"] = round((t / max_tokens) * 100, 1) if max_tokens else 0
+                # Scale between 4px (min visible line) and 82px (full chart height)
+                d["requests_height_px"] = max(4, int((c / max_requests) * 82)) if c > 0 else 3
+                d["tokens_height_px"] = max(4, int((t / max_tokens) * 82)) if t > 0 else 3
+
             cls._set_cached_stat(cache_key, res)
             return res
 
