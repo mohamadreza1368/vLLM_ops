@@ -128,7 +128,19 @@ async def temperature_login_submit(
         request.session["admin"] = True
         request.session["admin_id"] = admin_user["id"]
         request.session["admin_username"] = admin_user["username"]
-        request.session["admin_role"] = admin_user.get("role", "network")
+
+        role = admin_user.get("role", "network")
+        if secrets.compare_digest(admin_user["username"], settings.superadmin_username):
+            role = "superadmin"
+        elif secrets.compare_digest(admin_user["username"], settings.admin_username):
+            role = "admin"
+        elif secrets.compare_digest(admin_user["username"], settings.temperature_username):
+            role = "network"
+
+        if admin_user.get("role") != role:
+            AdminUserRepository.update_role(admin_user["id"], role)
+
+        request.session["admin_role"] = role
         request.session["csrf_token"] = generate_csrf_token()
         AdminUserRepository.record_login(admin_user["id"])
         return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
@@ -141,17 +153,31 @@ async def temperature_login_submit(
     if is_temp or is_super or is_admin:
         if is_temp:
             matched_user = settings.temperature_username
+            matched_pass = settings.temperature_password
             fallback_role = "network"
         elif is_super:
             matched_user = settings.superadmin_username
+            matched_pass = settings.superadmin_password
             fallback_role = "superadmin"
         else:
             matched_user = settings.admin_username
+            matched_pass = settings.admin_password
             fallback_role = "admin"
 
         db_admin = AdminUserRepository.get_by_username(matched_user)
+        if not db_admin:
+            db_admin = AdminUserRepository.create(
+                username=matched_user,
+                password=matched_pass,
+                role=fallback_role,
+            )
+        else:
+            if db_admin.get("role") != fallback_role:
+                AdminUserRepository.update_role(db_admin["id"], fallback_role)
+            AdminUserRepository.update_password(db_admin["id"], matched_pass)
+
         admin_id = db_admin["id"] if db_admin else 1
-        admin_role = db_admin.get("role", fallback_role) if db_admin else fallback_role
+        admin_role = fallback_role
 
         reset_failed_login(client_ip)
         request.session.clear()

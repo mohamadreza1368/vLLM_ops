@@ -69,7 +69,7 @@
             {% endif %}
         </div>
         <div style="display: flex; gap: 8px;">
-            {% if not key %}
+            {% if not key and request.session.get('admin_role') == 'superadmin' %}
             <form action="/admin/models/sync" method="post" style="display: inline;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <button type="submit" class="btn btn-primary btn-sm">🔄 همگام‌سازی آنی از vLLM</button>
@@ -158,6 +158,7 @@
                         <span class="font-mono" dir="ltr">{{ model.updated_at[:19].replace('T', ' ') if model.updated_at else '-' }}</span>
                     </td>
                     <td style="text-align: center;">
+                        {% if request.session.get('admin_role') == 'superadmin' %}
                         <form action="/admin/models/{{ model.id }}/toggle" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             {% if model.is_enabled %}
@@ -170,6 +171,9 @@
                             </button>
                             {% endif %}
                         </form>
+                        {% else %}
+                        <span class="text-muted" style="font-size: 11px;">🔒 فقط مدیر ارشد</span>
+                        {% endif %}
                     </td>
                 </tr>
                 {% else %}

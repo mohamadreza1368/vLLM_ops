@@ -86,10 +86,23 @@ async def login_submit(
         request.session["admin"] = True
         request.session["admin_id"] = admin["id"]
         request.session["admin_username"] = admin["username"]
-        request.session["admin_role"] = admin.get("role", "admin")
+
+        # Strictly enforce role based on system user definitions
+        role = admin.get("role", "admin")
+        if secrets.compare_digest(admin["username"], settings.superadmin_username):
+            role = "superadmin"
+        elif secrets.compare_digest(admin["username"], settings.admin_username):
+            role = "admin"
+        elif secrets.compare_digest(admin["username"], settings.temperature_username):
+            role = "network"
+
+        if admin.get("role") != role:
+            AdminUserRepository.update_role(admin["id"], role)
+
+        request.session["admin_role"] = role
         request.session["csrf_token"] = generate_csrf_token()
         AdminUserRepository.record_login(admin["id"])
-        if admin.get("role") == "network":
+        if role == "network":
             return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -120,8 +133,13 @@ async def login_submit(
                 password=matched_pass,
                 role=fallback_role,
             )
+        else:
+            if db_admin.get("role") != fallback_role:
+                AdminUserRepository.update_role(db_admin["id"], fallback_role)
+            AdminUserRepository.update_password(db_admin["id"], matched_pass)
+
         admin_id = db_admin["id"] if db_admin else 1
-        admin_role = db_admin.get("role", fallback_role) if db_admin else fallback_role
+        admin_role = fallback_role
 
         reset_failed_login(client_ip)
         request.session.clear()

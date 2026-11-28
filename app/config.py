@@ -117,19 +117,19 @@ class Settings:
 
     @property
     def superadmin_username(self) -> str:
-        return os.getenv("SUPERADMIN_USERNAME") or os.getenv("ADMIN_USERNAME", "superadmin")
+        return (os.getenv("SUPERADMIN_USERNAME") or "superadmin").strip()
 
     @property
     def superadmin_password(self) -> str:
-        return os.getenv("SUPERADMIN_PASSWORD") or os.getenv("ADMIN_PASSWORD", "superadmin123456")
+        return (os.getenv("SUPERADMIN_PASSWORD") or "superadmin123456").strip()
 
     @property
     def admin_username(self) -> str:
-        return os.getenv("ADMIN_USERNAME", "admin")
+        return (os.getenv("ADMIN_USERNAME") or "admin").strip()
 
     @property
     def admin_password(self) -> str:
-        return os.getenv("ADMIN_PASSWORD", "admin123456")
+        return (os.getenv("ADMIN_PASSWORD") or "admin123456").strip()
 
     @property
     def temperature_username(self) -> str:

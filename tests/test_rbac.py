@@ -268,6 +268,57 @@ class TestRBAC(unittest.TestCase):
             except OSError:
                 pass
 
+    def test_legacy_admin_auto_demoted_and_strict_role_separation(self):
+        """Verify that legacy databases with admin set to superadmin are automatically corrected to admin."""
+        from app.db.session import get_db_connection
+        from app.core.security import hash_password
+
+        custom_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False).name
+        try:
+            # 1. Pre-seed DB as if legacy migration ran: 'admin' had role 'superadmin' and old password
+            init_db(custom_db)
+            with get_db_connection(custom_db) as db:
+                db.execute(
+                    "UPDATE admin_users SET role = 'superadmin', password_hash = ? WHERE username = 'admin'",
+                    (hash_password("oldpass123"),),
+                )
+
+            # 2. Start app with env configuration
+            custom_env = {
+                "DATABASE_PATH": custom_db,
+                "SUPERADMIN_USERNAME": "superadmin",
+                "SUPERADMIN_PASSWORD": "superpass123",
+                "ADMIN_USERNAME": "admin",
+                "ADMIN_PASSWORD": "newadminpass123",
+            }
+            with patch.dict(os.environ, custom_env):
+                # Run init_db which should synchronize & correct roles
+                init_db(custom_db)
+
+                # Check admin user in DB
+                admin_row = AdminUserRepository.get_by_username("admin", db_path=custom_db)
+                self.assertIsNotNone(admin_row)
+                self.assertEqual(admin_row["role"], "admin")  # Must be demoted to admin!
+
+                # Check superadmin user in DB
+                super_row = AdminUserRepository.get_by_username("superadmin", db_path=custom_db)
+                self.assertIsNotNone(super_row)
+                self.assertEqual(super_row["role"], "superadmin")
+
+                # Check authentication with new password works
+                authed_admin = AdminUserRepository.authenticate("admin", "newadminpass123", db_path=custom_db)
+                self.assertIsNotNone(authed_admin)
+                self.assertEqual(authed_admin["role"], "admin")
+
+                authed_super = AdminUserRepository.authenticate("superadmin", "superpass123", db_path=custom_db)
+                self.assertIsNotNone(authed_super)
+                self.assertEqual(authed_super["role"], "superadmin")
+        finally:
+            try:
+                os.remove(custom_db)
+            except OSError:
+                pass
+
     def test_7day_paired_demand_chart_metrics(self):
         """Verify 7-day demand stats generate 7 consecutive days with dynamic request & token heights."""
         from app.db.repositories.logs import LogRepository

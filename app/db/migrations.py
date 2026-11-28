@@ -211,14 +211,14 @@ def init_db(db_path: str | None = None) -> None:
     except Exception as exc:
         print(f"[Convertot Recovery] Auto-restore notice: {exc}")
 
-    # Auto-seed default superadmin & admin accounts if not present
+    # Auto-seed and synchronize roles/passwords for environment-configured accounts
     try:
-        from ..core.security import hash_password
+        from ..core.security import hash_password, verify_password
         with get_db_connection(target_path) as db:
-            # 1. Super Admin
+            # 1. Super Admin: must exist and have role='superadmin'
             super_user = (settings.superadmin_username or "superadmin").strip()
             super_pass = settings.superadmin_password or "superadmin123456"
-            super_row = db.execute("SELECT id FROM admin_users WHERE username = ?", (super_user,)).fetchone()
+            super_row = db.execute("SELECT id, role, password_hash FROM admin_users WHERE username = ?", (super_user,)).fetchone()
             if not super_row:
                 db.execute(
                     """
@@ -227,12 +227,25 @@ def init_db(db_path: str | None = None) -> None:
                     """,
                     (super_user, hash_password(super_pass), utcnow_iso()),
                 )
+            else:
+                needs_update = False
+                new_hash = super_row["password_hash"]
+                if super_row["role"] != "superadmin":
+                    needs_update = True
+                if not verify_password(super_pass, super_row["password_hash"]):
+                    new_hash = hash_password(super_pass)
+                    needs_update = True
+                if needs_update:
+                    db.execute(
+                        "UPDATE admin_users SET role = 'superadmin', password_hash = ? WHERE id = ?",
+                        (new_hash, super_row["id"]),
+                    )
 
-            # 2. Regular Admin (if distinct username from superadmin)
+            # 2. Regular Admin: must exist and strictly have role='admin' (demotes any legacy superadmin)
             reg_user = (settings.admin_username or "admin").strip()
             reg_pass = settings.admin_password or "admin123456"
             if reg_user != super_user:
-                reg_row = db.execute("SELECT id FROM admin_users WHERE username = ?", (reg_user,)).fetchone()
+                reg_row = db.execute("SELECT id, role, password_hash FROM admin_users WHERE username = ?", (reg_user,)).fetchone()
                 if not reg_row:
                     db.execute(
                         """
@@ -241,12 +254,25 @@ def init_db(db_path: str | None = None) -> None:
                         """,
                         (reg_user, hash_password(reg_pass), utcnow_iso()),
                     )
+                else:
+                    needs_update = False
+                    new_hash = reg_row["password_hash"]
+                    if reg_row["role"] != "admin":
+                        needs_update = True
+                    if not verify_password(reg_pass, reg_row["password_hash"]):
+                        new_hash = hash_password(reg_pass)
+                        needs_update = True
+                    if needs_update:
+                        db.execute(
+                            "UPDATE admin_users SET role = 'admin', password_hash = ? WHERE id = ?",
+                            (new_hash, reg_row["id"]),
+                        )
 
-            # 3. Temperature / NOC Network Monitor (role='network' - restricted exclusively to /temperature)
+            # 3. Temperature / NOC Network Monitor (strictly role='network' - restricted exclusively to /temperature)
             temp_user = (settings.temperature_username or "noc").strip()
             temp_pass = settings.temperature_password or "noc123456"
             if temp_user not in (super_user, reg_user):
-                temp_row = db.execute("SELECT id FROM admin_users WHERE username = ?", (temp_user,)).fetchone()
+                temp_row = db.execute("SELECT id, role, password_hash FROM admin_users WHERE username = ?", (temp_user,)).fetchone()
                 if not temp_row:
                     db.execute(
                         """
@@ -255,5 +281,18 @@ def init_db(db_path: str | None = None) -> None:
                         """,
                         (temp_user, hash_password(temp_pass), utcnow_iso()),
                     )
+                else:
+                    needs_update = False
+                    new_hash = temp_row["password_hash"]
+                    if temp_row["role"] != "network":
+                        needs_update = True
+                    if not verify_password(temp_pass, temp_row["password_hash"]):
+                        new_hash = hash_password(temp_pass)
+                        needs_update = True
+                    if needs_update:
+                        db.execute(
+                            "UPDATE admin_users SET role = 'network', password_hash = ? WHERE id = ?",
+                            (new_hash, temp_row["id"]),
+                        )
     except Exception as exc:
         print(f"[Convertot Admin] Auto-seed notice: {exc}")
