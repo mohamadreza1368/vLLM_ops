@@ -1482,7 +1482,7 @@
                         </div>
                     </td>
                     <td>
-                        <span class="key-copy-chip font-mono text-accent" onclick="copyToClipboard('{{ key.key_prefix }}');" title="کپی پیشوند کلید">
+                        <span class="key-copy-chip font-mono text-accent" onclick="copyKeyPrefix('{{ key.key_prefix }}');" title="توجه: این فقط پیشوند کلید است (کلید اصلی کامل ۴۸ کاراکتری فقط هنگام ساخت یا Rotate نمایش داده می‌شود)">
                             <span>{{ key.key_prefix }}...</span>
                             <span style="font-size: 10px; opacity: 0.6;">📋</span>
                         </span>
@@ -1982,6 +1982,11 @@
         document.getElementById('editTotalQuota').value = totalQuota || 0;
         document.getElementById('editExpiresAt').value = expiresAt ? expiresAt.substring(0, 16) : '';
         openModal('editQuotaModal');
+    }
+
+    function copyKeyPrefix(prefix) {
+        copyToClipboard(prefix);
+        showToast("⚠️ توجه: این فقط پیشوند کلید است! کلید اصلی و کامل ۴۸ کاراکتری فقط هنگام ساخت یا Rotate تولید و نمایش داده می‌شود.", "⚠️");
     }
 
     function openKeyModelsModal(keyId, userName, assignedModelIds) {

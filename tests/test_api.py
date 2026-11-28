@@ -1,4 +1,5 @@
 import os
+os.environ["WAIT_FOR_VLLM_READY"] = "false"
 import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
@@ -15,9 +16,19 @@ class TestAPI(unittest.TestCase):
         self.db_path = self.temp_file.name
         init_db(self.db_path)
 
-        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
+        self.sync_patcher = patch("app.services.model_service.ModelService.sync_from_vllm", AsyncMock(return_value=[]))
+        self.sync_patcher.start()
+
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path, "WAIT_FOR_VLLM_READY": "false"}):
             self.app = create_app()
             self.client = TestClient(self.app)
+
+    def tearDown(self):
+        self.sync_patcher.stop()
+        try:
+            os.remove(self.db_path)
+        except Exception:
+            pass
 
     def test_health_endpoint(self):
         with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}), \
@@ -52,6 +63,24 @@ class TestAPI(unittest.TestCase):
             self.assertEqual(response.status_code, 401)
             data = response.json()
             self.assertIn("error", data)
+
+    def test_truncated_key_prefix_rejection(self):
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
+            headers = {"Authorization": "Bearer sk-vllm-a1b2c3..."}
+            response = self.client.post("/v1/chat/completions", headers=headers, json={"model": "Qwen", "messages": []})
+            self.assertEqual(response.status_code, 401)
+            err = response.json()["error"]["message"]
+            self.assertIn("truncated key prefix", err)
+
+    def test_inactive_key_rejection(self):
+        with patch.dict(os.environ, {"DATABASE_PATH": self.db_path}):
+            raw_key, rec = ApiKeyRepository.create("InactiveUser", db_path=self.db_path)
+            ApiKeyRepository.update_status(rec["id"], False, db_path=self.db_path)
+            headers = {"Authorization": f"Bearer {raw_key}"}
+            response = self.client.post("/v1/chat/completions", headers=headers, json={"model": "Qwen", "messages": []})
+            self.assertEqual(response.status_code, 401)
+            err = response.json()["error"]["message"]
+            self.assertIn("disabled/inactive", err)
 
     def test_authorized_chat_completion(self):
         raw_key, rec = ApiKeyRepository.create("TestUser", db_path=self.db_path)

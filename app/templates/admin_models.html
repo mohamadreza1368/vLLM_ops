@@ -84,7 +84,7 @@
         🔒 <strong>سطح دسترسی اختصاصی:</strong> کاربر دارنده این کلید API <strong>فقط و فقط</strong> به مدل‌های تیک‌خورده و فعال در این صفحه دسترسی خواهد داشت. همچنین در خروجی اندپوینت <code>GET /v1/models</code> نیز تنها همین مدل‌های مجاز به کلاینت نمایش داده می‌شوند.
     </div>
 
-    {% if models %}
+    {% if models or all_models %}
     <form method="post" action="/admin/keys/{{ key.id }}/models">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div style="display: flex; gap: 8px; margin-bottom: 12px;">
@@ -93,7 +93,7 @@
         </div>
 
         <div class="models-list">
-            {% for model in models %}
+            {% for model in (models or all_models) %}
             <label class="model-card-item">
                 <div class="model-details">
                     <input

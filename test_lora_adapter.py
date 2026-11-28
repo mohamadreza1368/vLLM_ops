@@ -53,7 +53,7 @@ def parse_args():
     return parser.parse_args()
 
 
-def test_models_list(base_url: str, api_key: str):
+def check_models_endpoint(base_url: str, api_key: str):
     """بررسی اندپوینت /v1/models جهت اطمینان از وجود ادپتر"""
     import urllib.request
     import urllib.error
@@ -215,13 +215,21 @@ def main():
     args = parse_args()
     api_key = args.api_key.strip()
     if not api_key:
-        print("💡 نکته: کلید API وارد نشده است. می‌توانید یک کلید از http://localhost:8080/admin دریافت کنید.")
-        user_input = input("لطفاً کلید API خود را وارد کنید (یا Enter را برای تست با کلید پیش‌فرض بزنید): ").strip()
-        if user_input:
-            api_key = user_input
+        print("💡 نکته: کلید API مشخص نشده است. می‌توانید کلید کامل را از داشبورد http://localhost:8080/admin دریافت کنید.")
+        try:
+            user_input = input("لطفاً کلید API کامل خود را وارد کنید (sk-vllm-...): ").strip()
+            if user_input:
+                api_key = user_input
+        except (EOFError, KeyboardInterrupt):
+            pass
+
+    if api_key and ("..." in api_key or (api_key.startswith("sk-vllm-") and len(api_key) <= 18)):
+        print(f"\n⚠️ اخطار: کلید ارائه‌شده ('{api_key}') شبیه به پیشوند کوتاه است، نه کلید اصلی ۴۸ کاراکتری!")
+        print("   پیشوند موجود در جدول ادمین فقط برای شناسایی است.")
+        print("   اگر کلید اصلی را ندارید، در داشبورد ادمین روی دکمه 🔄 (Rotate) کاربر کلیک کنید تا کلید جدید کامل تولید و نمایش داده شود.\n")
 
     # 1. Check models
-    test_models_list(args.url, api_key)
+    check_models_endpoint(args.url, api_key)
 
     # 2. Run completion
     if OpenAI is not None:

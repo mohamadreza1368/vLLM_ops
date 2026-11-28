@@ -70,6 +70,14 @@ def authenticate_api_key(
     if not raw_token:
         raise AuthenticationException("Empty API key provided.")
 
+    # Check if client accidentally provided a truncated key prefix from admin UI table
+    if raw_token.endswith("...") or (len(raw_token) <= 18 and raw_token.startswith("sk-vllm-")):
+        raise AuthenticationException(
+            f"You provided a truncated key prefix ('{raw_token}'). "
+            "Full secret API keys are 48 characters long and shown only once when generated or rotated. "
+            "Please use the 🔄 Rotate button in the admin dashboard to generate a new full secret key."
+        )
+
     hashed = hash_key(raw_token)
     row = None
     if settings.enable_metadata_cache:
@@ -82,7 +90,13 @@ def authenticate_api_key(
             if settings.enable_metadata_cache:
                 metadata_cache.set_api_key(hashed, row, ttl=settings.metadata_cache_ttl)
 
-    if not row or not row["is_active"] or not verify_key_hash(raw_token, row["key_hash"]):
+    if not row:
+        raise AuthenticationException("Invalid API key provided. The key does not exist or has been deleted.")
+
+    if not row["is_active"]:
+        raise AuthenticationException("API key is currently disabled/inactive (🔴 غیرفعال). Please enable it in the admin dashboard.")
+
+    if not verify_key_hash(raw_token, row["key_hash"]):
         raise AuthenticationException("Invalid, inactive, or revoked API key.")
 
     # 1. Verify Key Expiration

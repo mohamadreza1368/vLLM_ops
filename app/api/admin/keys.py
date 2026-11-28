@@ -184,6 +184,7 @@ async def get_key_models(request: Request, key_id: int):
             "csrf_token": csrf_token,
             "key": key,
             "all_models": all_models,
+            "models": all_models,
             "assigned_model_ids": assigned_model_ids,
         },
     )
