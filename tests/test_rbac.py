@@ -305,6 +305,41 @@ class TestRBAC(unittest.TestCase):
             except OSError:
                 pass
 
+    def test_lora_adapter_config_and_model_seeding(self):
+        """Verify LoRA adapter parameters and auto-seeding of adapter model in models table."""
+        from app.config import settings
+        from app.db.repositories.models import ModelRepository
+
+        custom_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False).name
+        custom_env = {
+            "DATABASE_PATH": custom_db,
+            "ENABLE_LORA": "true",
+            "MAX_LORA_RANK": "32",
+            "LORA_MODULES": "qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted",
+            "MAMBA_CACHE_MODE": "align",
+            "TOOL_CALL_PARSER": "qwen3_xml",
+            "REASONING_PARSER": "qwen3",
+        }
+        try:
+            with patch.dict(os.environ, custom_env):
+                self.assertTrue(settings.enable_lora)
+                self.assertEqual(settings.max_lora_rank, 32)
+                self.assertIn("qwen3.8-opencode", settings.lora_model_names)
+                self.assertEqual(settings.mamba_cache_mode, "align")
+                self.assertEqual(settings.tool_call_parser, "qwen3_xml")
+
+                init_db(custom_db)
+                ModelRepository.sync_models([settings.default_model] + settings.lora_model_names, db_path=custom_db)
+                models = ModelRepository.list_all(db_path=custom_db)
+                model_names = [m["name"] for m in models]
+                self.assertIn(settings.default_model, model_names)
+                self.assertIn("qwen3.8-opencode", model_names)
+        finally:
+            try:
+                os.remove(custom_db)
+            except OSError:
+                pass
+
 
 if __name__ == "__main__":
     unittest.main()

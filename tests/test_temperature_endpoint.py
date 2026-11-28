@@ -164,3 +164,29 @@ class TestTemperatureEndpoint(unittest.TestCase):
             next_res = client.get("/temperature", follow_redirects=False)
             self.assertEqual(next_res.status_code, 303)
             self.assertIn("/temperature/login", next_res.headers.get("location", ""))
+
+    def test_env_configured_temperature_credentials_login(self):
+        """Dedicated TEMPERATURE_USERNAME & TEMPERATURE_PASSWORD environment credentials authenticate to /temperature."""
+        custom_env = {
+            "DATABASE_PATH": self.db_path,
+            "TEMPERATURE_USERNAME": "noc_operator",
+            "TEMPERATURE_PASSWORD": "NocSecretPassword123",
+            "LORA_MODULES": "qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted",
+        }
+        with patch.dict(os.environ, custom_env):
+            from app.db.migrations import init_db
+            init_db(self.db_path)
+
+            client, login_res = self._login_temperature("noc_operator", "NocSecretPassword123")
+            self.assertEqual(login_res.status_code, 303)
+            self.assertEqual(login_res.headers.get("location"), "/temperature")
+
+            # Access /temperature
+            page_res = client.get("/temperature")
+            self.assertEqual(page_res.status_code, 200)
+            self.assertIn("noc_operator", page_res.text)
+
+            # Strictly blocked from /admin
+            admin_res = client.get("/admin/", follow_redirects=False)
+            self.assertEqual(admin_res.status_code, 303)
+            self.assertEqual(admin_res.headers.get("location"), "/temperature")

@@ -241,5 +241,19 @@ def init_db(db_path: str | None = None) -> None:
                         """,
                         (reg_user, hash_password(reg_pass), utcnow_iso()),
                     )
+
+            # 3. Temperature / NOC Network Monitor (role='network' - restricted exclusively to /temperature)
+            temp_user = (settings.temperature_username or "noc").strip()
+            temp_pass = settings.temperature_password or "noc123456"
+            if temp_user not in (super_user, reg_user):
+                temp_row = db.execute("SELECT id FROM admin_users WHERE username = ?", (temp_user,)).fetchone()
+                if not temp_row:
+                    db.execute(
+                        """
+                        INSERT INTO admin_users (username, password_hash, role, is_active, created_at)
+                        VALUES (?, ?, 'network', 1, ?)
+                        """,
+                        (temp_user, hash_password(temp_pass), utcnow_iso()),
+                    )
     except Exception as exc:
         print(f"[Convertot Admin] Auto-seed notice: {exc}")

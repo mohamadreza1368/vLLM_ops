@@ -132,6 +132,58 @@ class Settings:
         return os.getenv("ADMIN_PASSWORD", "admin123456")
 
     @property
+    def temperature_username(self) -> str:
+        return os.getenv("TEMPERATURE_USERNAME") or os.getenv("MONITOR_USERNAME", "noc")
+
+    @property
+    def temperature_password(self) -> str:
+        return os.getenv("TEMPERATURE_PASSWORD") or os.getenv("MONITOR_PASSWORD", "noc123456")
+
+    @property
+    def enable_lora(self) -> bool:
+        return os.getenv("ENABLE_LORA", "true").lower() in ("true", "1", "yes")
+
+    @property
+    def max_lora_rank(self) -> int:
+        return int(os.getenv("MAX_LORA_RANK", "32"))
+
+    @property
+    def lora_modules(self) -> str:
+        return os.getenv("LORA_MODULES", "qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted").strip()
+
+    @property
+    def lora_model_names(self) -> list[str]:
+        raw = self.lora_modules
+        if not raw:
+            return []
+        names = []
+        for item in raw.split(","):
+            item = item.strip()
+            if not item:
+                continue
+            if "=" in item:
+                names.append(item.split("=")[0].strip())
+            else:
+                names.append(item)
+        return names
+
+    @property
+    def mamba_cache_mode(self) -> str:
+        return os.getenv("MAMBA_CACHE_MODE", "align").strip()
+
+    @property
+    def tool_call_parser(self) -> str:
+        return os.getenv("TOOL_CALL_PARSER", "qwen3_xml").strip()
+
+    @property
+    def reasoning_parser(self) -> str:
+        return os.getenv("REASONING_PARSER", "qwen3").strip()
+
+    @property
+    def default_chat_template_kwargs(self) -> str:
+        return os.getenv("DEFAULT_CHAT_TEMPLATE_KWARGS", '{"enable_thinking": false}').strip()
+
+    @property
     def session_secret(self) -> str:
         return os.getenv("SESSION_SECRET", "convertot-vllm-super-secret-key-production-change-me")
 

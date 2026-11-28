@@ -135,11 +135,20 @@ async def temperature_login_submit(
 
     # Fallback to configured environment credentials
     clean_user = username.strip()
+    is_temp = secrets.compare_digest(clean_user, settings.temperature_username) and verify_password(password, settings.temperature_password)
     is_super = secrets.compare_digest(clean_user, settings.superadmin_username) and verify_password(password, settings.superadmin_password)
     is_admin = secrets.compare_digest(clean_user, settings.admin_username) and verify_password(password, settings.admin_password)
-    if is_super or is_admin:
-        matched_user = settings.superadmin_username if is_super else settings.admin_username
-        fallback_role = "superadmin" if is_super else "admin"
+    if is_temp or is_super or is_admin:
+        if is_temp:
+            matched_user = settings.temperature_username
+            fallback_role = "network"
+        elif is_super:
+            matched_user = settings.superadmin_username
+            fallback_role = "superadmin"
+        else:
+            matched_user = settings.admin_username
+            fallback_role = "admin"
+
         db_admin = AdminUserRepository.get_by_username(matched_user)
         admin_id = db_admin["id"] if db_admin else 1
         admin_role = db_admin.get("role", fallback_role) if db_admin else fallback_role

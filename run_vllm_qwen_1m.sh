@@ -24,18 +24,30 @@ GPU_MEMORY_UTILIZATION="${GPU_MEMORY_UTILIZATION:-0.75}"
 CPU_OFFLOAD_BYTES="${CPU_OFFLOAD_BYTES:-128849018880}"
 MAX_MODEL_LEN="${MAX_MODEL_LEN:-1000000}"
 MAX_NUM_SEQS="${MAX_NUM_SEQS:-32}"
+MAX_LORA_RANK="${MAX_LORA_RANK:-32}"
+LORA_MODULES="${LORA_MODULES:-qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted}"
+MAMBA_CACHE_MODE="${MAMBA_CACHE_MODE:-align}"
+TOOL_CALL_PARSER="${TOOL_CALL_PARSER:-qwen3_xml}"
+REASONING_PARSER="${REASONING_PARSER:-qwen3}"
+DEFAULT_CHAT_TEMPLATE_KWARGS="${DEFAULT_CHAT_TEMPLATE_KWARGS:-{\"enable_thinking\": false}}"
 
-echo "Starting vLLM with Context Length ${MAX_MODEL_LEN} for ${MODEL_NAME} on port ${VLLM_PORT} (CPU Offload: ${CPU_OFFLOAD_BYTES} bytes, Max Seqs: ${MAX_NUM_SEQS})..."
+echo "Starting vLLM with Context Length ${MAX_MODEL_LEN} for ${MODEL_NAME} on port ${VLLM_PORT} (CPU Offload: ${CPU_OFFLOAD_BYTES} bytes, LoRA: ${LORA_MODULES})..."
 
 exec vllm serve "${MODEL_NAME}" \
   --host "${HOST:-0.0.0.0}" \
   --port "${VLLM_PORT}" \
   --tensor-parallel-size "${TENSOR_PARALLEL_SIZE}" \
   --gpu-memory-utilization "${GPU_MEMORY_UTILIZATION}" \
-  --enable-auto-tool-choice \
-  --tool-call-parser qwen3_coder \
-  --reasoning-parser qwen3 \
+  --enable-lora \
+  --max-lora-rank "${MAX_LORA_RANK}" \
+  --lora-modules "${LORA_MODULES}" \
+  --language-model-only \
   --enable-prefix-caching \
+  --mamba-cache-mode "${MAMBA_CACHE_MODE}" \
+  --enable-auto-tool-choice \
+  --tool-call-parser "${TOOL_CALL_PARSER}" \
+  --reasoning-parser "${REASONING_PARSER}" \
+  --default-chat-template-kwargs "${DEFAULT_CHAT_TEMPLATE_KWARGS}" \
   --disable-log-stats \
   --max-num-seqs "${MAX_NUM_SEQS}" \
   --hf-overrides '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}' \

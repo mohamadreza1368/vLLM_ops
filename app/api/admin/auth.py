@@ -93,15 +93,25 @@ async def login_submit(
             return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
-    # Fallback check against configured environment credentials (auto-seeds superadmin or admin)
+    # Fallback check against configured environment credentials (auto-seeds superadmin, admin or temperature monitor)
     clean_user = username.strip()
     is_super = secrets.compare_digest(clean_user, settings.superadmin_username) and verify_password(password, settings.superadmin_password)
     is_admin = secrets.compare_digest(clean_user, settings.admin_username) and verify_password(password, settings.admin_password)
+    is_temp = secrets.compare_digest(clean_user, settings.temperature_username) and verify_password(password, settings.temperature_password)
 
-    if is_super or is_admin:
-        matched_user = settings.superadmin_username if is_super else settings.admin_username
-        matched_pass = settings.superadmin_password if is_super else settings.admin_password
-        fallback_role = "superadmin" if is_super else "admin"
+    if is_super or is_admin or is_temp:
+        if is_super:
+            matched_user = settings.superadmin_username
+            matched_pass = settings.superadmin_password
+            fallback_role = "superadmin"
+        elif is_admin:
+            matched_user = settings.admin_username
+            matched_pass = settings.admin_password
+            fallback_role = "admin"
+        else:
+            matched_user = settings.temperature_username
+            matched_pass = settings.temperature_password
+            fallback_role = "network"
 
         db_admin = AdminUserRepository.get_by_username(matched_user)
         if not db_admin:
@@ -120,7 +130,8 @@ async def login_submit(
         request.session["admin_username"] = matched_user
         request.session["admin_role"] = admin_role
         request.session["csrf_token"] = generate_csrf_token()
-        return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+        target_url = "/temperature" if admin_role == "network" else "/admin"
+        return RedirectResponse(url=target_url, status_code=status.HTTP_303_SEE_OTHER)
 
     # 4. Failed login recording
     record_failed_login(client_ip)

@@ -6,7 +6,7 @@
 [![vLLM](https://img.shields.io/badge/inference-vLLM-blue.svg)](https://github.com/vllm-project/vllm)
 [![FastAPI](https://img.shields.io/badge/gateway-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI%20v1%20Compatible-412991.svg)](https://platform.openai.com/docs/api-reference)
-[![Tests](https://img.shields.io/badge/tests-100%20passed-success.svg)](https://docs.pytest.org/)
+[![Tests](https://img.shields.io/badge/tests-102%20passed-success.svg)](https://docs.pytest.org/)
 
 **Convertor vLLM** is an enterprise-grade API Gateway, Hardware Observability, and Governance Platform designed to front high-throughput **vLLM** inference servers. It bridges autonomous AI coding agents (such as **Cline**, **Cursor**, **Roo Code**, **Mimo**, **LangChain**, and **LlamaIndex**) and production clients directly to your local GPU-accelerated LLMs.
 
@@ -116,7 +116,7 @@ convertot-vllm/
 │       ├── temperature_login.html     # Dedicated NOC login portal
 │       ├── user_dashboard.html        # User usage portal with offline pie charts
 │       └── ...
-└── tests/                             # Automated test suite (98 passing tests)
+└── tests/                             # Automated test suite (102 passing tests)
     ├── test_rbac.py                   # Role-Based Access Control test suite
     ├── test_temperature_endpoint.py   # Dedicated /temperature isolation tests
     ├── ...
@@ -184,6 +184,13 @@ The gateway supports three distinct administrative user tiers managed by Super A
 | `GPU_MEMORY_UTILIZATION` | `0.75` | Fraction of GPU VRAM allocated to vLLM (0.0 - 1.0) |
 | `MAX_MODEL_LEN` | `1000000` | Context window length for the model (1M tokens) |
 | `CPU_OFFLOAD_BYTES` | `128849018880` | Host RAM allocated to CPU offloading (~120 GB) |
+| `ENABLE_LORA` | `true` | Enable dynamic LoRA adapters support in vLLM |
+| `MAX_LORA_RANK` | `32` | Maximum rank for LoRA adapters |
+| `LORA_MODULES` | `qwen3.8-opencode=harness-hub/...` | LoRA adapter module mappings (`name=path`) |
+| `MAMBA_CACHE_MODE` | `align` | Mamba cache alignment mode |
+| `TOOL_CALL_PARSER` | `qwen3_xml` | Tool calling parser for Qwen models (`qwen3_xml` / `qwen3_coder`) |
+| `REASONING_PARSER` | `qwen3` | Thinking / reasoning content stream parser |
+| `DEFAULT_CHAT_TEMPLATE_KWARGS` | `'{"enable_thinking": false}'` | Default chat template arguments passed to vLLM |
 | `ENABLE_AUTO_THINKING_TAGS` | `true` | Enforce `<think>` tag preservation for reasoning models |
 | `REASONING_MODELS` | `qwen,deepseek,r1,qwq,...` | Comma-separated identifiers for chain-of-thought models |
 | `VLLM_PORT` | `8005` | Internal port exposed by the vLLM engine |
@@ -192,6 +199,8 @@ The gateway supports three distinct administrative user tiers managed by Super A
 | `SUPERADMIN_PASSWORD` | `superadmin123456` | Initial Super Admin password |
 | `ADMIN_USERNAME` | `admin` | Initial Regular Admin username (keys, models & quota management) |
 | `ADMIN_PASSWORD` | `admin123456` | Initial Regular Admin password |
+| `TEMPERATURE_USERNAME` | `noc` | Dedicated NOC / Network Monitor username (`/temperature` portal) |
+| `TEMPERATURE_PASSWORD` | `noc123456` | Dedicated NOC / Network Monitor password |
 | `SESSION_SECRET` | `...` | Secret key for encrypted session cookies |
 | `ENABLE_PROMPT_CACHE` | `true` | Enable exact prompt matching cache |
 | `ENABLE_SEMANTIC_CACHE` | `true` | Enable vector semantic prompt cache |
