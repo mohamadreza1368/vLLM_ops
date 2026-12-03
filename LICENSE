@@ -1,22 +1,35 @@
-Convertor vLLM — Non-Commercial Source-Available License
-Copyright (c) 2026 Mohammadreza (https://github.com/mohamadreza1368)
-All Rights Reserved.
+Business Source License 1.1 (BUSL-1.1)
 
-1. Grant of Non-Commercial License
-Subject to the terms and conditions of this License, the Copyright Holder grants you a limited, non-exclusive, non-transferable, revocable license to view, download, and run this software solely for personal, educational, or non-commercial academic evaluation.
+Licensor:             Mohammadreza (https://github.com/mohamadreza1368)
+Licensed Work:        Convertor vLLM (https://github.com/mohamadreza1368/vLLM_ops)
+Additional Use Grant: Non-production, personal, educational, and non-commercial research evaluation only.
+Change Date:          2030-12-03
+Change License:       Apache License, Version 2.0 (Apache-2.0)
 
-2. Strict Prohibition of Commercial Use
-You may NOT, directly or indirectly, use, copy, modify, host, distribute, sublicense, or deploy this software (in whole or in part) for any Commercial Purpose without first obtaining a separate, signed written Commercial License Agreement from the Copyright Holder.
-"Commercial Purpose" includes, without limitation:
-  (a) Use by or on behalf of any for-profit business, corporation, or commercial entity in production or internal operations;
-  (b) Offering the software, or any derivative or hosted service powered by it (including SaaS, API hosting, or managed services), to third parties for a fee or commercial advantage;
-  (c) Selling, reselling, bundling, or monetizing the software or any modified version thereof;
-  (d) Removing, altering, or obscuring any copyright notices, branding, logos, or license terms.
+--------------------------------------------------------------------------------
 
-3. Reservation of Rights & Enforcement
-All rights not expressly granted under this License are reserved by the Copyright Holder. Any use outside the scope of Section 1 or in violation of Section 2 automatically terminates your rights under this License, constitutes copyright infringement, and entitles the Copyright Holder to pursue all available legal and equitable remedies, including injunctive relief, damages, and recovery of legal costs.
+Terms and Conditions
 
-4. Disclaimer of Warranty
-THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF THIS SOFTWARE.
+1. Scope and Permission
+The Licensor hereby grants you a non-exclusive, non-transferable, revocable right to copy, modify, create derivative works, and redistribute the Licensed Work solely for non-production and non-commercial purposes, subject to the restrictions below.
+
+2. Commercial and Production Restriction (Prohibited Without Commercial License)
+Prior to the Change Date, you may NOT make any Production Use or Commercial Use of the Licensed Work without first obtaining a separate, signed written Commercial License Agreement from the Licensor.
+Prohibited uses prior to the Change Date include, without limitation:
+  (a) Operating or deploying the Licensed Work (or any derivative work) in a commercial, corporate, or production environment;
+  (b) Providing the Licensed Work to third parties as a hosted service, SaaS, managed API gateway, or paid offering;
+  (c) Selling, reselling, sublicensing, or commercially bundling the Licensed Work.
+
+3. Notice and Attribution
+If you distribute or modify the Licensed Work as permitted under Section 1, you must retain all copyright notices, branding, and a complete copy of this License in every copy or derivative work.
+
+4. Conversion on Change Date
+Effective on the Change Date (2030-12-03), the Licensor hereby grants you the right to use, copy, modify, and distribute the Licensed Work under the terms of the Change License (Apache-2.0), provided you have complied with this License prior to the Change Date.
+
+5. Termination and Legal Remedies
+Any use of the Licensed Work outside the scope of Section 1 or in breach of Section 2 automatically terminates all rights granted to you under this License, constitutes copyright infringement, and entitles the Licensor to pursue injunctive relief, damages, and all available legal remedies.
+
+6. Disclaimer of Warranty and Limitation of Liability
+THE LICENSED WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE LICENSED WORK.
 
 For commercial licensing inquiries, contact: https://github.com/mohamadreza1368
