@@ -95,7 +95,7 @@ class TestRBAC(unittest.TestCase):
             # Test accessing dashboard
             res_dash = self.client.get("/admin")
             self.assertEqual(res_dash.status_code, 200)
-            self.assertIn("مدیر", res_dash.text)
+            self.assertIn("Admin", res_dash.text)
 
             # Regular admin should be blocked from /admin/admins (303 or 403)
             res_admins = self.client.get("/admin/admins", follow_redirects=False)
@@ -211,7 +211,7 @@ class TestRBAC(unittest.TestCase):
             # 1. View /admin/admins
             res_list = self.client.get("/admin/admins")
             self.assertEqual(res_list.status_code, 200)
-            self.assertIn("مدیریت مدیران سیستم", res_list.text)
+            self.assertIn("System Administrators", res_list.text)
 
             # 2. Create a new admin via endpoint
             res_create = self.client.post(

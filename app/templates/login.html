@@ -1,27 +1,45 @@
 {% extends "base.html" %}
 
-{% block title %}ورود به پنل مدیریت | Convertot vLLM{% endblock %}
+{% block title %}Admin Login | Convertor vLLM{% endblock %}
 
 {% block extra_head %}
 <style>
     .login-wrapper {
-        min-height: calc(100vh - 160px);
+        min-height: calc(100vh - 150px);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px 0;
+        padding: 24px 0;
+        position: relative;
+    }
+
+    .login-wrapper::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 50% 25%, rgba(20, 184, 166, 0.14), transparent 48%),
+            radial-gradient(circle at 75% 75%, rgba(245, 158, 11, 0.08), transparent 45%);
+        z-index: 0;
     }
 
     .login-card {
         width: 100%;
-        max-width: 420px;
-        background: var(--bg-card);
-        border: 1px solid var(--border-color);
-        border-radius: var(--radius-lg);
-        padding: 36px 30px;
-        box-shadow: var(--shadow-lg);
+        max-width: 440px;
+        background: rgba(13, 19, 31, 0.88);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 22px;
+        padding: 40px 34px 34px;
+        box-shadow:
+            0 25px 60px rgba(0, 0, 0, 0.65),
+            0 0 40px rgba(20, 184, 166, 0.12),
+            inset 0 1px 0 rgba(255, 255, 255, 0.08);
         position: relative;
         overflow: hidden;
+        z-index: 1;
     }
 
     .login-card::before {
@@ -31,7 +49,14 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: linear-gradient(90deg, #1f6feb, #58a6ff, #1f6feb);
+        background: linear-gradient(90deg, #0d9488, #2dd4bf, #f59e0b, #2dd4bf, #0d9488);
+        background-size: 200% 100%;
+        animation: topBarFlow 4s linear infinite;
+    }
+
+    @keyframes topBarFlow {
+        0% { background-position: 0% 50%; }
+        100% { background-position: 200% 50%; }
     }
 
     .login-header {
@@ -39,43 +64,214 @@
         margin-bottom: 28px;
     }
 
+    /* Sparkling / Gleaming Logo Showcase */
     .login-logo-container {
         position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        margin: 0 auto 16px;
+        padding: 16px 26px;
+        margin: 0 auto 20px;
+        border-radius: 18px;
+        background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.16), rgba(15, 23, 42, 0.85) 75%);
+        border: 1px solid rgba(45, 212, 191, 0.35);
+        overflow: hidden;
+        animation: logoAuraPulse 2.8s ease-in-out infinite;
+    }
+
+    .login-logo-container::after {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -75%;
+        width: 55%;
+        height: 200%;
+        background: linear-gradient(
+            115deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.06) 35%,
+            rgba(255, 255, 255, 0.42) 50%,
+            rgba(245, 158, 11, 0.25) 58%,
+            transparent 75%
+        );
+        transform: skewX(-20deg);
+        animation: shimmerSweep 3.2s ease-in-out infinite;
+        pointer-events: none;
     }
 
     .login-logo-img {
-        width: 86px;
-        height: 86px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 2px solid rgba(88, 166, 255, 0.45);
-        box-shadow: 0 0 25px rgba(31, 111, 235, 0.35);
-        transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        height: 54px;
+        width: auto;
+        max-width: 240px;
+        object-fit: contain;
         display: block;
+        position: relative;
+        z-index: 1;
+        animation: logoSparkle 2.8s ease-in-out infinite;
+        transition: transform 0.3s ease;
     }
 
-    .login-logo-img:hover {
-        transform: scale(1.06);
-        border-color: #58a6ff;
-        box-shadow: 0 0 35px rgba(88, 166, 255, 0.6);
+    .login-logo-container:hover .login-logo-img {
+        transform: scale(1.04);
+    }
+
+    /* Twinkling Sparkle Stars */
+    .sparkle-dot {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ffffff;
+        pointer-events: none;
+        z-index: 2;
+        box-shadow: 0 0 10px 2px rgba(45, 212, 191, 0.9), 0 0 16px 4px rgba(245, 158, 11, 0.6);
+        animation: twinkle 2.4s ease-in-out infinite;
+    }
+
+    .sparkle-dot.s1 { top: 8px; left: 14px; animation-delay: 0s; }
+    .sparkle-dot.s2 { top: 10px; right: 18px; width: 5px; height: 5px; animation-delay: 0.8s; }
+    .sparkle-dot.s3 { bottom: 8px; right: 28%; width: 4px; height: 4px; animation-delay: 1.5s; }
+
+    @keyframes logoAuraPulse {
+        0%, 100% {
+            box-shadow:
+                0 0 18px rgba(20, 184, 166, 0.28),
+                0 0 36px rgba(245, 158, 11, 0.12),
+                inset 0 0 14px rgba(45, 212, 191, 0.12);
+            border-color: rgba(45, 212, 191, 0.35);
+        }
+        50% {
+            box-shadow:
+                0 0 30px rgba(45, 212, 191, 0.65),
+                0 0 55px rgba(245, 158, 11, 0.32),
+                inset 0 0 22px rgba(45, 212, 191, 0.24);
+            border-color: rgba(245, 158, 11, 0.65);
+        }
+    }
+
+    @keyframes logoSparkle {
+        0%, 100% {
+            filter: drop-shadow(0 0 6px rgba(45, 212, 191, 0.45)) brightness(1);
+        }
+        50% {
+            filter: drop-shadow(0 0 16px rgba(45, 212, 191, 0.85)) drop-shadow(0 0 24px rgba(245, 158, 11, 0.55)) brightness(1.16);
+        }
+    }
+
+    @keyframes shimmerSweep {
+        0% { left: -80%; opacity: 0; }
+        15% { opacity: 1; }
+        55% { left: 135%; opacity: 1; }
+        100% { left: 135%; opacity: 0; }
+    }
+
+    @keyframes twinkle {
+        0%, 100% { opacity: 0.15; transform: scale(0.6); }
+        50% { opacity: 1; transform: scale(1.35); }
     }
 
     .login-header h1 {
         font-size: 22px;
-        margin-bottom: 8px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-bottom: 6px;
+        background: linear-gradient(135deg, #f8fafc 0%, #99f6e4 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 
     .login-header p {
         color: var(--text-muted);
         font-size: 13px;
+        line-height: 1.5;
     }
 
     .form-group {
-        margin-bottom: 20px;
+        margin-bottom: 18px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #cbd5e1;
+        margin-bottom: 7px;
+    }
+
+    .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .input-wrap input {
+        width: 100%;
+        padding: 11px 14px;
+        border-radius: 11px;
+        background: rgba(6, 9, 15, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #f8fafc;
+        font-size: 14px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .input-wrap input:focus {
+        outline: none;
+        border-color: #14b8a6;
+        background: rgba(6, 9, 15, 0.92);
+        box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.22);
+    }
+
+    .pwd-toggle {
+        position: absolute;
+        right: 10px;
+        background: transparent;
+        border: none;
+        color: #94a3b8;
+        cursor: pointer;
+        padding: 4px 6px;
+        font-size: 14px;
+        border-radius: 6px;
+        transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .pwd-toggle:hover {
+        color: #2dd4bf;
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-login-submit {
+        width: 100%;
+        margin-top: 8px;
+        padding: 12px 18px;
+        border-radius: 12px;
+        border: none;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: #ffffff;
+        cursor: pointer;
+        background: linear-gradient(135deg, #0d9488 0%, #14b8a6 55%, #0284c7 100%);
+        box-shadow: 0 8px 24px rgba(20, 184, 166, 0.35);
+        transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-login-submit:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 28px rgba(20, 184, 166, 0.5);
+        filter: brightness(1.06);
+    }
+
+    .btn-login-submit:active {
+        transform: translateY(0);
+    }
+
+    .login-footer-hint {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px dashed rgba(255, 255, 255, 0.08);
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--text-muted);
     }
 </style>
 {% endblock %}
@@ -86,35 +282,61 @@
 <div class="login-wrapper">
     <div class="login-card">
         <div class="login-header">
-            <div class="login-logo-container">
-                <img src="/static/photo_2026-08-22_01-41-24.png" alt="Convertot Logo" class="login-logo-img" onerror="this.style.display='none'; this.parentNode.innerText='⚡';">
+            <div class="login-logo-container" title="MRGH Convertor AI">
+                <span class="sparkle-dot s1"></span>
+                <span class="sparkle-dot s2"></span>
+                <span class="sparkle-dot s3"></span>
+                <img src="/static/logo.png" alt="MRGH Convertor Logo" class="login-logo-img" onerror="this.style.display='none';">
             </div>
-            <h1>ورود به مدیریت Convertot</h1>
-            <p>درگاه پایدار و هوشمند vLLM با کنترل سهمیه و ریت‌لیمیت</p>
+            <h1>Convertor Admin Login</h1>
+            <p>High-performance vLLM gateway with quota, caching, and RBAC governance</p>
         </div>
 
         {% if error %}
-        <div class="alert alert-danger">
-            <span>⚠️ {{ error }}</span>
+        <div class="alert alert-danger" style="margin-bottom: 18px;">
+            <span style="display:inline-flex;align-items:center;gap:8px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>{{ error }}</span>
         </div>
         {% endif %}
 
         <form method="post" action="/admin/login">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="form-group">
-                <label for="username">نام کاربری</label>
-                <input type="text" id="username" name="username" required autofocus placeholder="admin" autocomplete="username">
+                <label for="username">Username</label>
+                <div class="input-wrap">
+                    <input type="text" id="username" name="username" required autofocus placeholder="admin" autocomplete="username">
+                </div>
             </div>
 
             <div class="form-group">
-                <label for="password">رمز عبور</label>
-                <input type="password" id="password" name="password" required placeholder="••••••••" autocomplete="current-password">
+                <label for="password">Password</label>
+                <div class="input-wrap">
+                    <input type="password" id="password" name="password" required placeholder="••••••••" autocomplete="current-password" style="padding-right: 40px;">
+                    <button type="button" class="pwd-toggle" onclick="togglePasswordVisibility('password', this)" aria-label="Toggle password visibility" title="Show / Hide Password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+                </div>
             </div>
 
-            <button type="submit" class="btn btn-accent btn-lg" style="width: 100%; margin-top: 10px;">
-                ورود به پنل مدیریت
+            <button type="submit" class="btn-login-submit">
+                Sign In to Admin Panel
             </button>
         </form>
+
+        <div class="login-footer-hint">
+            Protected by PBKDF2-HMAC-SHA256, CSRF &amp; Brute-Force Lockout
+        </div>
     </div>
 </div>
+
+<script>
+function togglePasswordVisibility(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+    } else {
+        inp.type = 'password';
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+}
+</script>
 {% endblock %}

@@ -41,15 +41,15 @@ def recover_corrupted_database(target_path: str, exc: Exception) -> None:
     backup_path = f"{target_path}.corrupted.{timestamp}"
 
     print(
-        f"[Convertot vLLM] CRITICAL: SQLite database corruption detected at '{target_path}': {exc}\n"
-        f"[Convertot vLLM] Preserving corrupted database file as '{backup_path}'..."
+        f"[Convertor vLLM] CRITICAL: SQLite database corruption detected at '{target_path}': {exc}\n"
+        f"[Convertor vLLM] Preserving corrupted database file as '{backup_path}'..."
     )
 
     try:
         os.rename(target_path, backup_path)
-        print(f"[Convertot vLLM] Successfully moved corrupted database to '{backup_path}'.")
+        print(f"[Convertor vLLM] Successfully moved corrupted database to '{backup_path}'.")
     except Exception as move_err:
-        print(f"[Convertot vLLM] Warning: Could not rename corrupted file: {move_err}")
+        print(f"[Convertor vLLM] Warning: Could not rename corrupted file: {move_err}")
         try:
             os.remove(target_path)
         except Exception:
@@ -60,14 +60,14 @@ def recover_corrupted_database(target_path: str, exc: Exception) -> None:
         if os.path.exists(companion):
             try:
                 os.rename(companion, f"{backup_path}{suffix}")
-                print(f"[Convertot vLLM] Preserved companion file '{companion}'.")
+                print(f"[Convertor vLLM] Preserved companion file '{companion}'.")
             except Exception:
                 try:
                     os.remove(companion)
                 except Exception:
                     pass
 
-    print(f"[Convertot vLLM] Initializing fresh healthy SQLite database at '{target_path}'...")
+    print(f"[Convertor vLLM] Initializing fresh healthy SQLite database at '{target_path}'...")
 
 
 def open_sqlite_connection(target_path: str) -> sqlite3.Connection:

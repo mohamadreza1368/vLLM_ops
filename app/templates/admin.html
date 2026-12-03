@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}داشبورد مانیتورینگ و مدیریت vLLM | Convertot{% endblock %}
+{% block title %}vLLM Monitoring & Management Dashboard | Convertor{% endblock %}
 
 {% block extra_head %}
 <style>
     /* ========================================================
-       Convertot Cyber-Glass Visual System
+       Convertor Cyber-Glass Visual System
        ======================================================== */
     
     /* Layout Animations */
@@ -965,19 +965,19 @@
 <!-- Flash Notifications -->
 {% if flash_success %}
 <div class="alert alert-success">
-    <span>✅ {{ flash_success }}</span>
+    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> {{ flash_success }}</span>
 </div>
 {% endif %}
 
 {% if flash %}
 <div class="alert alert-danger">
-    <span>⚠️ {{ flash }}</span>
+    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> {{ flash }}</span>
 </div>
 {% endif %}
 
 {% if error_msg %}
 <div class="alert alert-danger">
-    <span>⚠️ {{ error_msg }}</span>
+    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> {{ error_msg }}</span>
 </div>
 {% endif %}
 
@@ -986,13 +986,13 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;">
         <div>
             <h3 style="color: #38bdf8; font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                <span>🎉</span> کلید جدید با موفقیت ایجاد شد!
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> New API key created successfully!
             </h3>
-            <p class="text-muted" style="font-size: 13px;">این کلید فقط همین یک‌بار نمایش داده می‌شود. لطفاً آن را کپی کرده و در محل امنی نگهداری فرمایید:</p>
+            <p class="text-muted" style="font-size: 13px;">This key is displayed only once. Copy it now and store it securely:</p>
             <div style="display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap;">
                 <input type="text" readonly value="{{ new_key.raw_key }}" id="newKeyRaw" style="font-family: var(--font-mono); direction: ltr; font-size: 13.5px; max-width: 500px; background: rgba(10, 14, 22, 0.9); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);" onclick="this.select();">
                 <button type="button" class="btn btn-accent btn-sm" onclick="copyToClipboard('{{ new_key.raw_key }}');">
-                    <span>📋</span> کپی کلید
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span> Copy Key
                 </button>
             </div>
         </div>
@@ -1005,13 +1005,13 @@
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;">
         <div>
             <h3 style="color: #fbbf24; font-size: 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-                <span>🔄</span> کلید کاربر «{{ rotated_key.user_name }}» با موفقیت بازتولید شد!
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span> API key for '{{ rotated_key.user_name }}' rotated successfully!
             </h3>
-            <p class="text-muted" style="font-size: 13px;">کلید قبلی باطل شد. کلید جدید را کپی و در کلاینت خود جایگزین کنید:</p>
+            <p class="text-muted" style="font-size: 13px;">The previous key has been revoked. Copy the new key and update your client configuration:</p>
             <div style="display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap;">
                 <input type="text" readonly value="{{ rotated_key.raw_key }}" style="font-family: var(--font-mono); direction: ltr; font-size: 13.5px; max-width: 500px; background: rgba(10, 14, 22, 0.9); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4);" onclick="this.select();">
                 <button type="button" class="btn btn-warning btn-sm" onclick="copyToClipboard('{{ rotated_key.raw_key }}');">
-                    <span>📋</span> کپی کلید جدید
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span> Copy New Key
                 </button>
             </div>
         </div>
@@ -1026,9 +1026,9 @@
         <div class="status-badge-capsule">
             <span class="pulse-dot {% if vllm_healthy %}pulse-online{% else %}pulse-offline{% endif %}" id="statusDot"></span>
             <span>
-                موتور vLLM:
+                vLLM Engine:
                 <strong id="statusText" class="{% if vllm_healthy %}text-success{% else %}text-danger{% endif %}">
-                    {% if vllm_healthy %}آماده به خدمت{% else %}آفلاین / در دسترس نیست{% endif %}
+                    {% if vllm_healthy %}Online & Ready{% else %}Offline / Unreachable{% endif %}
                 </strong>
             </span>
         </div>
@@ -1036,16 +1036,16 @@
         <!-- Multi-Model Selector Dropdown -->
         <div class="model-dropdown-container" id="modelDropdownContainer">
             <button type="button" class="model-dropdown-btn" id="modelDropdownBtn" onclick="toggleModelDropdown(event)">
-                <span>🤖</span>
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></span>
                 <span id="modelDropdownSummary">
-                    مدل‌های هوش مصنوعی ({% set online_count = backends | default([]) | selectattr('is_online') | list | length %}{{ online_count }}/{{ backends | default([]) | length }} آنلاین)
+                    AI Models ({% set online_count = backends | default([]) | selectattr('is_online') | list | length %}{{ online_count }}/{{ backends | default([]) | length }} Online)
                 </span>
-                <span style="font-size: 9px; opacity: 0.7;">▼</span>
+                <span style="font-size: 9px; opacity: 0.7;">&#9662;</span>
             </button>
 
             <div class="model-dropdown-menu" id="modelDropdownMenu">
                 <div class="model-dropdown-header">
-                    <span>موتورهای فعال استنتاج (vLLM Instances)</span>
+                    <span>Active Inference Engines (vLLM Instances)</span>
                     <span class="badge badge-accent font-mono" id="dropdownTotalBadge">{{ backends | default([]) | length }} Backend</span>
                 </div>
                 <div class="model-dropdown-list" id="modelDropdownList">
@@ -1055,7 +1055,7 @@
                             <div class="model-item-title">
                                 <span class="pulse-dot {% if b.is_online %}pulse-online{% elif b.status == 'loading' %}pulse-loading{% else %}pulse-offline{% endif %}" id="backendDot-{{ loop.index }}"></span>
                                 <strong>{{ b.short_name }}</strong>
-                                <span class="badge badge-neutral font-mono" style="font-size: 10px;">پورت {{ b.port }}</span>
+                                <span class="badge badge-neutral font-mono" style="font-size: 10px;">Port {{ b.port }}</span>
                             </div>
                             <span class="status-pill {% if b.is_online %}pill-online{% elif b.status == 'loading' %}pill-loading{% else %}pill-offline{% endif %}" id="backendStatusPill-{{ loop.index }}">
                                 {{ b.status_fa }}
@@ -1068,9 +1068,9 @@
                             {{ b.role }}
                         </div>
                         <div class="model-item-metrics">
-                            <span title="مصرف KV Cache"><i style="font-style: normal;">💾</i> کش: <strong id="backendCache-{{ loop.index }}">{{ b.metrics.gpu_cache_usage_percent | default(0.0) }}%</strong></span>
-                            <span title="نرخ تولید توکن"><i style="font-style: normal;">⚡</i> سرعت: <strong id="backendSpeed-{{ loop.index }}">{{ b.metrics.avg_generation_throughput_tok_s | default(0.0) }} tok/s</strong></span>
-                            <span title="درخواست‌های فعال جاری"><i style="font-style: normal;">🔄</i> جاری: <strong id="backendReqs-{{ loop.index }}">{{ b.metrics.num_requests_running | default(0) }}</strong></span>
+                            <span title="KV Cache Utilization"><i style="font-style: normal;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></i> Cache: <strong id="backendCache-{{ loop.index }}">{{ b.metrics.gpu_cache_usage_percent | default(0.0) }}%</strong></span>
+                            <span title="Token Generation Throughput"><i style="font-style: normal;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></i> Speed: <strong id="backendSpeed-{{ loop.index }}">{{ b.metrics.avg_generation_throughput_tok_s | default(0.0) }} tok/s</strong></span>
+                            <span title="Active Running Requests"><i style="font-style: normal;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></i> Running: <strong id="backendReqs-{{ loop.index }}">{{ b.metrics.num_requests_running | default(0) }}</strong></span>
                         </div>
                     </div>
                     {% endfor %}
@@ -1090,7 +1090,7 @@
 
         <!-- GPU Thermic Capsule -->
         <span class="badge font-mono" id="headerGpuBadge" style="background: {{ gpu_metrics.bg_color }}; color: {{ gpu_metrics.color }}; border: 1px solid {{ gpu_metrics.color }};" title="{{ gpu_metrics.label }}">
-            🌡️ <span id="headerGpuTemp">{% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}</span>
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg> <span id="headerGpuTemp">{% if gpu_metrics.temperature is not none %}{{ gpu_metrics.temperature }}°C{% else %}N/A{% endif %}</span>
         </span>
     </div>
 
@@ -1099,15 +1099,15 @@
         {% if request.session.get('admin_role') == 'superadmin' %}
         <form action="/admin/models/sync" method="post" style="display: inline;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="btn btn-secondary btn-sm" title="همگام‌سازی کاتالوگ مدل‌ها از سرور vLLM">
-                <span>🔄</span>
-                <span>سینک مدل‌ها</span>
+            <button type="submit" class="btn btn-secondary btn-sm" title="Sync model catalog from vLLM server">
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>
+                <span>Sync Models</span>
             </button>
         </form>
         {% endif %}
         <button type="button" class="btn btn-primary btn-sm" onclick="openModal('createKeyModal');">
-            <span>➕</span>
-            <span>ایجاد کلید جدید</span>
+            <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+            <span>Create API Key</span>
         </button>
     </div>
 </div>
@@ -1119,37 +1119,37 @@
         <div>
             <div class="bento-card-header">
                 <span class="bento-title">
-                    <span>🪙</span> مجموع کل توکن‌های پردازش‌شده در درگاه
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Total Gateway Tokens Processed
                 </span>
-                <span class="badge badge-accent font-mono">Convertot Inference</span>
+                <span class="badge badge-accent font-mono">Convertor Inference</span>
             </div>
 
             <div class="bento-hero-metric">
                 <span class="bento-hero-val" id="cardTotalTokens" title="{{ '{:,}'.format(stats.total_tokens) }}">
                     {{ stats.total_tokens | compact }}
                 </span>
-                <span class="bento-hero-sub">توکن پردازش‌شده</span>
+                <span class="bento-hero-sub">tokens processed</span>
             </div>
         </div>
 
         <div class="metric-pills-row">
             <div class="metric-pill-item">
-                <span class="lbl">کل درخواست‌ها</span>
+                <span class="lbl">Total Requests</span>
                 <span class="val text-cyan" id="cardTotalRequests" title="{{ '{:,}'.format(stats.total_requests) }}">{{ stats.total_requests | compact }}</span>
             </div>
             <div class="metric-pill-item">
-                <span class="lbl">کلیدهای فعال</span>
+                <span class="lbl">Active Keys</span>
                 <span class="val text-success">
                     <span id="cardActiveKeys">{{ stats.active_keys }}</span>
                     <span style="font-size: 13px; color: var(--text-muted);">/ <span id="cardTotalKeys">{{ stats.total_keys }}</span></span>
                 </span>
             </div>
             <div class="metric-pill-item">
-                <span class="lbl">مدل‌های کاتالوگ</span>
+                <span class="lbl">Catalog Models</span>
                 <span class="val text-purple" id="cardTotalModels">{{ stats.total_models }}</span>
             </div>
             <div class="metric-pill-item">
-                <span class="lbl">صف همزمانی</span>
+                <span class="lbl">Concurrency Queue</span>
                 <span class="val text-warning">
                     <span id="cardQueueActive">{{ stats.active_requests }}/{{ stats.max_concurrent }}</span>
                 </span>
@@ -1161,7 +1161,7 @@
     <div class="bento-card bento-col-4 {% if gpu_metrics.temperature is not none and gpu_metrics.temperature >= 81 %}gpu-warning-pulse{% endif %}" id="cardGpuTempCard" style="border-color: {{ gpu_metrics.color }}40;">
         <div class="bento-card-header">
             <span class="bento-title">
-                <span>🌡️</span> وضعیت سخت‌افزار و دما
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></span> Hardware & Thermal Status
             </span>
             <span class="badge font-mono" id="metricGpuDevice" style="font-size: 10px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: var(--text-secondary);">
                 {{ gpu_metrics.device_name or 'NVIDIA GPU' }}
@@ -1230,11 +1230,11 @@
 
         <div class="telemetry-compact-grid">
             <div class="telemetry-mini-box">
-                <span class="telemetry-mini-lbl">مصرف KV Cache</span>
+                <span class="telemetry-mini-lbl">KV Cache Usage</span>
                 <span class="telemetry-mini-val text-accent" id="metricGpuCache">{{ vllm_metrics.gpu_cache_usage_percent }}%</span>
             </div>
             <div class="telemetry-mini-box">
-                <span class="telemetry-mini-lbl">درخواست‌های Swapped</span>
+                <span class="telemetry-mini-lbl">Swapped Requests</span>
                 <span class="telemetry-mini-val text-muted" id="metricSwappedReqs">{{ vllm_metrics.num_requests_swapped }}</span>
             </div>
         </div>
@@ -1244,37 +1244,37 @@
     <div class="bento-card bento-col-4">
         <div class="bento-card-header">
             <span class="bento-title">
-                <span>⚡</span> سرعت و پایش استنتاج
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span> Inference Speed & Telemetry
             </span>
             <span class="badge badge-accent font-mono" style="font-size: 10px;">Throughput</span>
         </div>
 
         <div class="telemetry-compact-grid" style="margin-bottom: 12px;">
             <div class="telemetry-mini-box">
-                <span class="telemetry-mini-lbl">سرعت تولید (Generation)</span>
+                <span class="telemetry-mini-lbl">Generation Speed</span>
                 <span class="telemetry-mini-val text-purple" id="metricGenThroughput">
                     {{ vllm_metrics.avg_generation_throughput_tok_s }} <span style="font-size: 11px;">tok/s</span>
                 </span>
             </div>
             <div class="telemetry-mini-box">
-                <span class="telemetry-mini-lbl">سرعت پرامپت (Prompt)</span>
+                <span class="telemetry-mini-lbl">Prompt Speed</span>
                 <span class="telemetry-mini-val text-cyan" id="metricPromptThroughput">
                     {{ vllm_metrics.avg_prompt_throughput_tok_s }} <span style="font-size: 11px;">tok/s</span>
                 </span>
             </div>
             <div class="telemetry-mini-box">
-                <span class="telemetry-mini-lbl">در حال پردازش (Running)</span>
+                <span class="telemetry-mini-lbl">Running</span>
                 <span class="telemetry-mini-val text-success" id="metricRunningReqs">{{ vllm_metrics.num_requests_running }}</span>
             </div>
             <div class="telemetry-mini-box">
-                <span class="telemetry-mini-lbl">در انتظار پردازش (Waiting)</span>
+                <span class="telemetry-mini-lbl">Waiting</span>
                 <span class="telemetry-mini-val text-warning" id="metricWaitingReqs">{{ vllm_metrics.num_requests_waiting }}</span>
             </div>
         </div>
 
         <div style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
-            <span>درخواست‌های معلق صف: <strong class="font-mono text-danger" id="cardQueuedRequests">{{ stats.queued_requests }}</strong></span>
-            <span>هیت‌ریت کلی: <strong class="font-mono text-cyan" id="cardCacheHitRate">{{ stats.cache_hit_rate }}%</strong></span>
+            <span>Queued Requests: <strong class="font-mono text-danger" id="cardQueuedRequests">{{ stats.queued_requests }}</strong></span>
+            <span>Overall Hit Rate: <strong class="font-mono text-cyan" id="cardCacheHitRate">{{ stats.cache_hit_rate }}%</strong></span>
         </div>
     </div>
 
@@ -1282,14 +1282,14 @@
     <div class="bento-card bento-col-4">
         <div class="bento-card-header">
             <span class="bento-title">
-                <span>🎯</span> بازدهی لایه‌های ۳ گانه کش
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span> 3-Tier Cache Efficiency
             </span>
             <span class="badge badge-purple font-mono" style="font-size: 10px;">Multi-Tier</span>
         </div>
 
         <div class="cache-tier-row">
             <div class="cache-tier-header">
-                <span style="color: #34d399;">۱. کش پرفیکس سخت‌افزاری (Prefix Hit)</span>
+                <span style="color: #34d399;">1. Hardware Prefix Cache (Prefix Hit)</span>
                 <strong class="font-mono text-success" id="metricPrefixHitRate">{{ vllm_metrics.prefix_cache_hit_rate or 0.0 }}%</strong>
             </div>
             <div class="cache-tier-bar">
@@ -1299,7 +1299,7 @@
 
         <div class="cache-tier-row">
             <div class="cache-tier-header">
-                <span style="color: #c084fc;">۲. کش برداری معنایی (Semantic Hit)</span>
+                <span style="color: #c084fc;">2. Semantic Vector Cache (Semantic Hit)</span>
                 <strong class="font-mono text-purple" id="metricSemanticHitRate">{{ stats.semantic_hit_rate or 0.0 }}%</strong>
             </div>
             <div class="cache-tier-bar">
@@ -1309,7 +1309,7 @@
 
         <div class="cache-tier-row">
             <div class="cache-tier-header">
-                <span style="color: #fbbf24;">۳. کش متادیتا / تطابق دقیق (Metadata Hit)</span>
+                <span style="color: #fbbf24;">3. Metadata / Exact Cache (Exact Hit)</span>
                 <strong class="font-mono text-warning" id="metricMetadataHitRate">{{ stats.metadata_hit_rate or 0.0 }}%</strong>
             </div>
             <div class="cache-tier-bar">
@@ -1318,7 +1318,7 @@
         </div>
 
         <div style="font-size: 11px; color: var(--text-muted); margin-top: 10px;">
-            💡 ذخیره پاسخ‌های تکراری باعث کاهش زمان تاخیر استنتاج به زیر ۲۰ میلی‌ثانیه می‌گردد.
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Caching repeated prompts reduces inference latency to under 20ms.
         </div>
     </div>
 
@@ -1326,22 +1326,22 @@
     <div class="bento-card bento-col-4">
         <div class="bento-card-header" style="margin-bottom: 8px;">
             <span class="bento-title">
-                <span>📊</span> تقاضای ۷ روز گذشته
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> 7-Day Request Demand
             </span>
             <div style="display: flex; gap: 10px; font-size: 11px;">
-                <span class="text-muted">درخواست‌ها: <strong class="font-mono" style="color: #38bdf8;" id="chartRequestsSum">--</strong></span>
-                <span class="text-muted">توکن‌ها: <strong class="font-mono" style="color: #34d399;" id="chartTokensSum">--</strong></span>
+                <span class="text-muted">Requests: <strong class="font-mono" style="color: #38bdf8;" id="chartRequestsSum">--</strong></span>
+                <span class="text-muted">Tokens: <strong class="font-mono" style="color: #34d399;" id="chartTokensSum">--</strong></span>
             </div>
         </div>
 
         <div class="chart-bento-container" id="chartBarsContainer">
             {% if daily_stats %}
                 {% for d in daily_stats %}
-                <div class="chart-day-group" data-day="{{ d.day }}" title="{{ d.day }} | درخواست‌ها: {{ d.count }} ({{ d.cached_count }} کش) | توکن‌ها: {{ '{:,}'.format(d.tokens) }}">
+                <div class="chart-day-group" data-day="{{ d.day }}" title="{{ d.day }} | Requests: {{ d.count }} ({{ d.cached_count }} cached) | Tokens: {{ '{:,}'.format(d.tokens) }}">
                     <!-- Indicators / Values -->
                     <div class="chart-group-values">
-                        <span class="val-req font-mono" title="درخواست‌ها">{{ d.count | compact }}</span>
-                        <span class="val-tok font-mono" title="توکن‌ها">{{ d.tokens | compact }}</span>
+                        <span class="val-req font-mono" title="Requests">{{ d.count | compact }}</span>
+                        <span class="val-tok font-mono" title="Tokens">{{ d.tokens | compact }}</span>
                     </div>
 
                     <!-- Paired Bars: Requests (Blue) & Tokens (Green) -->
@@ -1350,13 +1350,13 @@
                         <div class="chart-bar chart-bar-requests" 
                              style="height: {{ d.requests_height_px }}px;" 
                              data-count="{{ d.count }}">
-                            <span class="bar-tooltip">درخواست‌ها: {{ '{:,}'.format(d.count) }}</span>
+                            <span class="bar-tooltip">Requests: {{ '{:,}'.format(d.count) }}</span>
                         </div>
                         <!-- Bar 2: Tokens -->
                         <div class="chart-bar chart-bar-tokens" 
                              style="height: {{ d.tokens_height_px }}px;" 
                              data-tokens="{{ d.tokens }}">
-                            <span class="bar-tooltip">توکن‌ها: {{ '{:,}'.format(d.tokens) }}</span>
+                            <span class="bar-tooltip">Tokens: {{ '{:,}'.format(d.tokens) }}</span>
                         </div>
                     </div>
 
@@ -1366,7 +1366,7 @@
                 {% endfor %}
             {% else %}
                 <div style="width: 100%; text-align: center; color: var(--text-muted); font-size: 12.5px; padding-top: 35px;">
-                    هنوز آماری برای ۷ روز گذشته ثبت نشده است.
+                    No 7-day request data recorded yet.
                 </div>
             {% endif %}
         </div>
@@ -1375,13 +1375,13 @@
         <div class="chart-legend-row">
             <div class="legend-item">
                 <span class="legend-dot" style="background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);"></span>
-                <span>تعداد درخواست‌ها</span>
+                <span>Request Count</span>
             </div>
             <div class="legend-item">
                 <span class="legend-dot" style="background: linear-gradient(180deg, #34d399 0%, #059669 100%);"></span>
-                <span>میزان مصرف توکن</span>
+                <span>Token Volume</span>
             </div>
-            <span class="text-muted" style="font-size: 10.5px;">⚡ داده‌های همگام</span>
+            <span class="text-muted" style="font-size: 10.5px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Live Synced</span>
         </div>
     </div>
 </div>
@@ -1390,14 +1390,14 @@
 <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
         <div>
-            <h2>مدیریت و پایش کلیدهای API</h2>
+            <h2>API Key Management & Monitoring</h2>
             <p class="text-muted" style="font-size: 13px; margin-top: 2px;">
-                تنظیم سهمیه مصرف، محدودیت نرخ (RPM)، تخصیص مدل‌ها و مدیریت دسترسی‌های ایجنت‌ها
+                Configure token quotas, rate limits (RPM), model permissions, and agent access controls
             </p>
         </div>
         <button type="button" class="btn btn-primary btn-sm" onclick="openModal('createKeyModal');">
-            <span>➕</span>
-            <span>ایجاد کلید جدید</span>
+            <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+            <span>Create API Key</span>
         </button>
     </div>
 
@@ -1405,40 +1405,40 @@
     <div class="table-control-hub">
         <!-- Interactive Quick Filter Chips -->
         <div class="filter-chips-row">
-            <span class="text-muted" style="font-size: 12px; margin-left: 4px;">فیلتر سریع:</span>
-            <button type="button" class="filter-chip active" data-filter="all" onclick="setQuickFilter('all', this);">همه کلیدها</button>
-            <button type="button" class="filter-chip" data-filter="active" onclick="setQuickFilter('active', this);">🟢 فقط فعال</button>
-            <button type="button" class="filter-chip" data-filter="inactive" onclick="setQuickFilter('inactive', this);">🔴 غیرفعال</button>
-            <button type="button" class="filter-chip" data-filter="vip" onclick="setQuickFilter('vip', this);">⭐ فقط VIP</button>
-            <button type="button" class="filter-chip" data-filter="cached" onclick="setQuickFilter('cached', this);">⚡ دارای کش</button>
+            <span class="text-muted" style="font-size: 12px; margin-left: 4px;">Quick Filter:</span>
+            <button type="button" class="filter-chip active" data-filter="all" onclick="setQuickFilter('all', this);">All Keys</button>
+            <button type="button" class="filter-chip" data-filter="active" onclick="setQuickFilter('active', this);"><span class="status-dot status-dot-success"></span> Active Only</button>
+            <button type="button" class="filter-chip" data-filter="inactive" onclick="setQuickFilter('inactive', this);"><span class="status-dot status-dot-danger"></span> Inactive</button>
+            <button type="button" class="filter-chip" data-filter="vip" onclick="setQuickFilter('vip', this);"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> VIP Only</button>
+            <button type="button" class="filter-chip" data-filter="cached" onclick="setQuickFilter('cached', this);"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Cached</button>
         </div>
 
         <div class="search-sort-bar">
             <!-- Search input with Keyboard Shortcut -->
             <div class="search-input-wrap">
-                <span class="search-icon-badge">🔍</span>
-                <input type="text" id="keySearchInput" placeholder="جستجو در نام کاربر، پیشوند یا شناسه کلید..." onkeyup="filterKeysTable();">
-                <span class="search-shortcut-pill" title="کلید میانبر اسلش">/</span >
+                <span class="search-icon-badge"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                <input type="text" id="keySearchInput" placeholder="Search by user name, prefix, or key ID..." onkeyup="filterKeysTable();">
+                <span class="search-shortcut-pill" title="Shortcut: /">/</span >
             </div>
 
             <div style="display: flex; gap: 10px; align-items: center;">
                 <select id="statusFilter" style="display: none;" onchange="filterKeysTable();">
-                    <option value="all">همه</option>
-                    <option value="active">فعال</option>
-                    <option value="inactive">غیرفعال</option>
+                    <option value="all">All</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
                 </select>
                 <select id="priorityFilter" style="display: none;" onchange="filterKeysTable();">
-                    <option value="all">همه</option>
+                    <option value="all">All</option>
                     <option value="vip">VIP</option>
-                    <option value="normal">عادی</option>
+                    <option value="normal">Standard</option>
                 </select>
 
-                <label style="margin: 0; font-size: 12px; color: var(--text-muted); white-space: nowrap;">مرتب‌سازی:</label>
+                <label style="margin: 0; font-size: 12px; color: var(--text-muted); white-space: nowrap;">Sort:</label>
                 <select id="sortFilter" style="width: auto; min-width: 170px;" onchange="filterKeysTable();">
-                    <option value="newest">🕒 جدیدترین</option>
-                    <option value="name">🔤 نام کاربر</option>
-                    <option value="usage">🪙 بیشترین مصرف توکن</option>
-                    <option value="rpm">⚡ بیشترین RPM</option>
+                    <option value="newest"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Newest</option>
+                    <option value="name"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> User Name</option>
+                    <option value="usage"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Highest Usage</option>
+                    <option value="rpm"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Highest RPM</option>
                 </select>
             </div>
         </div>
@@ -1449,19 +1449,19 @@
         <table id="keysTable">
             <thead>
                 <tr>
-                    <th style="width: 50px;">شناسه</th>
-                    <th>نام کاربر / ایجنت</th>
-                    <th>پیشوند کلید</th>
-                    <th>اولویت صف</th>
-                    <th>محدودیت (RPM)</th>
-                    <th>مصرف روزانه</th>
-                    <th>کل مصرف توکن</th>
-                    <th>انقضا</th>
-                    <th>مدل‌های مجاز</th>
-                    <th>وضعیت</th>
-                    <th>ثبت لاگ</th>
-                    <th>وضعیت کش</th>
-                    <th style="width: 160px; text-align: center;">عملیات</th>
+                    <th style="width: 50px;">ID</th>
+                    <th>User / Agent</th>
+                    <th>Key Prefix</th>
+                    <th>Queue Priority</th>
+                    <th>Rate Limit (RPM)</th>
+                    <th>Daily Usage</th>
+                    <th>Total Usage</th>
+                    <th>Expiration</th>
+                    <th>Allowed Models</th>
+                    <th>Status</th>
+                    <th>Logging</th>
+                    <th>Cache</th>
+                    <th style="width: 160px; text-align: center;">Actions</th>
                 </tr>
             </thead>
             <tbody id="keysTableBody">
@@ -1475,35 +1475,35 @@
                             </div>
                             <div>
                                 <strong style="color: var(--text-main); font-size: 13.5px;">{{ key.user_name }}</strong>
-                                <div style="font-size: 11px; color: var(--text-muted);" title="{{ '{:,}'.format(key.request_count or 0) }} درخواست">
-                                    {{ (key.request_count or 0) | compact }} درخواست
+                                <div style="font-size: 11px; color: var(--text-muted);" title="{{ '{:,}'.format(key.request_count or 0) }} requests">
+                                    {{ (key.request_count or 0) | compact }} requests
                                 </div>
                             </div>
                         </div>
                     </td>
                     <td>
-                        <span class="key-copy-chip font-mono text-accent" onclick="copyKeyPrefix('{{ key.key_prefix }}');" title="توجه: این فقط پیشوند کلید است (کلید اصلی کامل ۴۸ کاراکتری فقط هنگام ساخت یا Rotate نمایش داده می‌شود)">
+                        <span class="key-copy-chip font-mono text-accent" onclick="copyKeyPrefix('{{ key.key_prefix }}');" title="Note: This is only the key prefix. The full 48-character secret key is shown only once upon creation or rotation.">
                             <span>{{ key.key_prefix }}...</span>
-                            <span style="font-size: 10px; opacity: 0.6;">📋</span>
+                            <span style="font-size: 10px; opacity: 0.6;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
                         </span>
                     </td>
                     <td>
                         {% if key.priority == 1 %}
                         <span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">
-                            ⭐ VIP (اولویت ۱)
+                            <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> VIP (Priority 1)
                         </span>
                         {% else %}
-                        <span class="badge badge-neutral">عادی (اولویت ۲)</span>
+                        <span class="badge badge-neutral">Standard (Priority 2)</span>
                         {% endif %}
                     </td>
                     <td>
-                        <button class="btn btn-outline btn-xs font-mono" onclick='openRpmModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.rpm_limit }});' title="ویرایش محدودیت نرخ RPM">
-                            ⚡ {{ key.rpm_limit }} RPM
+                        <button class="btn btn-outline btn-xs font-mono" onclick='openRpmModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.rpm_limit }});' title="Edit RPM rate limit">
+                            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> {{ key.rpm_limit }} RPM
                         </button>
                     </td>
                     <td>
                         <div class="quota-meter-wrap">
-                            <div class="font-mono" style="font-size: 12.5px;" title="مصرف روزانه: {{ '{:,}'.format(key.daily_tokens_used) }}{% if key.daily_tokens_limit > 0 %} از {{ '{:,}'.format(key.daily_tokens_limit) }}{% endif %}">
+                            <div class="font-mono" style="font-size: 12.5px;" title="Daily Usage: {{ '{:,}'.format(key.daily_tokens_used) }}{% if key.daily_tokens_limit > 0 %} of {{ '{:,}'.format(key.daily_tokens_limit) }}{% endif %}">
                                 <span>{{ key.daily_tokens_used | compact }}</span>
                                 {% if key.daily_tokens_limit > 0 %}
                                 <span class="text-muted">/ {{ key.daily_tokens_limit | compact }}</span>
@@ -1511,21 +1511,21 @@
                             </div>
                             {% if key.daily_tokens_limit > 0 %}
                             {% set daily_pct = (key.daily_tokens_used / key.daily_tokens_limit * 100) | int %}
-                            <div class="quota-meter-bg" title="{{ daily_pct }}% مصرف روزانه">
+                            <div class="quota-meter-bg" title="{{ daily_pct }}% daily quota">
                                 <div class="quota-meter-fill {% if daily_pct > 90 %}danger{% elif daily_pct > 70 %}warning{% endif %}" style="width: {{ [daily_pct, 100] | min }}%;"></div>
                             </div>
                             {% endif %}
                         </div>
-                        <form action="/admin/keys/{{ key.id }}/reset-daily" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("آیا از صفر کردن مصرف روزانه کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                        <form action="/admin/keys/{{ key.id }}/reset-daily" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("Are you sure you want to reset daily usage for '" + {{ key.user_name | tojson }} + "'?");'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #fbbf24; border-color: rgba(245, 158, 11, 0.3);" title="صفر کردن مصرف روزانه این کلید">
-                                🔄 ریست روزانه
+                            <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #fbbf24; border-color: rgba(245, 158, 11, 0.3);" title="Reset daily usage for this key">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Reset Daily
                             </button>
                         </form>
                     </td>
                     <td>
                         <div class="quota-meter-wrap">
-                            <div class="font-mono text-success" style="font-size: 12.5px;" title="کل مصرف: {{ '{:,}'.format(key.tokens_used) }}{% if key.total_tokens_limit > 0 %} از {{ '{:,}'.format(key.total_tokens_limit) }}{% endif %}">
+                            <div class="font-mono text-success" style="font-size: 12.5px;" title="Total Usage: {{ '{:,}'.format(key.tokens_used) }}{% if key.total_tokens_limit > 0 %} of {{ '{:,}'.format(key.total_tokens_limit) }}{% endif %}">
                                 <span>{{ key.tokens_used | compact }}</span>
                                 {% if key.total_tokens_limit > 0 %}
                                 <span class="text-muted">/ {{ key.total_tokens_limit | compact }}</span>
@@ -1533,16 +1533,16 @@
                             </div>
                             {% if key.total_tokens_limit > 0 %}
                             {% set total_pct = (key.tokens_used / key.total_tokens_limit * 100) | int %}
-                            <div class="quota-meter-bg" title="{{ total_pct }}% کل سهمیه">
+                            <div class="quota-meter-bg" title="{{ total_pct }}% total quota">
                                 <div class="quota-meter-fill {% if total_pct > 90 %}danger{% elif total_pct > 70 %}warning{% endif %}" style="width: {{ [total_pct, 100] | min }}%;"></div>
                             </div>
                             {% endif %}
                         </div>
                         {% if request.session.get('admin_role') == 'superadmin' %}
-                        <form action="/admin/keys/{{ key.id }}/reset-total" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("آیا از صفر کردن کل توکن‌های مصرف‌شده کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                        <form action="/admin/keys/{{ key.id }}/reset-total" method="post" style="display: block; margin-top: 4px;" onsubmit='return confirm("Are you sure you want to reset lifetime total usage for '" + {{ key.user_name | tojson }} + "'?");'>
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #f87171; border-color: rgba(239, 68, 68, 0.3);" title="صفر کردن کل توکن‌های مصرف‌شده این کلید">
-                                🔄 ریست کل
+                            <button type="submit" class="btn btn-outline btn-xs" style="font-size: 10px; color: #f87171; border-color: rgba(239, 68, 68, 0.3);" title="Reset total usage for this key">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Reset Total
                             </button>
                         </form>
                         {% endif %}
@@ -1551,18 +1551,18 @@
                         {% if key.expires_at %}
                         <span class="font-mono text-muted" dir="ltr">{{ key.expires_at[:10] }}</span>
                         {% else %}
-                        <span class="badge badge-neutral" style="font-size: 10.5px;">نامحدود</span>
+                        <span class="badge badge-neutral" style="font-size: 10.5px;">Unlimited</span>
                         {% endif %}
                     </td>
                     <td>
                         <div style="max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ key.assigned_model_names | join(', ') }}">
                             {% if key.assigned_model_ids %}
                             <span class="badge badge-accent font-mono" style="font-size: 10.5px; cursor: pointer;" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});'>
-                                {{ key.assigned_model_ids | length }} مدل
+                                {{ key.assigned_model_ids | length }} models
                             </span>
                             {% else %}
                             <span class="badge badge-neutral" style="font-size: 10.5px; cursor: pointer;" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});'>
-                                همه مدل‌ها
+                                All Models
                             </span>
                             {% endif %}
                         </div>
@@ -1571,12 +1571,12 @@
                         <form action="/admin/keys/{{ key.id }}/toggle" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             {% if key.is_active %}
-                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);" title="کلیک برای غیرفعال‌سازی">
-                                🟢 فعال
+                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);" title="Click to deactivate">
+                                <span class="status-dot status-dot-success"></span> Active
                             </button>
                             {% else %}
-                            <button type="submit" class="badge badge-danger" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.4);" title="کلیک برای فعال‌سازی">
-                                🔴 غیرفعال
+                            <button type="submit" class="badge badge-danger" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.4);" title="Click to activate">
+                                <span class="status-dot status-dot-danger"></span> Inactive
                             </button>
                             {% endif %}
                         </form>
@@ -1585,54 +1585,54 @@
                         <form action="/admin/keys/{{ key.id }}/toggle-logging" method="post" style="display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             {% if key.log_requests %}
-                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 11px;" title="لاگ‌گیری فعال است. برای خاموش‌کردن کلیک کنید">
-                                📝 فعال
+                            <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4); font-size: 11px;" title="Logging enabled. Click to disable">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Enabled
                             </button>
                             {% else %}
-                            <button type="submit" class="badge badge-neutral" style="cursor: pointer; border: 1px dashed var(--border-subtle); font-size: 11px;" title="لاگ‌گیری خاموش است. برای روشن‌کردن کلیک کنید">
-                                🚫 غیرفعال
+                            <button type="submit" class="badge badge-neutral" style="cursor: pointer; border: 1px dashed var(--border-subtle); font-size: 11px;" title="Logging disabled. Click to enable">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> Disabled
                             </button>
                             {% endif %}
                         </form>
                     </td>
                     <td>
-                        <button type="button" class="btn btn-outline btn-xs font-mono" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="ویرایش وضعیت کشینگ این کلید">
+                        <button type="button" class="btn btn-outline btn-xs font-mono" style="font-size: 10.5px; padding: 3px 8px; cursor: pointer;" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="Edit caching settings for this key">
                             {% if key.enable_prompt_cache and key.enable_semantic_cache %}
-                            <span style="color: #34d399; font-weight: 600;">⚡ تمام کش‌ها</span>
+                            <span style="color: #34d399; font-weight: 600;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> All Caches</span>
                             {% elif key.enable_prompt_cache %}
-                            <span style="color: #38bdf8; font-weight: 600;">🎯 فقط پرامپت</span>
+                            <span style="color: #38bdf8; font-weight: 600;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Exact Only</span>
                             {% elif key.enable_semantic_cache %}
-                            <span style="color: #c084fc; font-weight: 600;">🧠 فقط معنایی</span>
+                            <span style="color: #c084fc; font-weight: 600;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54z"/></svg> Semantic Only</span>
                             {% else %}
-                            <span style="color: #f87171; font-weight: 600;">🚫 بدون کش</span>
+                            <span style="color: #f87171; font-weight: 600;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> No Cache</span>
                             {% endif %}
                         </button>
                     </td>
                     <td style="text-align: center;">
                         <div class="action-hub">
-                            <a href="/admin/keys/{{ key.id }}" class="btn-action-icon" title="مشاهده لاگ‌های این کلید">
-                                📜
+                            <a href="/admin/keys/{{ key.id }}" class="btn-action-icon" title="View request logs for this key">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                             </a>
-                            <button type="button" class="btn-action-icon" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});' title="تخصیص مدل‌های مجاز">
-                                🤖
+                            <button type="button" class="btn-action-icon" onclick='openKeyModelsModal({{ key.id }}, {{ key.user_name | tojson }}, {{ key.assigned_model_ids | tojson }});' title="Assign allowed models">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
                             </button>
-                            <button type="button" class="btn-action-icon" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="ویرایش سهمیه و تاریخ انقضا">
-                                ⚙️
+                            <button type="button" class="btn-action-icon" onclick='openQuotaModal({{ key.id }}, {{ key.user_name | tojson }}, "{{ key.expires_at or '' }}", {{ key.total_tokens_limit }}, {{ key.daily_tokens_limit }});' title="Edit quotas and expiration">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                             </button>
-                            <button type="button" class="btn-action-icon" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="تنظیمات کش کلید">
-                                ⚡
+                            <button type="button" class="btn-action-icon" onclick='openCacheModal({{ key.id }}, {{ key.user_name | tojson }}, {{ 1 if key.enable_prompt_cache else 0 }}, {{ 1 if key.enable_semantic_cache else 0 }});' title="Key cache settings">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                             </button>
-                            <form action="/admin/keys/{{ key.id }}/rotate" method="post" style="display: inline;" onsubmit='return confirm("آیا از باطل‌کردن و تولید مجدد کلید برای کاربر " + {{ key.user_name | tojson }} + " مطمئن هستید؟");'>
+                            <form action="/admin/keys/{{ key.id }}/rotate" method="post" style="display: inline;" onsubmit='return confirm("Are you sure you want to revoke and rotate the API key for " + {{ key.user_name | tojson }} + "?");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn-action-icon warning" title="تولید مجدد کلید (Rotate)">
-                                    🔄
+                                <button type="submit" class="btn-action-icon warning" title="Rotate key">
+                                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                                 </button>
                             </form>
                             {% if request.session.get('admin_role') == 'superadmin' %}
-                            <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل کلید کاربر «" + {{ key.user_name | tojson }} + "» مطمئن هستید؟");'>
+                            <form action="/admin/keys/{{ key.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("Are you sure you want to permanently delete the API key for '" + {{ key.user_name | tojson }} + "'?");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn-action-icon danger" title="حذف کامل کلید">
-                                    🗑️
+                                <button type="submit" class="btn-action-icon danger" title="Delete key permanently">
+                                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                 </button>
                             </form>
                             {% endif %}
@@ -1642,10 +1642,10 @@
                 {% else %}
                 <tr>
                     <td colspan="13" style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
-                        <div style="font-size: 28px; margin-bottom: 10px;">🔑</div>
-                        <p>هنوز هیچ کلید API ایجاد نشده است.</p>
+                        <div style="font-size: 28px; margin-bottom: 10px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
+                        <p>No API keys have been created yet.</p>
                         <button type="button" class="btn btn-primary btn-sm" style="margin-top: 14px;" onclick="openModal('createKeyModal');">
-                            ایجاد اولین کلید API
+                            Create First API Key
                         </button>
                     </td>
                 </tr>
@@ -1663,50 +1663,50 @@
 <div class="modal-backdrop" id="createKeyModal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3>➕ ایجاد کلید API جدید</h3>
+            <h3><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Create New API Key</h3>
             <button class="modal-close" onclick="closeModal('createKeyModal');">&times;</button>
         </div>
         <form action="/admin/keys" method="post">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             
             <div style="margin-bottom: 16px;">
-                <label for="createUserName">نام کاربر یا سیستم *</label>
-                <input type="text" id="createUserName" name="user_name" required placeholder="مثال: Cline AI یا User-A">
+                <label for="createUserName">User / System Name *</label>
+                <input type="text" id="createUserName" name="user_name" required placeholder="e.g., Cline AI or User-A">
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                 <div>
-                    <label for="createRpm">محدودیت نرخ (RPM)</label>
+                    <label for="createRpm">Rate Limit (RPM)</label>
                     <input type="number" id="createRpm" name="rpm_limit" value="60" min="1" max="10000">
                 </div>
                 <div>
-                    <label for="createPriority">اولویت صف درخواست</label>
+                    <label for="createPriority">Queue Priority</label>
                     <select id="createPriority" name="priority">
-                        <option value="2">اولویت ۲ (عادی)</option>
-                        <option value="1">⭐ اولویت ۱ (VIP - عبور سریع)</option>
+                        <option value="2">Priority 2 (Standard)</option>
+                        <option value="1"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Priority 1 (VIP - Fast Lane)</option>
                     </select>
                 </div>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                 <div>
-                    <label for="createDailyQuota">سقف توکن روزانه (0 = نامحدود)</label>
+                    <label for="createDailyQuota">Daily Token Limit (0 = Unlimited)</label>
                     <input type="number" id="createDailyQuota" name="daily_tokens_limit" value="0" min="0">
                 </div>
                 <div>
-                    <label for="createTotalQuota">سقف کل توکن‌ها (0 = نامحدود)</label>
+                    <label for="createTotalQuota">Total Token Limit (0 = Unlimited)</label>
                     <input type="number" id="createTotalQuota" name="total_tokens_limit" value="0" min="0">
                 </div>
             </div>
 
             <div style="margin-bottom: 16px;">
-                <label for="createExpiresAt">تاریخ انقضا (اختیاری)</label>
+                <label for="createExpiresAt">Expiration Date (Optional)</label>
                 <input type="datetime-local" id="createExpiresAt" name="expires_at">
             </div>
 
             {% if all_models %}
             <div style="margin-bottom: 20px;">
-                <label>مدل‌های مجاز (در صورت عدم انتخاب، همه مدل‌ها مجاز خواهند بود):</label>
+                <label>Allowed Models (leave unchecked to allow all enabled models):</label>
                 <div style="max-height: 120px; overflow-y: auto; border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 8px 12px; background: rgba(10, 14, 22, 0.7);">
                     {% for m in all_models %}
                     <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer; color: var(--text-main); font-size: 13px;">
@@ -1721,34 +1721,34 @@
             <div style="margin-bottom: 20px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
                     <input type="checkbox" name="log_requests" value="1" checked style="width: auto;">
-                    <span>📝 ثبت لاگ درخواست‌ها (ذخیره متن پرامپت و پاسخ در دیتابیس)</span>
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Log Requests (store prompt & completion payloads in database)</span>
                 </label>
-                <span class="text-muted" style="font-size: 11px; display: block; margin-top: 4px; margin-right: 22px;">در صورت غیرفعال بودن، توکن‌های مصرفی محاسبه می‌شوند ولی متن مکالمات ذخیره نمی‌شود.</span>
+                <span class="text-muted" style="font-size: 11px; display: block; margin-top: 4px; margin-right: 22px;">When disabled, token counts are still tracked but prompt/completion text is not stored.</span>
             </div>
 
             <div style="margin-bottom: 20px; border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 14px; background: rgba(15, 23, 42, 0.5);">
-                <label style="font-weight: 700; color: var(--text-main); margin-bottom: 10px; display: block; font-size: 13px;">⚡ تنظیمات کشینگ این کلید API:</label>
+                <label style="font-weight: 700; color: var(--text-main); margin-bottom: 10px; display: block; font-size: 13px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Caching Settings for this API Key:</label>
                 
                 <div style="margin-bottom: 10px;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
                         <input type="checkbox" name="enable_prompt_cache" value="1" checked style="width: auto;">
-                        <span>🎯 کش تطابق دقیق پرامپت (Exact Prompt Cache)</span>
+                        <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Exact Prompt Cache</span>
                     </label>
-                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ درخواست‌های کاملاً مشابه مستقیماً از حافظه رم تحویل داده می‌شود.</span>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">Returns cached responses for identical prompts directly from RAM.</span>
                 </div>
 
                 <div>
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13px;">
                         <input type="checkbox" name="enable_semantic_cache" value="1" checked style="width: auto;">
-                        <span>🧠 کش معنایی پرامپت (Semantic Cache)</span>
+                        <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54z"/></svg> Semantic Prompt Cache</span>
                     </label>
-                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">پاسخ به پرامپت‌های با شباهت معنایی بالا از کش برگردانده می‌شود.</span>
+                    <span class="text-muted" style="font-size: 11px; display: block; margin-top: 2px; margin-right: 22px;">Returns cached responses for semantically similar prompts via cosine similarity.</span>
                 </div>
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('createKeyModal');">انصراف</button>
-                <button type="submit" class="btn btn-primary">ایجاد کلید</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('createKeyModal');">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Key</button>
             </div>
         </form>
     </div>
@@ -1758,19 +1758,19 @@
 <div class="modal-backdrop" id="editRpmModal">
     <div class="modal-box" style="max-width: 420px;">
         <div class="modal-header">
-            <h3>⚡ تغییر محدودیت نرخ (RPM)</h3>
+            <h3><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Edit Rate Limit (RPM)</h3>
             <button class="modal-close" onclick="closeModal('editRpmModal');">&times;</button>
         </div>
         <form id="editRpmForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div style="margin-bottom: 16px;">
-                <label>کاربر: <strong id="editRpmUserName" class="text-accent"></strong></label>
+                <label>User: <strong id="editRpmUserName" class="text-accent"></strong></label>
                 <input type="number" id="editRpmInput" name="rpm_limit" required min="1" max="10000" style="margin-top: 8px;">
-                <span class="text-muted" style="font-size: 11px; margin-top: 4px; display: block;">حداکثر تعداد درخواست مجاز در هر ۶۰ ثانیه</span>
+                <span class="text-muted" style="font-size: 11px; margin-top: 4px; display: block;">Maximum allowed requests per 60 seconds</span>
             </div>
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('editRpmModal');">انصراف</button>
-                <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editRpmModal');">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
             </div>
         </form>
     </div>
@@ -1780,32 +1780,32 @@
 <div class="modal-backdrop" id="editQuotaModal">
     <div class="modal-box">
         <div class="modal-header">
-            <h3>⚙️ تنظیمات سهمیه و انقضا</h3>
+            <h3><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Quota & Expiration Settings</h3>
             <button class="modal-close" onclick="closeModal('editQuotaModal');">&times;</button>
         </div>
         <form id="editQuotaForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <p style="margin-bottom: 16px; font-size: 13.5px;">ویرایش سهمیه برای کاربر: <strong id="editQuotaUserName" class="text-accent"></strong></p>
+            <p style="margin-bottom: 16px; font-size: 13.5px;">Edit quotas for user: <strong id="editQuotaUserName" class="text-accent"></strong></p>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                 <div>
-                    <label for="editDailyQuota">سقف توکن روزانه (0 = نامحدود)</label>
+                    <label for="editDailyQuota">Daily Token Limit (0 = Unlimited)</label>
                     <input type="number" id="editDailyQuota" name="daily_tokens_limit" min="0">
                 </div>
                 <div>
-                    <label for="editTotalQuota">سقف کل توکن‌ها (0 = نامحدود)</label>
+                    <label for="editTotalQuota">Total Token Limit (0 = Unlimited)</label>
                     <input type="number" id="editTotalQuota" name="total_tokens_limit" min="0">
                 </div>
             </div>
 
             <div style="margin-bottom: 20px;">
-                <label for="editExpiresAt">تاریخ و زمان انقضا (خالی = نامحدود)</label>
+                <label for="editExpiresAt">Expiration Date & Time (empty = Never)</label>
                 <input type="datetime-local" id="editExpiresAt" name="expires_at">
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('editQuotaModal');">انصراف</button>
-                <button type="submit" class="btn btn-primary">ذخیره سهمیه</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editQuotaModal');">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Quotas</button>
             </div>
         </form>
     </div>
@@ -1815,21 +1815,21 @@
 <div class="modal-backdrop" id="editKeyModelsModal">
     <div class="modal-box" style="max-width: 550px;">
         <div class="modal-header">
-            <h3>🤖 تخصیص مدل‌های مجاز</h3>
+            <h3><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg> Assign Allowed Models</h3>
             <button class="modal-close" onclick="closeModal('editKeyModelsModal');">&times;</button>
         </div>
         <form id="editKeyModelsForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <p style="margin-bottom: 12px; font-size: 13.5px;">انتخاب مدل‌های مجاز برای کاربر: <strong id="editKeyModelsUserName" class="text-accent"></strong></p>
+            <p style="margin-bottom: 12px; font-size: 13.5px;">Select allowed models for user: <strong id="editKeyModelsUserName" class="text-accent"></strong></p>
             <div style="background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: #7dd3fc; margin-bottom: 16px;">
-                💡 <strong>نکته:</strong> در صورتی که هیچ مدلی را تیک نزنید، این کاربر به <strong>همه مدل‌های فعال</strong> دسترسی خواهد داشت. با تیک زدن مدل‌ها، دسترسی کاربر دقیقاً به همان موارد محدود خواهد شد.
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <strong>Note:</strong> If no models are checked, this key can access <strong>all enabled models</strong>. Checking specific models restricts access exclusively to those models.
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span class="text-muted" style="font-size: 12px;">فهرست مدل‌ها:</span>
+                <span class="text-muted" style="font-size: 12px;">Models:</span>
                 <div style="display: flex; gap: 8px;">
-                    <button type="button" class="btn btn-outline btn-xs" onclick="toggleAllModalModels(true);">انتخاب همه</button>
-                    <button type="button" class="btn btn-outline btn-xs" onclick="toggleAllModalModels(false);">لغو همه</button>
+                    <button type="button" class="btn btn-outline btn-xs" onclick="toggleAllModalModels(true);">Select All</button>
+                    <button type="button" class="btn btn-outline btn-xs" onclick="toggleAllModalModels(false);">Deselect All</button>
                 </div>
             </div>
 
@@ -1841,19 +1841,19 @@
                         <span class="font-mono text-accent" style="font-size: 13px; font-weight: 600;">{{ m.name }}</span>
                     </div>
                     {% if m.is_enabled %}
-                    <span class="badge badge-success" style="font-size: 10px;">فعال</span>
+                    <span class="badge badge-success" style="font-size: 10px;">Active</span>
                     {% else %}
-                    <span class="badge badge-danger" style="font-size: 10px;">غیرفعال سرور</span>
+                    <span class="badge badge-danger" style="font-size: 10px;">Server Disabled</span>
                     {% endif %}
                 </label>
                 {% else %}
-                <div class="text-muted" style="text-align: center; padding: 20px; font-size: 13px;">مدلی در سیستم ثبت نشده است. ابتدا همگام‌سازی مدل‌ها را انجام دهید.</div>
+                <div class="text-muted" style="text-align: center; padding: 20px; font-size: 13px;">No models registered. Sync models from vLLM first.</div>
                 {% endfor %}
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('editKeyModelsModal');">انصراف</button>
-                <button type="submit" class="btn btn-primary">ذخیره دسترسی‌ها</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editKeyModelsModal');">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Permissions</button>
             </div>
         </form>
     </div>
@@ -1863,42 +1863,42 @@
 <div class="modal-backdrop" id="editCacheModal">
     <div class="modal-box" style="max-width: 520px;">
         <div class="modal-header">
-            <h3>⚡ تنظیمات کش‌های کلید API</h3>
+            <h3><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> API Key Cache Settings</h3>
             <button class="modal-close" onclick="closeModal('editCacheModal');">&times;</button>
         </div>
         <form id="editCacheForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <p style="margin-bottom: 16px; font-size: 13.5px;">مدیریت وضعیت استفاده از کش برای کاربر: <strong id="editCacheUserName" class="text-accent"></strong></p>
+            <p style="margin-bottom: 16px; font-size: 13.5px;">Manage caching behavior for user: <strong id="editCacheUserName" class="text-accent"></strong></p>
 
             <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border-card); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 16px;">
                 <div style="margin-bottom: 12px;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 600;">
                         <input type="checkbox" id="edit_enable_prompt_cache" name="enable_prompt_cache" value="1" style="width: auto;">
-                        <span>🎯 کش دقیق پرامپت (Exact Prompt Cache)</span>
+                        <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Exact Prompt Cache</span>
                     </label>
                     <span class="text-muted" style="font-size: 11px; display: block; margin-top: 3px; margin-right: 22px;">
-                        ذخیره و بازیابی پاسخ پرامپت‌های کاملاً یکسان در حافظه موقت برای پاسخ‌دهی زیر ۲۰ میلی‌ثانیه بدون بار پردازشی روی کارت گرافیک.
+                        Cache identical prompts in RAM for sub-20ms responses with zero GPU compute.
                     </span>
                 </div>
 
                 <div style="margin-bottom: 6px;">
                     <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main); font-size: 13.5px; font-weight: 600;">
                         <input type="checkbox" id="edit_enable_semantic_cache" name="enable_semantic_cache" value="1" style="width: auto;">
-                        <span>🧠 کش معنایی (Semantic Cache)</span>
+                        <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54z"/></svg> Semantic Cache</span>
                     </label>
                     <span class="text-muted" style="font-size: 11px; display: block; margin-top: 3px; margin-right: 22px;">
-                        تشخیص سوالات با مفهوم یکسان با استفاده از بردار شباهت کسینوسی (Embedding) و بازگرداندن پاسخ قبلی.
+                        Match semantically equivalent queries using vector cosine similarity.
                     </span>
                 </div>
             </div>
 
             <div style="font-size: 11.5px; color: #94a3b8; background: rgba(56, 189, 248, 0.08); border-right: 3px solid #38bdf8; padding: 8px 12px; border-radius: 4px; margin-bottom: 18px;">
-                💡 <strong>نکته کاربردی:</strong> برای استفاده از ایجنت‌های کدنویسی، کامپایلرها یا محیط‌های تست که نیاز به پاسخ‌های نو و بدون کش دارند، می‌توانید هر دو گزینه یا یکی از آن‌ها را برای این کلید غیرفعال کنید.
+                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> <strong>Tip:</strong> For coding agents or test suites that require fresh non-cached completions, disable one or both options for this key.
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" class="btn btn-secondary" onclick="closeModal('editCacheModal');">انصراف</button>
-                <button type="submit" class="btn btn-primary">ذخیره تنظیمات کش</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('editCacheModal');">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Cache Settings</button>
             </div>
         </form>
     </div>
@@ -1986,7 +1986,7 @@
 
     function copyKeyPrefix(prefix) {
         copyToClipboard(prefix);
-        showToast("⚠️ توجه: این فقط پیشوند کلید است! کلید اصلی و کامل ۴۸ کاراکتری فقط هنگام ساخت یا Rotate تولید و نمایش داده می‌شود.", "⚠️");
+        showToast("Note: This is only the key prefix! The full 48-character secret key is only shown upon creation or rotation.", "!");
     }
 
     function openKeyModelsModal(keyId, userName, assignedModelIds) {
@@ -2115,7 +2115,7 @@
                     var tempStr = gm.temperature !== null ? gm.temperature + '°C' : 'N/A';
                     var color = gm.color || '#94a3b8';
                     var bgColor = gm.bg_color || 'rgba(148, 163, 184, 0.15)';
-                    var label = gm.label || 'در دسترس نیست';
+                    var label = gm.label || 'Unavailable';
 
                     // Header badge
                     var hBadge = document.getElementById('headerGpuBadge');
@@ -2135,7 +2135,7 @@
                     if (cTemp) {
                         cTemp.innerText = tempStr;
                         cTemp.style.color = color;
-                        cTemp.title = 'وضعیت دمای کارت گرافیک: ' + label;
+                        cTemp.title = 'GPU Thermal Status: ' + label;
                     }
                     if (cIcon) {
                         cIcon.style.color = color;
@@ -2219,13 +2219,13 @@
                     var statusText = document.getElementById('statusText');
                     if (data.vllm_healthy || data.vllm_status === 'healthy') {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-online'; }
-                        if (statusText) { statusText.className = 'text-success'; statusText.innerText = 'آماده به خدمت'; }
+                        if (statusText) { statusText.className = 'text-success'; statusText.innerText = 'Online & Ready'; }
                     } else if (data.vllm_status === 'loading') {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-loading'; }
-                        if (statusText) { statusText.className = 'text-warning'; statusText.innerText = 'در حال راه‌اندازی و لود مدل...'; }
+                        if (statusText) { statusText.className = 'text-warning'; statusText.innerText = 'Starting up & loading model...'; }
                     } else {
                         if (statusDot) { statusDot.className = 'pulse-dot pulse-offline'; }
-                        if (statusText) { statusText.className = 'text-danger'; statusText.innerText = 'آفلاین / در دسترس نیست'; }
+                        if (statusText) { statusText.className = 'text-danger'; statusText.innerText = 'Offline / Unreachable'; }
                     }
                 }
                 if (data.vllm_base_url && document.getElementById('serverUrlBadge')) {
@@ -2238,7 +2238,7 @@
                     var totalCount = data.backends.length;
                     var summaryEl = document.getElementById('modelDropdownSummary');
                     if (summaryEl) {
-                        summaryEl.innerText = 'مدل‌های هوش مصنوعی (' + onlineCount + '/' + totalCount + ' آنلاین)';
+                        summaryEl.innerText = 'AI Models (' + onlineCount + '/' + totalCount + ' Online)';
                     }
 
                     data.backends.forEach(function(b, idx) {
@@ -2304,17 +2304,17 @@
                             if (reqBar) {
                                 reqBar.style.height = rH + 'px';
                                 var ttR = reqBar.querySelector('.bar-tooltip');
-                                if (ttR) ttR.innerText = 'درخواست‌ها: ' + formatNumber(d.count || 0);
+                                if (ttR) ttR.innerText = 'Requests: ' + formatNumber(d.count || 0);
                             }
                             if (tokBar) {
                                 tokBar.style.height = tH + 'px';
                                 var ttT = tokBar.querySelector('.bar-tooltip');
-                                if (ttT) ttT.innerText = 'توکن‌ها: ' + formatNumber(d.tokens || 0);
+                                if (ttT) ttT.innerText = 'Tokens: ' + formatNumber(d.tokens || 0);
                             }
                             if (valReq) valReq.innerText = formatCompactNumber(d.count || 0);
                             if (valTok) valTok.innerText = formatCompactNumber(d.tokens || 0);
 
-                            grp.setAttribute('title', (d.day || '') + ' | درخواست‌ها: ' + formatNumber(d.count || 0) + ' (' + (d.cached_count || 0) + ' کش) | توکن‌ها: ' + formatNumber(d.tokens || 0));
+                            grp.setAttribute('title', (d.day || '') + ' | Requests: ' + formatNumber(d.count || 0) + ' (' + (d.cached_count || 0) + ' cached) | Tokens: ' + formatNumber(d.tokens || 0));
                         });
                     }
                 }

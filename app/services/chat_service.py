@@ -85,6 +85,7 @@ class ChatService:
         requested_model: Optional[str] = None,
         enable_prompt_cache: bool = True,
         enable_semantic_cache: bool = True,
+        tenant_id: Optional[Any] = None,
     ) -> tuple[ChatCompletionResponse, bool]:
         """
         Execute non-streaming completion with prompt caching and priority queue.
@@ -107,6 +108,7 @@ class ChatService:
                 max_tokens=max_tokens,
                 top_p=req.top_p,
                 tools=req.tools,
+                tenant_id=tenant_id,
             )
             if cached_data is not None:
                 cached_data["id"] = f"chatcmpl-{uuid.uuid4().hex}"
@@ -132,6 +134,7 @@ class ChatService:
                 messages=messages_dict,
                 temperature=req.temperature,
                 tools=req.tools,
+                tenant_id=tenant_id,
             )
             if semantic_data is not None:
                 semantic_data["id"] = f"chatcmpl-{uuid.uuid4().hex}"
@@ -183,6 +186,7 @@ class ChatService:
                     max_tokens=max_tokens,
                     top_p=req.top_p,
                     tools=req.tools,
+                    tenant_id=tenant_id,
                 )
 
             # 5. Store in Tier 3 (Semantic Cache)
@@ -194,6 +198,7 @@ class ChatService:
                     ttl_seconds=settings.semantic_cache_ttl,
                     temperature=req.temperature,
                     tools=req.tools,
+                    tenant_id=tenant_id,
                 )
 
             object.__setattr__(response, "_cache_type", "NONE")

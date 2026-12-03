@@ -64,7 +64,7 @@ async def delete_log_entry(request: Request, log_id: int):
     log = LogRepository.get_by_id(log_id)
     key_id = log.get("api_key_id") if log else None
     LogRepository.delete_by_id(log_id)
-    request.session["flash_success"] = f"لاگ شماره #{log_id} با موفقیت حذف شد."
+    request.session["flash_success"] = f"Log entry #{log_id} deleted successfully."
     if key_id:
         return RedirectResponse(url=f"/admin/keys/{key_id}", status_code=status.HTTP_303_SEE_OTHER)
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
@@ -75,5 +75,5 @@ async def clear_key_logs(request: Request, key_id: int):
     """Purge all logged completions and prompt history for a specific API Key (Super Admin only)."""
     await verify_csrf_token_form(request)
     count = LogRepository.delete_for_key(key_id)
-    request.session["flash_success"] = f"{count} لاگ با موفقیت برای این کلید حذف شدند."
+    request.session["flash_success"] = f"{count} log entries deleted for this key."
     return RedirectResponse(url=f"/admin/keys/{key_id}", status_code=status.HTTP_303_SEE_OTHER)

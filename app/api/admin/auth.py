@@ -1,6 +1,6 @@
 import secrets
 from pathlib import Path
-from fastapi import APIRouter, Form, Request, status
+from fastapi import APIRouter, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
@@ -53,7 +53,7 @@ async def login_submit(
             context={
                 "request": request,
                 "csrf_token": new_token,
-                "error": "به دلیل تلاش‌های ناموفق مکرر، ورود موقتاً مسدود شده است. لطفاً ۵ دقیقه دیگر تلاش کنید.",
+                "error": "Too many failed login attempts. Access is temporarily locked for 5 minutes.",
             },
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
@@ -71,12 +71,12 @@ async def login_submit(
             context={
                 "request": request,
                 "csrf_token": new_token,
-                "error": "توکن امنیتی منقضی شده است. لطفاً مجدداً تلاش فرمایید.",
+                "error": "Security token expired. Please try again.",
             },
             status_code=status.HTTP_403_FORBIDDEN,
         )
 
-    # 3. Credentials validation (Database Admin Users with environment fallback)
+    # 3. Credentials validation (Database Admin Users with environment fallback for unseeded accounts only)
     from ...db.repositories.admin_users import AdminUserRepository
 
     admin = AdminUserRepository.authenticate(username, password)
@@ -106,7 +106,7 @@ async def login_submit(
             return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
-    # Fallback check against configured environment credentials (auto-seeds superadmin, admin or temperature monitor)
+    # Fallback check against configured environment credentials ONLY if user does not yet exist in DB
     clean_user = username.strip()
     is_super = secrets.compare_digest(clean_user, settings.superadmin_username) and verify_password(password, settings.superadmin_password)
     is_admin = secrets.compare_digest(clean_user, settings.admin_username) and verify_password(password, settings.admin_password)
@@ -133,23 +133,18 @@ async def login_submit(
                 password=matched_pass,
                 role=fallback_role,
             )
-        else:
-            if db_admin.get("role") != fallback_role:
-                AdminUserRepository.update_role(db_admin["id"], fallback_role)
-            AdminUserRepository.update_password(db_admin["id"], matched_pass)
+            admin_id = db_admin["id"] if db_admin else 1
+            admin_role = fallback_role
 
-        admin_id = db_admin["id"] if db_admin else 1
-        admin_role = fallback_role
-
-        reset_failed_login(client_ip)
-        request.session.clear()
-        request.session["admin"] = True
-        request.session["admin_id"] = admin_id
-        request.session["admin_username"] = matched_user
-        request.session["admin_role"] = admin_role
-        request.session["csrf_token"] = generate_csrf_token()
-        target_url = "/temperature" if admin_role == "network" else "/admin"
-        return RedirectResponse(url=target_url, status_code=status.HTTP_303_SEE_OTHER)
+            reset_failed_login(client_ip)
+            request.session.clear()
+            request.session["admin"] = True
+            request.session["admin_id"] = admin_id
+            request.session["admin_username"] = matched_user
+            request.session["admin_role"] = admin_role
+            request.session["csrf_token"] = generate_csrf_token()
+            target_url = "/temperature" if admin_role == "network" else "/admin"
+            return RedirectResponse(url=target_url, status_code=status.HTTP_303_SEE_OTHER)
 
     # 4. Failed login recording
     record_failed_login(client_ip)
@@ -160,7 +155,7 @@ async def login_submit(
         context={
             "request": request,
             "csrf_token": new_token,
-            "error": "نام کاربری یا رمز عبور اشتباه است.",
+            "error": "Invalid username or password.",
         },
         status_code=status.HTTP_401_UNAUTHORIZED,
     )
@@ -171,9 +166,12 @@ async def logout(request: Request):
     """Secure logout with CSRF protection to prevent unauthorized logout attacks."""
     session_csrf = str(request.session.get("csrf_token", ""))
     form = await request.form()
-    submitted_token = form.get("csrf_token", "")
-    if session_csrf and submitted_token:
-        verify_csrf_token(str(submitted_token), session_csrf)
+    submitted_token = str(form.get("csrf_token", ""))
+    if not session_csrf or not verify_csrf_token(submitted_token, session_csrf):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid or expired CSRF security token.",
+        )
 
     request.session.clear()
     return RedirectResponse(url="/admin/login", status_code=status.HTTP_303_SEE_OTHER)

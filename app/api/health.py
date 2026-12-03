@@ -11,7 +11,7 @@ router = APIRouter(tags=["Health"])
 @router.get(
     "/health",
     summary="Full System Health Check",
-    description="Check status of Convertot Gateway, SQLite database, and vLLM backend.",
+    description="Check status of Convertor Gateway, SQLite database, and vLLM backend.",
 )
 async def health_check():
     db_ok = False

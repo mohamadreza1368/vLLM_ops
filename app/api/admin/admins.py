@@ -47,27 +47,27 @@ async def create_admin(
 
     clean_user = username.strip()
     if not clean_user or not re.match(r"^[\w\-\.]{3,32}$", clean_user):
-        request.session["flash_error"] = "نام کاربری نامعتبر است (باید بین ۳ تا ۳۲ کاراکتر شامل حروف، اعداد یا خط تیره باشد)."
+        request.session["flash_error"] = "Invalid username (must be 3-32 characters: letters, numbers, dots, underscores, or hyphens)."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     if len(password) < 6:
-        request.session["flash_error"] = "رمز عبور باید حداقل ۶ کاراکتر باشد."
+        request.session["flash_error"] = "Password must be at least 6 characters long."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     role_clean = role.strip().lower()
     if role_clean == "superadmin":
         clean_role = "superadmin"
-        role_label = "مدیر ارشد (Super Admin)"
+        role_label = "Super Admin"
     elif role_clean == "network":
         clean_role = "network"
-        role_label = "پایش شبکه (Network Monitor - اختصاصی دما)"
+        role_label = "Network Monitor (Temperature Only)"
     else:
         clean_role = "admin"
-        role_label = "مدیر عادی (Admin)"
+        role_label = "Admin"
 
     existing = AdminUserRepository.get_by_username(clean_user)
     if existing:
-        request.session["flash_error"] = f"نام کاربری «{clean_user}» قبلاً ثبت شده است."
+        request.session["flash_error"] = f"Username '{clean_user}' is already registered."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     AdminUserRepository.create(
@@ -76,7 +76,7 @@ async def create_admin(
         role=clean_role,
         is_active=True,
     )
-    request.session["flash_success"] = f"حساب کاربری «{clean_user}» با نقش {role_label} با موفقیت ایجاد شد."
+    request.session["flash_success"] = f"Account '{clean_user}' with role {role_label} created successfully."
     return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -92,7 +92,7 @@ async def update_admin_role(
     current_id = request.session.get("admin_id")
     target = AdminUserRepository.get_by_id(admin_id)
     if not target:
-        request.session["flash_error"] = "مدیر مورد نظر یافت نشد."
+        request.session["flash_error"] = "Administrator not found."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     role_clean = role.strip().lower()
@@ -105,17 +105,17 @@ async def update_admin_role(
 
     # Prevent demoting oneself if you are the current superadmin
     if admin_id == current_id and new_role != "superadmin":
-        request.session["flash_error"] = "شما نمی‌توانید نقش حساب فعال خود را از مدیر ارشد کاهش دهید."
+        request.session["flash_error"] = "You cannot demote your own active Super Admin account."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     # Prevent demoting the last remaining active superadmin
     if target["role"] == "superadmin" and new_role != "superadmin":
         if AdminUserRepository.count_superadmins() <= 1:
-            request.session["flash_error"] = "امکان کاهش نقش وجود ندارد؛ حداقل یک مدیر ارشد فعال در سیستم الزامی است."
+            request.session["flash_error"] = "Cannot demote: at least one active Super Admin is required in the system."
             return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     AdminUserRepository.update_role(admin_id, new_role)
-    request.session["flash_success"] = f"نقش مدیر «{target['username']}» به روز شد."
+    request.session["flash_success"] = f"Role for administrator '{target['username']}' updated."
     return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -130,15 +130,15 @@ async def update_admin_password(
 
     target = AdminUserRepository.get_by_id(admin_id)
     if not target:
-        request.session["flash_error"] = "مدیر مورد نظر یافت نشد."
+        request.session["flash_error"] = "Administrator not found."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     if len(new_password) < 6:
-        request.session["flash_error"] = "رمز عبور جدید باید حداقل ۶ کاراکتر باشد."
+        request.session["flash_error"] = "New password must be at least 6 characters long."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     AdminUserRepository.update_password(admin_id, new_password)
-    request.session["flash_success"] = f"رمز عبور مدیر «{target['username']}» با موفقیت تغییر یافت."
+    request.session["flash_success"] = f"Password for administrator '{target['username']}' updated successfully."
     return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -152,21 +152,21 @@ async def toggle_admin_status(
 
     current_id = request.session.get("admin_id")
     if admin_id == current_id:
-        request.session["flash_error"] = "شما نمی‌توانید حساب جاری خود را غیرفعال کنید."
+        request.session["flash_error"] = "You cannot deactivate your own active account."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     target = AdminUserRepository.get_by_id(admin_id)
     if not target:
-        request.session["flash_error"] = "مدیر مورد نظر یافت نشد."
+        request.session["flash_error"] = "Administrator not found."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     if target["role"] == "superadmin" and target["is_active"] and AdminUserRepository.count_superadmins() <= 1:
-        request.session["flash_error"] = "امکان غیرفعال کردن آخرین مدیر ارشد فعال سیستم وجود ندارد."
+        request.session["flash_error"] = "Cannot deactivate the last remaining active Super Admin."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     AdminUserRepository.toggle_active(admin_id)
-    new_status = "غیرفعال" if target["is_active"] else "فعال"
-    request.session["flash_success"] = f"وضعیت مدیر «{target['username']}» به {new_status} تغییر یافت."
+    new_status = "inactive" if target["is_active"] else "active"
+    request.session["flash_success"] = f"Administrator '{target['username']}' status changed to {new_status}."
     return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -180,18 +180,18 @@ async def delete_admin(
 
     current_id = request.session.get("admin_id")
     if admin_id == current_id:
-        request.session["flash_error"] = "شما نمی‌توانید حساب کاربری فعال خود را حذف کنید."
+        request.session["flash_error"] = "You cannot delete your own active account."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     target = AdminUserRepository.get_by_id(admin_id)
     if not target:
-        request.session["flash_error"] = "مدیر مورد نظر یافت نشد."
+        request.session["flash_error"] = "Administrator not found."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     if target["role"] == "superadmin" and AdminUserRepository.count_superadmins() <= 1:
-        request.session["flash_error"] = "امکان حذف آخرین مدیر ارشد سیستم وجود ندارد."
+        request.session["flash_error"] = "Cannot delete the last remaining Super Admin."
         return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)
 
     AdminUserRepository.delete(admin_id)
-    request.session["flash_success"] = f"حساب مدیر «{target['username']}» با موفقیت حذف گردید."
+    request.session["flash_success"] = f"Administrator '{target['username']}' deleted successfully."
     return RedirectResponse(url="/admin/admins", status_code=status.HTTP_303_SEE_OTHER)

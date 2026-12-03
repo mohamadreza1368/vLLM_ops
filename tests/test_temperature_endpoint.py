@@ -80,16 +80,16 @@ class TestTemperatureEndpoint(unittest.TestCase):
             page_html = page_res.text
 
             # Verify gauge elements exist
-            self.assertIn("دمای پردازنده گرافیکی", page_html)
+            self.assertIn("GPU Core Temperature", page_html)
             self.assertIn("gaugeArcFill", page_html)
             self.assertIn("noc_admin", page_html)
 
             # Strict Isolation: verify zero administrative data leaked
-            self.assertNotIn("کلیدهای API", page_html)
-            self.assertNotIn("کاتالوگ مدل", page_html)
-            self.assertNotIn("محدودیت نرخ مصرف", page_html)
-            self.assertNotIn("پاکسازی کش", page_html)
-            self.assertNotIn("مدیریت مدیران", page_html)
+            self.assertNotIn("API Key Management", page_html)
+            self.assertNotIn("Model Catalog", page_html)
+            self.assertNotIn("Rate Limit", page_html)
+            self.assertNotIn("Clear Cache", page_html)
+            self.assertNotIn("Manage Admins", page_html)
 
     def test_temperature_api_live_isolated_payload(self):
         """The /temperature/api/live endpoint returns ONLY GPU temperature and device status."""
@@ -141,7 +141,7 @@ class TestTemperatureEndpoint(unittest.TestCase):
 
             page_res = client.get("/temperature")
             self.assertEqual(page_res.status_code, 200)
-            self.assertIn("دمای پردازنده گرافیکی", page_res.text)
+            self.assertIn("GPU Core Temperature", page_res.text)
 
     def test_temperature_logout(self):
         """Logging out clears session and redirects to /temperature/login."""

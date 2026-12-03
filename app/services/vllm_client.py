@@ -459,16 +459,16 @@ async def wait_for_vllm_ready(timeout: float = 600.0, check_interval: float = 2.
             status = await client.get_health_status()
             if status == "healthy":
                 elapsed = round(time.time() - start_time, 1)
-                logger.info(f"[Convertot vLLM] Model engine at {client.base_url} is fully loaded and ready in {elapsed}s.")
+                logger.info(f"[Convertor vLLM] Model engine at {client.base_url} is fully loaded and ready in {elapsed}s.")
                 return True
         except Exception as exc:
-            logger.debug(f"[Convertot vLLM] Health probe error during startup wait: {exc}")
+            logger.debug(f"[Convertor vLLM] Health probe error during startup wait: {exc}")
 
         now = time.time()
         if now - last_log_time >= 10.0:
             elapsed_sec = int(now - start_time)
             logger.info(
-                f"[Convertot vLLM] Waiting for vLLM model engine to finish loading ({elapsed_sec}s elapsed, status='{status}')..."
+                f"[Convertor vLLM] Waiting for vLLM model engine to finish loading ({elapsed_sec}s elapsed, status='{status}')..."
             )
             last_log_time = now
 
@@ -476,7 +476,7 @@ async def wait_for_vllm_ready(timeout: float = 600.0, check_interval: float = 2.
 
     elapsed_sec = int(time.time() - start_time)
     logger.warning(
-        f"[Convertot vLLM] Timed out after {elapsed_sec}s waiting for vLLM model engine at {client.base_url}."
+        f"[Convertor vLLM] Timed out after {elapsed_sec}s waiting for vLLM model engine at {client.base_url}."
     )
     return False
 
@@ -506,14 +506,14 @@ def get_default_backends_status() -> List[Dict[str, Any]]:
     q_port = _extract_port(qwen.base_url, settings.vllm_port)
     last_status = _backend_health_state.get("last_known_status", "offline")
     is_online = (last_status == "healthy")
-    status_fa = "آنلاین و آماده" if is_online else ("در حال بارگذاری" if last_status == "loading" else "آفلاین / خارج از دسترس")
+    status_fa = "Online & Ready" if is_online else ("Loading..." if last_status == "loading" else "Offline / Unreachable")
     metrics = _backend_health_state.get("last_known_metrics", {})
     return [
         {
             "id": settings.default_model,
             "short_name": settings.model_display_name,
             "full_name": settings.default_model,
-            "role": "استدلال عمیق، برنامه‌نویسی و کارهای عمومی",
+            "role": "Deep reasoning, coding, and general tasks",
             "port": q_port,
             "base_url": qwen.base_url,
             "status": last_status,
@@ -602,10 +602,10 @@ async def get_all_backends_status(force: bool = False, wait_for_probe: bool = Tr
 
     def _format_status(s: str) -> tuple[str, bool]:
         if s == "healthy":
-            return "آنلاین و آماده", True
+            return "Online & Ready", True
         elif s == "loading":
-            return "در حال بارگذاری", False
-        return "آفلاین / خارج از دسترس", False
+            return "Loading...", False
+        return "Offline / Unreachable", False
 
     q_fa, q_online = _format_status(q_status)
 
@@ -614,7 +614,7 @@ async def get_all_backends_status(force: bool = False, wait_for_probe: bool = Tr
             "id": settings.default_model,
             "short_name": settings.model_display_name,
             "full_name": settings.default_model,
-            "role": "استدلال عمیق، برنامه‌نویسی و کارهای عمومی",
+            "role": "Deep reasoning, coding, and general tasks",
             "port": q_port,
             "base_url": qwen.base_url,
             "status": q_status,

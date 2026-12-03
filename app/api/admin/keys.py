@@ -35,7 +35,7 @@ async def create_key(
 
     user_name = user_name.strip()
     if not user_name or not re.match(r"^[\w\s\-\.]+$", user_name):
-        request.session["flash_error"] = "نام کاربری نامعتبر است. فقط حروف، اعداد، فاصله، نقطه و خط تیره مجاز است."
+        request.session["flash_error"] = "Invalid user name. Only letters, numbers, spaces, dots, and hyphens are allowed."
         return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
     exp_val = expires_at.strip() if expires_at and expires_at.strip() else None
@@ -80,7 +80,7 @@ async def update_key_cache_settings(
         enable_prompt_cache=bool(enable_prompt_cache),
         enable_semantic_cache=bool(enable_semantic_cache),
     )
-    request.session["flash_success"] = "تنظیمات کش برای کلید API با موفقیت به‌روزرسانی شد."
+    request.session["flash_success"] = "Cache settings for API key updated successfully."
     referer = request.headers.get("referer", "/admin")
     return RedirectResponse(url=referer, status_code=status.HTTP_303_SEE_OTHER)
 
@@ -94,10 +94,10 @@ async def toggle_key(request: Request, key_id: int):
         if key:
             new_status = not bool(key["is_active"])
             ApiKeyRepository.update_status(key_id, new_status)
-            status_label = "فعال" if new_status else "غیرفعال"
-            request.session["flash_success"] = f"وضعیت کلید کاربر «{dict(key).get('user_name', '')}» به {status_label} تغییر یافت."
+            status_label = "active" if new_status else "inactive"
+            request.session["flash_success"] = f"API key status for '{dict(key).get('user_name', '')}' changed to {status_label}."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در تغییر وضعیت کلید: {exc}"
+        request.session["flash_error"] = f"Error toggling key status: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -113,10 +113,10 @@ async def update_key_rate_limit(
         ApiKeyRepository.update_rate_limit(key_id, max(1, rpm_limit))
         rate_limiter.reset_key(key_id)
         key = ApiKeyRepository.get_by_id(key_id)
-        user_name = key["user_name"] if key else "کاربر"
-        request.session["flash_success"] = f"محدودیت نرخ (RPM) کاربر «{user_name}» با موفقیت به {rpm_limit} تغییر یافت."
+        user_name = key["user_name"] if key else "User"
+        request.session["flash_success"] = f"Rate limit (RPM) for '{user_name}' updated to {rpm_limit}."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در تغییر محدودیت نرخ: {exc}"
+        request.session["flash_error"] = f"Error updating rate limit: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -131,11 +131,11 @@ async def update_key_priority(
     try:
         ApiKeyRepository.update_priority(key_id, 1 if priority == 1 else 2)
         key = ApiKeyRepository.get_by_id(key_id)
-        user_name = key["user_name"] if key else "کاربر"
-        label = "VIP (اولویت ۱)" if priority == 1 else "عادی (اولویت ۲)"
-        request.session["flash_success"] = f"اولویت کاربر «{user_name}» به {label} تغییر یافت."
+        user_name = key["user_name"] if key else "User"
+        label = "VIP (Priority 1)" if priority == 1 else "Standard (Priority 2)"
+        request.session["flash_success"] = f"Priority for '{user_name}' updated to {label}."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در تغییر اولویت: {exc}"
+        request.session["flash_error"] = f"Error updating priority: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -158,10 +158,10 @@ async def update_key_quota(
             expires_at=exp_val,
         )
         key = ApiKeyRepository.get_by_id(key_id)
-        user_name = key["user_name"] if key else "کاربر"
-        request.session["flash_success"] = f"سهمیه و تاریخ انقضای کاربر «{user_name}» با موفقیت ذخیره شد."
+        user_name = key["user_name"] if key else "User"
+        request.session["flash_success"] = f"Quotas and expiration for '{user_name}' saved successfully."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در ذخیره سهمیه و تاریخ انقضا: {exc}"
+        request.session["flash_error"] = f"Error saving quotas and expiration: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -204,10 +204,10 @@ async def update_key_models(
         validated_model_ids = [mid for mid in model_ids if mid in valid_model_ids]
         ModelRepository.set_key_models(key_id, validated_model_ids)
         key = ApiKeyRepository.get_by_id(key_id)
-        user_name = key["user_name"] if key else "کاربر"
-        request.session["flash_success"] = f"مدل‌های مجاز کاربر «{user_name}» با موفقیت ذخیره شد."
+        user_name = key["user_name"] if key else "User"
+        request.session["flash_success"] = f"Allowed models for '{user_name}' saved successfully."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در به‌روزرسانی مدل‌ها: {exc}"
+        request.session["flash_error"] = f"Error updating allowed models: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -226,9 +226,9 @@ async def rotate_key(request: Request, key_id: int):
                 "user_name": user_name,
                 "key_prefix": key_prefix,
             }
-            request.session["flash_success"] = f"توکن جدید کاربر «{user_name}» با موفقیت صادر شد."
+            request.session["flash_success"] = f"New token for '{user_name}' generated successfully."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در صدور مجدد توکن: {exc}"
+        request.session["flash_error"] = f"Error rotating token: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -239,7 +239,7 @@ async def reset_key_daily_usage(request: Request, key_id: int):
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
         ApiKeyRepository.reset_daily_usage(key_id)
-        request.session["flash_success"] = f"مصرف روزانه کاربر «{dict(key).get('user_name', '')}» صفر شد."
+        request.session["flash_success"] = f"Daily usage for '{dict(key).get('user_name', '')}' reset to zero."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -248,7 +248,7 @@ async def reset_all_keys_daily_usage(request: Request):
     """Reset daily consumed tokens to zero for all keys."""
     await verify_csrf_token_form(request)
     count = ApiKeyRepository.reset_all_daily_usage()
-    request.session["flash_success"] = f"مصرف روزانه {count} کاربر با موفقیت صفر شد."
+    request.session["flash_success"] = f"Daily usage reset for {count} users."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -259,7 +259,7 @@ async def reset_key_total_usage(request: Request, key_id: int):
     key = ApiKeyRepository.get_by_id(key_id)
     if key:
         ApiKeyRepository.reset_total_usage(key_id)
-        request.session["flash_success"] = f"مصرف کل کاربر «{dict(key).get('user_name', '')}» صفر شد."
+        request.session["flash_success"] = f"Total usage for '{dict(key).get('user_name', '')}' reset to zero."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -268,7 +268,7 @@ async def reset_all_keys_total_usage(request: Request):
     """Reset all-time total consumed tokens to zero for all keys (Super Admin only)."""
     await verify_csrf_token_form(request)
     count = ApiKeyRepository.reset_all_total_usage()
-    request.session["flash_success"] = f"مصرف کل {count} کاربر با موفقیت صفر شد."
+    request.session["flash_success"] = f"Total usage reset for {count} users."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -280,8 +280,8 @@ async def toggle_key_logging(request: Request, key_id: int):
     if key:
         current = bool(key["log_requests"]) if "log_requests" in key.keys() else True
         ApiKeyRepository.update_logging_status(key_id, not current)
-        status_label = "غیرفعال" if current else "فعال"
-        request.session["flash_success"] = f"ثبت لاگ برای کاربر «{dict(key).get('user_name', '')}» {status_label} شد."
+        status_label = "disabled" if current else "enabled"
+        request.session["flash_success"] = f"Request logging for '{dict(key).get('user_name', '')}' {status_label}."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -291,12 +291,12 @@ async def delete_key(request: Request, key_id: int):
     await verify_csrf_token_form(request)
     try:
         key = ApiKeyRepository.get_by_id(key_id)
-        user_name = key["user_name"] if key else "کاربر"
+        user_name = key["user_name"] if key else "User"
         ApiKeyRepository.delete(key_id)
         rate_limiter.reset_key(key_id)
-        request.session["flash_success"] = f"کاربر «{user_name}» با موفقیت حذف شد."
+        request.session["flash_success"] = f"User '{user_name}' deleted successfully."
     except Exception as exc:
-        request.session["flash_error"] = f"خطا در حذف کاربر: {exc}"
+        request.session["flash_error"] = f"Error deleting user: {exc}"
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 

@@ -382,25 +382,25 @@ def get_gpu_temperature() -> Dict[str, Any]:
             status = "normal"
             color = "#3fb950"
             bg_color = "rgba(63, 185, 80, 0.15)"
-            label = "عادی"
+            label = "Normal"
             label_en = "Normal"
         elif max_temp <= 80:
             status = "warning"
             color = "#d29922"
             bg_color = "rgba(210, 153, 34, 0.15)"
-            label = "هشدار / گرم"
+            label = "Warning / Warm"
             label_en = "Warning"
         else:
             status = "critical"
             color = "#f85149"
             bg_color = "rgba(248, 81, 73, 0.15)"
-            label = "بحرانی / داغ"
+            label = "Critical / Hot"
             label_en = "Critical"
     else:
         status = "unknown"
         color = "#8b949e"
         bg_color = "rgba(139, 148, 158, 0.15)"
-        label = "در دسترس نیست"
+        label = "Unavailable"
         label_en = "N/A"
 
     data = {

@@ -209,7 +209,7 @@ def init_db(db_path: str | None = None) -> None:
         from .recovery import auto_restore_legacy_data
         auto_restore_legacy_data(target_path)
     except Exception as exc:
-        print(f"[Convertot Recovery] Auto-restore notice: {exc}")
+        print(f"[Convertor Recovery] Auto-restore notice: {exc}")
 
     # Auto-seed and synchronize roles/passwords for environment-configured accounts
     try:
@@ -295,4 +295,4 @@ def init_db(db_path: str | None = None) -> None:
                             (new_hash, temp_row["id"]),
                         )
     except Exception as exc:
-        print(f"[Convertot Admin] Auto-seed notice: {exc}")
+        print(f"[Convertor Admin] Auto-seed notice: {exc}")

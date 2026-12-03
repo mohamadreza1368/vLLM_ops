@@ -53,6 +53,7 @@ async def create_chat_completion(
             requested_model=requested_model,
             enable_prompt_cache=key_prompt_cache,
             enable_semantic_cache=key_semantic_cache,
+            tenant_id=int(key_id),
         )
         comp_response.model = requested_model
 
@@ -102,8 +103,8 @@ async def create_chat_completion(
         if cached_tokens > 0 and "X-Cached-Tokens" not in response.headers:
             response.headers["X-Cached-Tokens"] = str(cached_tokens)
 
-        response.headers["X-Convertot-Total-Tokens-Used"] = str(getattr(key_id, "tokens_used", 0))
-        response.headers["X-Convertot-Daily-Tokens-Used"] = str(getattr(key_id, "daily_tokens_used", 0))
+        response.headers["X-Convertor-Total-Tokens-Used"] = str(getattr(key_id, "tokens_used", 0))
+        response.headers["X-Convertor-Daily-Tokens-Used"] = str(getattr(key_id, "daily_tokens_used", 0))
 
         completion_text = comp_response.choices[0].message.content if comp_response.choices and comp_response.choices[0].message else None
         
@@ -163,7 +164,7 @@ async def create_chat_completion(
             "Cache-Control": "no-cache",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
-            "X-Convertot-Total-Tokens-Used": str(getattr(key_id, "tokens_used", 0)),
-            "X-Convertot-Daily-Tokens-Used": str(getattr(key_id, "daily_tokens_used", 0)),
+            "X-Convertor-Total-Tokens-Used": str(getattr(key_id, "tokens_used", 0)),
+            "X-Convertor-Daily-Tokens-Used": str(getattr(key_id, "daily_tokens_used", 0)),
         },
     )

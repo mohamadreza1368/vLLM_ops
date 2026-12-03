@@ -4,8 +4,8 @@ services:
   # 1. Primary vLLM Engine - Qwen with SimpleCPUOffloadConnector
   # =========================================================================
   vllm:
-    image: ${VLLM_IMAGE:-dockerhub.ime.co.ir/vllm/vllm-openai:qwen38}
-    container_name: convertot-vllm-backend
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:qwen38}
+    container_name: convertor-vllm-backend
     restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
 
     runtime: nvidia
@@ -14,7 +14,7 @@ services:
     ipc: host
 
     environment:
-      VLLM_ALLOW_LONG_MAX_MODEL_LEN: "1"
+      VLLM_USE_RUST_FRONTEND: "${VLLM_USE_RUST_FRONTEND:-1}"
       # PYTORCH_CUDA_ALLOC_CONF is omitted because expandable_segments:True is incompatible with SimpleCPUOffloadConnector pinned memory
       LD_PRELOAD: ${LD_PRELOAD:-}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
@@ -39,40 +39,19 @@ services:
                 - gpu
 
     command:
-      - ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
+      - ${MODEL_NAME:-Qwen/Qwen3.5-2B}
       - --host
       - "0.0.0.0"
       - --port
       - ${VLLM_PORT:-8005}
+      - --trust-remote-code
       - --tensor-parallel-size
       - "${TENSOR_PARALLEL_SIZE:-1}"
-      - --gpu-memory-utilization
-      - "${GPU_MEMORY_UTILIZATION:-0.75}"
-      - --enable-lora
-      - --max-lora-rank
-      - "${MAX_LORA_RANK:-32}"
-      - --lora-modules
-      - "${LORA_MODULES:-qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted}"
-      - --language-model-only
-      - --enable-prefix-caching
-      - --mamba-cache-mode
-      - "${MAMBA_CACHE_MODE:-align}"
       - --enable-auto-tool-choice
       - --tool-call-parser
-      - "${TOOL_CALL_PARSER:-qwen3_xml}"
+      - "${TOOL_CALL_PARSER:-qwen3_coder}"
       - --reasoning-parser
       - "${REASONING_PARSER:-qwen3}"
-      - --default-chat-template-kwargs
-      - '{"enable_thinking": ${ENABLE_THINKING:-false}}'
-      - --disable-log-stats
-      - --max-num-seqs
-      - "${MAX_NUM_SEQS:-32}"
-      - --hf-overrides
-      - '{"text_config": {"rope_parameters": {"mrope_interleaved": true, "mrope_section": [11, 11, 10], "rope_type": "yarn", "rope_theta": 10000000, "partial_rotary_factor": 0.25, "factor": 4.0, "original_max_position_embeddings": 262144}}}'
-      - --max-model-len
-      - "${MAX_MODEL_LEN:-1000000}"
-      - --kv-transfer-config
-      - '{"kv_connector":"SimpleCPUOffloadConnector","kv_role":"kv_both","kv_connector_extra_config":{"cpu_bytes_to_use_per_rank":${CPU_OFFLOAD_BYTES:-128849018880},"lazy_offload":false}}'
 
     healthcheck:
       test:
@@ -98,12 +77,9 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        BASE_IMAGE: ${BASE_IMAGE:-dockerhub.ime.co.ir/python:3.11-slim}
-        DEBIAN_MIRROR: ${DEBIAN_MIRROR:-https://linux.repo.ime.co.ir/repository/debian}
-        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.repo.ime.co.ir/repository/pypi-group/simple/}
-        PIP_TRUSTED_HOST: ${PIP_TRUSTED_HOST:-pypi.repo.ime.co.ir}
+        BASE_IMAGE: ${BASE_IMAGE:-python:3.11-slim}
 
-    container_name: convertot-vllm-gateway
+    container_name: convertor-vllm-gateway
     restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
 
     runtime: nvidia
@@ -129,8 +105,8 @@ services:
       VLLM_TIMEOUT: ${VLLM_TIMEOUT:-600.0}
       VLLM_CONNECT_TIMEOUT: ${VLLM_CONNECT_TIMEOUT:-30.0}
 
-      DEFAULT_MODEL: ${MODEL_NAME:-Qwen/Qwen3.8-27B-FP8}
-      MODEL_DISPLAY_NAME: ${MODEL_DISPLAY_NAME:-Qwen 3.8-27B}
+      DEFAULT_MODEL: ${MODEL_NAME:-Qwen/Qwen3.5-2B}
+      MODEL_DISPLAY_NAME: ${MODEL_DISPLAY_NAME:-Qwen 3.5-2B}
 
       MAX_OUTPUT_TOKENS: ${MAX_OUTPUT_TOKENS:-16384}
       ENABLE_AUTO_THINKING_TAGS: ${ENABLE_AUTO_THINKING_TAGS:-true}
@@ -143,8 +119,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}
       TEMPERATURE_USERNAME: ${TEMPERATURE_USERNAME:-noc}
       TEMPERATURE_PASSWORD: ${TEMPERATURE_PASSWORD:-noc123456}
-      LORA_MODULES: ${LORA_MODULES:-qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted}
-      SESSION_SECRET: ${SESSION_SECRET:-convertot-vllm-super-secret-key-production-change-me}
+      LORA_MODULES: ${LORA_MODULES:-}
+      SESSION_SECRET: ${SESSION_SECRET:-convertor-vllm-super-secret-key-production-change-me}
       SESSION_MAX_AGE_DAYS: ${SESSION_MAX_AGE_DAYS:-30}
 
       DATABASE_PATH: ${DATABASE_PATH:-/app/data/Data.db}
@@ -205,8 +181,8 @@ services:
   # 3. Autoheal
   # =========================================================================
   autoheal:
-    image: ${AUTOHEAL_IMAGE:-dockerhub.ime.co.ir/willfarrell/autoheal:latest}
-    container_name: convertot-vllm-autoheal
+    image: ${AUTOHEAL_IMAGE:-willfarrell/autoheal:latest}
+    container_name: convertor-vllm-autoheal
     restart: ${DOCKER_RESTART_POLICY:-unless-stopped}
 
     environment:

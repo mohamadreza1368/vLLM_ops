@@ -50,7 +50,7 @@ class DashboardService:
                 assigned_names = [m["name"] for m in models if m["id"] in assigned_ids]
                 k_dict["assigned_model_names"] = assigned_names
             else:
-                k_dict["assigned_model_names"] = ["همه مدل‌ها"]
+                k_dict["assigned_model_names"] = ["All Models"]
             keys.append(k_dict)
 
         total_logs = LogRepository.count_total()

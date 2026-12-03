@@ -1,20 +1,18 @@
-# 🚀 راهنمای جامع اتصال و استفاده از سامانه Convertor AI در ایجنت‌های کدنویسی (AI Coding Agents)
-### مستندات فنی و راهنمای گام‌به‌گام اتصال ابزارهای توسعه، ادیتورها و ایجنت‌های هوش مصنوعی
-**نسخه:** ۲.۰ (ویژه تیم‌های فنی و مهندسی نرم‌افزار)  
-**آدرس پایه سرویس (Base URL):** `http://172.25.47.2:8080/v1`  
-**آدرس داشبورد مانیتورینگ مصرف:** `http://172.25.47.2:8080/dashboard`
+# 🚀 Convertor AI Gateway — Developer & Coding Agent Guide
+### Step-by-step setup guide for AI Coding Agents, IDEs, and OpenAI-compatible clients
+**Version:** 2.0  
+**API Base URL:** `http://localhost:8080/v1`  
+**User Usage Dashboard:** `http://localhost:8080/dashboard`
 
 ---
 
-## 🎯 ۱. معرفی و مزایای درگاه Convertor برای ایجنت‌های کدنویسی
+## 🎯 1. Overview & Key Benefits for Coding Agents
 
-در تیم‌های فنی، استفاده از مدل‌های زبانی فراتر از یک چت‌بات ساده است. امروزه توسعه‌دهندگان از **ایجنت‌های کدنویسی خودمختار (Autonomous Coding Agents)** مانند **Cline، Roo Code، Continue.dev، Aider و Cursor** استفاده می‌کنند. این ابزارها مستقیماً با کدهای پروژه تعامل دارند: کل سورس پروژه را اسکن می‌کنند، فایل‌ها را می‌خوانند، با اجرای دستورات تست‌ها را بررسی کرده و باگ‌ها را خودکار برطرف می‌کنند.
-
-سامانه **Convertor AI** به عنوان یک درگاه هوشمند، مقیاس‌پذیر و سازگار با استاندارد رسمی OpenAI برای مدل‌های قدرتمند کدنویسی (نظیر **Qwen 2.5 Coder** و **Qwen 3.8 / DeepSeek**) طراحی شده است.
+Autonomous AI coding agents—such as **Cline**, **Roo Code**, **Continue.dev**, **Aider**, and **Cursor**—scan repositories, read files, execute tests, and refactor code iteratively. **Convertor AI** provides a high-throughput, OpenAI-compatible gateway in front of local **vLLM** GPU inference servers.
 
 ```mermaid
 flowchart LR
-    subgraph IDE ["محیط توسعه شما (IDE / CLI)"]
+    subgraph IDE ["Development Environment (IDE / CLI)"]
         direction TB
         C1["Cline / Roo Code"]
         C2["Continue.dev"]
@@ -22,353 +20,111 @@ flowchart LR
         C4["Cursor / Windsurf"]
     end
 
-    subgraph GW ["درگاه هوشمند Convertor vLLM Gateway (172.25.47.2:8080)"]
+    subgraph GW ["Convertor vLLM Gateway (:8080)"]
         direction TB
-        A["احراز هویت و سهمیه توکن"]
-        B["نگاشت نام مستعار (Model Aliases)"]
-        K["کش هوشمند ۴ لایه و KV Cache (APC)"]
-        Q["صف اولویت‌دار ریکوئست‌ها"]
+        A["API Key Auth & Token Quotas"]
+        B["Model Aliases"]
+        K["Multi-Tier Cache & KV Prefix Cache"]
+        Q["2-Tier Priority Queue"]
     end
 
-    subgraph GPU ["سرور اختصاصی پردازش vLLM (GPU Cluster)"]
-        M1["Qwen 2.5 / 3.8 FP8 Engine"]
+    subgraph GPU ["vLLM GPU Engine (:8005)"]
+        M1["Qwen3.8-27B-FP8 + LoRA"]
     end
 
     IDE -->|"OpenAI API (/v1/chat/completions)"| GW
-    GW -->|"پایدار، پرسرعت، ایزوله"| GPU
+    GW -->|"High-Throughput Streaming"| GPU
 ```
 
-### 💎 چرا این درگاه برای ایجنت‌های کدنویسی بی‌نظیر است؟
-
-1. **🔒 امنیت ۱۰۰٪ کدهای محرمانه سازمان:** کدهای سورس، متغیرهای حساس محیطی و معماری سامانه‌های شرکت هیچ‌گاه از شبکه داخلی خارج نمی‌شوند و به سرورهای خارجی ارسال نخواهند شد.
-2. **⚡ شتاب‌دهنده پرسرعت KV Cache (Prefix Caching):** ایجنت‌های کدنویسی در هر مرحله (Turn) متن قوانین، درخت پوشه‌های پروژه و محتوای فایل‌های باز را دوباره ارسال می‌کنند. به لطف قابلیت **Automatic Prefix Caching (APC)** در سامانه، توکن‌های تکراری در کسری از ثانیه از حافظه کش بازخوانی می‌شوند و زمان پاسخ‌دهی تا **۵ الی ۱۰ برابر سریع‌تر** می‌شود!
-3. **🏷️ نگاشت نام مدل‌ها (Model Aliases):** بسیاری از ایجنت‌ها نام‌های خاصی مثل `gpt-4o` یا `claude-3-5-sonnet` را انتظار دارند. با قابلیت Alias داشبورد، هر نامی را می‌توانید بدون تغییر در کد ایجنت، به مدل سرور متصل کنید.
-4. **🔔 هشدارهای بومی ویندوز برای اتمام توکن:** اجرای لوپ‌های سنگین ایجنت‌ها هزاران توکن مصرف می‌کند. هشدارهای سیستمی ویندوز و آلارم صوتی شما را پیش از توقف ناگهانی کار مطلع می‌سازند.
-5. **⏳ بدون تحریم، فیلترینگ و هزینه‌های دلاری:** پایدار، در دسترس روی شبکه محلی، با حداقل تاخیر شبکه (Ping < 2ms).
+### 💎 Why Use Convertor Gateway?
+1. **🔒 100% On-Premise Privacy:** Source code, environment variables, and architecture never leave your local network.
+2. **⚡ Accelerated KV Prefix Caching:** Coding agents resend project rules and file trees on every turn. vLLM Automatic Prefix Caching (APC) + Convertor's multi-tier RAM cache cut latency dramatically.
+3. **🏷️ Model Aliases:** Map any client-expected model name (e.g., `gpt-4o` or `claude-3-5-sonnet`) to your local vLLM model without changing agent code.
+4. **🔔 Quota Alerts:** The `/dashboard` portal provides real-time token tracking with 85% and 100% daily quota alerts.
 
 ---
 
-## ⚙️ ۲. پارامترهای اصلی اتصال (Connection Specs)
+## ⚙️ 2. Connection Specifications
 
-تمامی ایجنت‌ها و کتابخانه‌های استاندارد که از ارائه‌دهنده **OpenAI-Compatible** پشتیبانی می‌کنند، با مقادیر زیر پیکربندی می‌شوند:
+Configure any OpenAI-compatible client with the following settings:
 
-| نام پارامتر | مقدار استاندارد سرور | توضیحات |
+| Parameter | Value | Notes |
 | :--- | :--- | :--- |
-| **API Provider** | `OpenAI Compatible` یا `Generic OpenAI` | انتخاب درگاه سازگار با پروتکل OpenAI |
-| **Base URL / API Host** | `http://172.25.47.2:8080/v1` | حتماً انتهای آدرس `/v1` قید شود. |
-| **API Key** | `sk-...` | کلید اختصاصی دریافت شده از مدیر سیستم |
-| **Default Model ID** | `Qwen/Qwen3.8-27B-FP8` | شناسه رسمی مدل فعال روی سرور |
-| **Context Window Size** | `32768` (یا `65536`) | سقف پنجره زمینه برای خواندن فایل‌ها |
-| **Max Output Tokens** | `4096` تا `8192` | حداکثر طول کد خروجی در هر درخواست |
-| **Streaming** | `true` (فعال) | پشتیبانی کامل از Server-Sent Events (SSE) |
-| **Temperature** | `0.0` تا `0.2` | پیشنهاد می‌شود برای دقت بالای تولید کد صفر یا کم باشد |
+| **API Provider** | `OpenAI Compatible` / `Generic OpenAI` | Standard OpenAI v1 protocol |
+| **Base URL** | `http://<gateway-host>:8080/v1` | Always include the `/v1` suffix |
+| **API Key** | `sk-vllm-...` | Generated in the Admin Dashboard |
+| **Default Model ID** | `Qwen/Qwen3.8-27B-FP8` | Active vLLM model (or LoRA module name) |
+| **Context Window** | `32768` (up to `1000000`) | Supports 1M context via YaRN + CPU Offload |
+| **Max Output Tokens** | `4096` – `16384` | Maximum generated tokens per turn |
+| **Streaming** | `true` | Full SSE streaming with keep-alive heartbeats |
+| **Temperature** | `0.0` – `0.2` | Recommended for deterministic code generation |
 
 ---
 
-## 🛠️ ۳. راهنمای گام‌به‌گام راه‌اندازی در معروف‌ترین ایجنت‌های کدنویسی
+## 🛠️ 3. IDE & Coding Agent Setup
 
-در ادامه تنظیمات عملی دقیق برای پرکاربردترین ایجنت‌های مدرن آورده شده است:
+### 1. Cline (VS Code)
+1. Install **Cline** from the VS Code Marketplace and open **Settings ⚙️**.
+2. Set **API Provider** to **OpenAI Compatible**.
+3. Enter:
+   - **Base URL:** `http://<gateway-host>:8080/v1`
+   - **API Key:** Your `sk-vllm-...` key
+   - **Model ID:** `Qwen/Qwen3.8-27B-FP8` (or your configured alias)
+4. Set **Temperature** to `0.1` and click **Done**.
 
----
+### 2. Roo Code (Roo-Cline)
+1. Open Roo Code **Settings ⚙️** → **Providers**.
+2. Select **OpenAI Compatible**.
+3. Enter the same **Base URL**, **API Key**, and **Model ID**.
 
-### ۱. تنظیم ایجنت Cline (در VS Code)
-**Cline** یکی از محبوب‌ترین ایجنت‌های خودکار است که قادر است فایل‌ها را در VS Code ایجاد کند، تست‌ها را اجرا کرده و ترمینال را کنترل کند.
-
-```mermaid
-flowchart TD
-    S1["۱. نصب اکستنشن Cline از مارکت‌پلیس VS Code"] --> S2["۲. کلیک روی آیکون چرخ‌دنده ⚙️ در پنل Cline"]
-    S2 --> S3["۳. انتخاب API Provider به عنوان OpenAI Compatible"]
-    S3 --> S4["۴. وارد کردن Base URL، کلید و شناسه مدل"]
-    S4 --> S5["۵. ذخیره و آغاز پروژه‌های کدنویسی خودکار"]
-```
-
-#### گام‌های تنظیم:
-1. در سایدبار سمت راست یا چپ VS Code، روی آیکون **Cline** کلیک کرده و دکمه **Settings (چرخ‌دنده ⚙️)** را باز کنید.
-2. در منوی کشویی **API Provider** گزینه **OpenAI Compatible** را انتخاب کنید.
-3. فیلدها را به شکل زیر پر کنید:
-   * **Base URL:**  
-     `http://172.25.47.2:8080/v1`
-   * **API Key:**  
-     کلید اختصاصی خودتان (`sk-...`) را وارد کنید.
-   * **Model ID:**  
-     `Qwen/Qwen3.8-27B-FP8`  
-     *(یا هر Alias که در داشبورد ساخته‌اید، مثلاً `qwen-coder`)*
-4. در بخش تنظیمات پیشرفته (Model Parameters):
-   * **Context Window:** مقدار `32768` را وارد کنید.
-   * **Max Output Tokens:** مقدار `4096` یا `8192`.
-   * **Temperature:** مقدار `0.1` برای تولید کد دقیق و قابل اعتماد.
-5. دکمه **Done** را بزنید. حالا در چت Cline تسک خود را بنویسید (مثلاً: *"این کامپوننت را ریفکتور کن و تست‌های واحد آن را بنویس"*).
-
----
-
-### ۲. تنظیم ایجنت Roo Code (Roo-Cline)
-**Roo Code** نسخه ارتقایافته Cline با پشتیبانی از حالت‌های تخصصی (Code Mode، Architect Mode، Ask Mode) است.
-
-#### گام‌های تنظیم:
-1. در پنل Roo Code روی آیکون **Settings ⚙️** کلیک کنید.
-2. در تب **Providers**، ارائه‌دهنده را روی **OpenAI Compatible** قرار دهید.
-3. تنظیمات سرور:
-   * **Base URL:** `http://172.25.47.2:8080/v1`
-   * **API Key:** کلید شما (`sk-...`)
-   * **Model ID:** `Qwen/Qwen3.8-27B-FP8`
-4. در صورت تمایل می‌توانید برای هر حالت (مثلاً **Architect** برای معماری و **Code** برای نوشتن تست‌ها) همین مدل یا Alias دلخواه را تنظیم نمایید.
-
----
-
-### ۳. تنظیم اکستنشن Continue.dev (در VS Code و JetBrains)
-**Continue** قوی‌ترین ابزار متن‌باز است که هم چت کناری (Chat & Refactor) و هم **تکمیل خودکار تب (Tab Autocomplete)** را پوشش می‌دهد.
-
-پیکربندی Continue از طریق فایل متنی `config.json` انجام می‌شود (دسترسی سریع با زدن آیکون چرخ‌دنده در پنل Continue یا ویرایش فایل `~/.continue/config.json`):
-
-#### نمونه کامل پیکربندی `config.json`:
+### 3. Continue.dev (VS Code / JetBrains)
+Add the following to `~/.continue/config.json`:
 ```json
 {
   "models": [
     {
-      "title": "Convertor AI - Qwen 27B Coder",
+      "title": "Convertor Qwen 3.8",
       "provider": "openai",
       "model": "Qwen/Qwen3.8-27B-FP8",
-      "apiBase": "http://172.25.47.2:8080/v1",
-      "apiKey": "sk-your-personal-api-key",
-      "contextLength": 32768,
-      "completionOptions": {
-        "temperature": 0.1,
-        "maxTokens": 4096
-      }
-    }
-  ],
-  "tabAutocompleteModel": {
-    "title": "Convertor Autocomplete",
-    "provider": "openai",
-    "model": "Qwen/Qwen3.8-27B-FP8",
-    "apiBase": "http://172.25.47.2:8080/v1",
-    "apiKey": "sk-your-personal-api-key"
-  },
-  "customCommands": [
-    {
-      "name": "test",
-      "prompt": "لطفاً برای تابع یا کلاس انتخاب شده تست‌های جامع بنویس و تمام Edge-caseها را پوشش بده.",
-      "description": "نوشتن خودکار تست‌های واحد"
-    },
-    {
-      "name": "review",
-      "prompt": "این تکه کد را از لحاظ پرفورمنس، امنیت و تمیزی کد بررسی کن و پیشنهادات اصلاحی بده.",
-      "description": "کد ریویو حرفه‌ای"
+      "apiBase": "http://<gateway-host>:8080/v1",
+      "apiKey": "sk-vllm-YOUR_KEY_HERE"
     }
   ]
 }
 ```
 
-> [!TIP]
-> با زدن کلید میانبر `Ctrl + I` (یا `Cmd + I` در مک) روی هر خط از کد، می‌توانید از هوش مصنوعی بخواهید همان‌جا کد را به صورت درون‌برنامه‌ای (Inline Edit) تغییر دهد.
-
----
-
-### ۴. تنظیم Aider (دستیار هوش مصنوعی ترمینال و Git)
-**Aider** ابزار مورد علاقه توسعه‌دهندگان بک‌اند و DevOps است که در ترمینال اجرا می‌شود و تغییرات کد را همراه با پیام کامیت استاندارد مستقیماً در مخزن Git شما ثبت می‌کند.
-
-#### اجرای مستقیم با دستور ترمینال:
+### 4. Aider CLI
 ```bash
-aider --openai-api-base http://172.25.47.2:8080/v1 \
-      --openai-api-key sk-your-api-key \
-      --model openai/Qwen/Qwen3.8-27B-FP8
+export OPENAI_API_BASE=http://<gateway-host>:8080/v1
+export OPENAI_API_KEY=sk-vllm-YOUR_KEY_HERE
+aider --model openai/Qwen/Qwen3.8-27B-FP8
 ```
 
-#### یا ذخیره در فایل پیکربندی پایدار (`.aider.conf.yml`):
-یک فایل به نام `.aider.conf.yml` در ریشه پروژه یا در فولدر خانگی خود بسازید:
-```yaml
-openai-api-base: http://172.25.47.2:8080/v1
-openai-api-key: sk-your-personal-api-key
-model: openai/Qwen/Qwen3.8-27B-FP8
-edit-format: diff
-auto-commits: true
-map-tokens: 2048
-```
-پس از ایجاد این فایل، هر بار در پوشه پروژه دستور `aider` را بزنید، بدون نیاز به وارد کردن مجدد پارامترها متصل می‌شود!
-
----
-
-### ۵. تنظیم Cursor IDE
-اگر از ادیتور تخصصی **Cursor** استفاده می‌کنید:
-
-1. به مسیر **Cursor Settings -> Models** بروید.
-2. گزینه **OpenAI API Key** را باز کنید و کلید خود (`sk-...`) را وارد نمایید.
-3. گزینه **Override OpenAI Base URL** را فعال کنید و مقدار زیر را قرار دهید:
-   ```text
-   http://172.25.47.2:8080/v1
-   ```
-4. در بخش **Model Names**، نام مدل `Qwen/Qwen3.8-27B-FP8` را اضافه کنید و سایر مدل‌های غیرفعال را خاموش کنید.
-
----
-
-### ۶. استفاده در اسکریپت‌های پایتون، LangChain و فریم‌ورک‌های ایجنتیک
-اگر در حال توسعه ایجنت‌های سفارشی، تست‌های خودکار یا پایپ‌لاین‌های داده هستید:
-
-#### نمونه با کتابخانه رسمی `openai` (پایتون):
+### 5. Python OpenAI SDK
 ```python
-import os
 from openai import OpenAI
 
-# تعریف کلاینت با اتصال به سرور محلی
 client = OpenAI(
-    base_url="http://172.25.47.2:8080/v1",
-    api_key="sk-your-personal-api-key"
+    base_url="http://<gateway-host>:8080/v1",
+    api_key="sk-vllm-YOUR_KEY_HERE",
 )
 
-response = client.chat.completions.create(
+resp = client.chat.completions.create(
     model="Qwen/Qwen3.8-27B-FP8",
-    messages=[
-        {"role": "system", "content": "شما یک مهندس ارشد نرم‌افزار هستید که پاسخ‌های فنی، دقیق و همراه با تست ارائه می‌دهید."},
-        {"role": "user", "content": "یک دکوراتور پایتون برای سنجش زمان اجرای توابع ناهمگام (asyncio) بنویس."}
-    ],
-    temperature=0.1,
-    max_tokens=2048,
-    stream=True  # استریم آنی پاسخ
+    messages=[{"role": "user", "content": "Write a thread-safe LRU cache in Python."}],
+    stream=True,
 )
-
-for chunk in response:
-    content = chunk.choices[0].delta.content or ""
-    print(content, end="", flush=True)
-```
-
-#### نمونه با `LangChain`:
-```python
-from langchain_openai import ChatOpenAI
-
-llm = ChatOpenAI(
-    base_url="http://172.25.47.2:8080/v1",
-    api_key="sk-your-personal-api-key",
-    model="Qwen/Qwen3.8-27B-FP8",
-    temperature=0.0
-)
-
-result = llm.invoke("یک اسکریپت Dockerfile بهینه چندمرحله‌ای (multi-stage) برای برنامه FastAPI بنویس.")
-print(result.content)
+for chunk in resp:
+    if chunk.choices[0].delta.content:
+        print(chunk.choices[0].delta.content, end="", flush=True)
 ```
 
 ---
 
-## 🏷️ ۴. نام‌های مستعار مدل (Model Aliases) — نجات‌بخش ایجنت‌های سخت‌گیر!
+## 📊 4. User Dashboard & Quota Monitoring
 
-برخی ایجنت‌ها و فریم‌ورک‌ها ممکن است در منوهای خود نام مدل را قفل کرده باشند یا به اسامی استانداردی نظیر `gpt-4o` یا `claude-3-5-sonnet` حساس باشند.
-
-درگاه Convertor مجهز به سیستم نگاشت هوشمند **Model Alias** است. شما می‌توانید در داشبورد خود نام‌های مستعار بسازید:
-
-```text
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ 🏷️ Model Aliases Management                                                    │
-├──────────────────────┬──────────────────────────────────┬───────────────────────┤
-│ Alias Name           │ Target Backend Model             │ Status                │
-├──────────────────────┼──────────────────────────────────┼───────────────────────┤
-│ gpt-4o               │ Qwen/Qwen3.8-27B-FP8             │ 🟢 Active (فعال)      │
-│ deepseek-coder       │ Qwen/Qwen3.8-27B-FP8             │ 🟢 Active (فعال)      │
-│ claude-3-5-sonnet    │ Qwen/Qwen3.8-27B-FP8             │ 🟢 Active (فعال)      │
-└──────────────────────┴──────────────────────────────────┴───────────────────────┘
-```
-
-### نحوه ایجاد Alias در داشبورد (`http://172.25.47.2:8080/dashboard`):
-1. به کارت **Model Aliases Management** در داشبورد بروید.
-2. در کادر **Alias Name**، نام مورد نیاز ایجنت را بنویسید (مثلاً: `gpt-4o` یا `deepseek-coder` یا `qwen-code`).
-3. در منوی **Target Model**، مدل اصلی سرور (`Qwen/Qwen3.8-27B-FP8`) را انتخاب کنید.
-4. دکمه **+ Create Alias** را بزنید.
-
-از این لحظه، ایجنت شما اگر درخواست با نام `gpt-4o` بفرستد، سرور به طور شفاف آن را به مدل محلی هدایت می‌کند و هیچ خطای `Model Not Found` رخ نمی‌دهد!
-
----
-
-## 🔔 ۵. مدیریت مصرف و هشدارهای سقف توکن برای توسعه‌دهندگان
-
-توسعه‌دهندگان باید به یک نکته کلیدی توجه داشته باشند:  
-**ایجنت‌های کدنویسی مانند کاربران عادی متن تایپ نمی‌کنند!** یک ایجنت برای بررسی یک باگ ساده، ممکن است در هر مرحله ۳۰ فایل پروژه را با هم بازخوانی کند. این کار در یک تسک ۲ دقیقه‌ای می‌تواند **۵۰,۰۰۰ تا ۲۰۰,۰۰۰ توکن** مصرف کند.
-
-برای اینکه در حین کار در ادیتور، ناگهان با خطای سقف توکن متوقف نشوید:
-
-### داشبورد اختصاصی مانیتورینگ: `http://172.25.47.2:8080/dashboard`
-داشبورد را در یک تب مرورگر باز نگه دارید و کلید خود را یک‌بار وارد کنید:
-
-```text
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│ 🔔 سیستم اعلان هوشمند و مانیتورینگ آنلاین سقف توکن                              │
-├────────────────────────────────────────┬────────────────────────────────────────┤
-│ 📊 مصرف روزانه توکن‌ها (امروز):         │ ⚡ بهره‌وری کش در آخرین ریکوئست:       │
-│    85,000 / 100,000 [████████░░] 85%   │    14,200 توکن از KV Cache (92% کش)    │
-│    ⚠️ وضعیت: آستانه هشدار ۸۵٪          │    ⚡ پردازش فوق‌سریع در کسری از ثانیه   │
-├────────────────────────────────────────┴────────────────────────────────────────┤
-│ 🧪 دکمه‌های تست: [ 🧪 تست پاپ‌آپ ۸۵٪ ]    [ 🧪 تست پاپ‌آپ ۱۰۰٪ ]                  │
-│ ⚠️ پیش‌نمایش ویندوز: «شما تا الان ۸۵ درصد توکن های روزانه را مصرف کردید»       │
-└─────────────────────────────────────────────────────────────────────────────────┘
-```
-
-### ویژگی‌های حیاتی داشبورد برای برنامه‌نویسان:
-* **🔔 اعلان‌های بومی ویندوز در ۸۵٪ و ۱۰۰٪:** با زدن دکمه «فعال‌سازی اعلان ویندوز»، هنگامی که مصرف سهمیه به ۸۵٪ برسد، حتی اگر در ادیتور VS Code یا ترمینال باشید، یک پیام اخطار در گوشه ویندوز شما ظاهر می‌شود.
-* **⚡ پاپ‌آپ تمام‌صفحه و هشدار صوتی:** به محض رسیدن به آستانه هشدار، زنگ آلارم ملایمی پخش می‌شود و عنوان تب مرورگر چشمک می‌زند.
-* **📈 تفکیک توکن‌ها (Prompt / Completion / Cached):** در کارت آخرین ریکوئست، می‌توانید ببینید چه تعداد از توکن‌ها از کش (KV Cache) تامین شده و سرعت عملکرد ایجنت چقدر بوده است.
-* **🧪 دکمه‌های تست پاپ‌آپ:** با دکمه‌های `🧪 تست پاپ‌آپ ۸۵٪` و `🧪 تست پاپ‌آپ ۱۰۰٪` می‌توانید در هر زمان نحوه اعلان و هشدار را امتحان کنید.
-
-> [!NOTE]
-> سهمیه روزانه شما **هر شب ساعت ۱۲ شب به وقت بین‌المللی (۳:۳۰ بامداد ایران)** به صورت خودکار ۱۰۰٪ تمدید می‌شود. اگر برای پروژه‌ای سنگین به سقف بالاتری نیاز داشتید، با ادمین سیستم هماهنگ کنید.
-
----
-
-## 🧠 ۶. هفت نکته طلایی برای بهینه‌سازی سرعت و دقت ایجنت‌های کدنویسی
-
-برای دریافت بیشترین سرعت و جلوگیری از اتلاف بیهوده سهمیه توکن، این اصول را رعایت کنید:
-
-1. **فایل‌های اضافی را در `.gitignore` یا قوانین ایجنت ایزوله کنید:**  
-   پوشه‌های حجیم مثل `node_modules`، `.git`، `venv`، `dist` و فایل‌های لاگ سنگین را حتماً در فایل `.clinerules` یا `.cursorignore` یا `.aiderignore` اضافه کنید تا ایجنت آن‌ها را نخواند و توکن‌هایتان هدر نرود.
-2. **از KV Cache سرور بیشترین بهره را ببرید:**  
-   سامانه روی پیشوندهای ثابت (System Prompts و دستورالعمل‌های ابتدایی) به شدت بهینه‌سازی شده است. از تغییر مداوم متن قوانین پایه (Custom Instructions) خودداری کنید تا ریکوئست‌های ایجنت همیشه با بیشترین سرعت کش پاسخ داده شوند.
-3. **پنجره زمینه (Context Window) را متناسب با پروژه تنظیم کنید:**  
-   برای پروژه‌های معمولی، قرار دادن Context روی `32768` کاملاً کافی و سریع است. مقادیر غیرضروری بالا (مانند 128k) مصرف حافظه GPU را بی‌دلیل بالا می‌برد.
-4. **دما (Temperature) را روی صفر یا مقادیر بسیار کم قرار دهید:**  
-   برای کارهای مهندسی نرم‌افزار، تولید کد باید قطعی، بدون توهم و با رعایت دقیق ساختار باشد. دمای `0.0` تا `0.15` ایده‌آل‌ترین حالت است.
-5. **تسک‌ها را خرد و ماژولار تعریف کنید:**  
-   به جای اینکه بگویید: *"کل سیستم احراز هویت و دیتابیس را بازنویسی کن"*, گام‌به‌گام پیش بروید:
-   * گام ۱: *"طراحی مدل‌های دیتابیس کاربران"*
-   * گام ۲: *"ایجاد اندپوینت‌های ثبت‌نام و ورود"*
-   * گام ۳: *"نوشتن تست‌های یکپارچگی"*
-6. **فرمت خروجی Diff را فعال کنید (در صورت پشتیبانی ایجنت):**  
-   در ابزارهایی مانند Aider، فرمت خروجی را روی `diff` بگذارید. این کار باعث می‌شود مدل به جای بازتولید کل یک فایل ۱۰۰۰ خطی، فقط ۴ خط تغییر یافته را تولید کند که سرعت پاسخ را ۵ برابر می‌کند!
-7. **کدها را قبل از تایید نهایی در ترمینال تست کنید:**  
-   ایجنت‌ها ابزار کمکی هستند؛ همیشه تست‌های پروژه (`pytest`، `npm test` و ...) را اجرا کنید تا از صحت عملکرد مطمئن شوید.
-
----
-
-## ❓ ۷. عیب‌یابی و خطاهای رایج ایجنت‌ها (Troubleshooting)
-
-<details>
-<summary><b>۱. خطای 401 Unauthorized در ایجنت</b></summary>
-<b>علت:</b> کلید API نادرست وارد شده یا منقضی شده است.<br>
-<b>راه حل:</b> در کادر کلید در تنظیمات ایجنت، دقت کنید پیشوند <code>sk-</code> کپی شده باشد و فاصله خالی (Space) اضافه در ابتدا یا انتهای کلید وجود نداشته باشد.
-</details>
-
-<details>
-<summary><b>۲. خطای 429 Too Many Requests یا Rate Limit Exceeded</b></summary>
-<b>علت:</b> یا تعداد ریکوئست در دقیقه (RPM) بیش از سقف کلید است، یا سهمیه توکن روزانه پر شده است.<br>
-<b>راه حل:</b> داشبورد را در آدرس <code>http://172.25.47.2:8080/dashboard</code> باز کنید و وضعیت مصرف امروز را ببینید. در صورت اتمام سقف روزانه، تا شارژ خودکار ساعت ۳:۳۰ بامداد صبر کنید یا از مدیر سیستم درخواست افزایش سهمیه نمایید.
-</details>
-
-<details>
-<summary><b>۳. خطای 502 Bad Gateway یا Read Timeout در پروژه‌های بسیار بزرگ</b></summary>
-<b>علت:</b> ایجنت فایل‌های متنی بسیار حجیم (بیش از چند مگابایت یا فایل‌های لاگ) را یکجا فرستاده و زمان پردازش مدل طولانی شده است.<br>
-<b>راه حل:</b> فایل‌های حجیم را از کانتکست ایجنت خارج کنید، ایجنت را ریستارت کنید و درخواست را روی فایل‌های مشخص‌تری متمرکز نمایید.
-</details>
-
-<details>
-<summary><b>۴. خطای Model Not Found یا Invalid Model Name</b></summary>
-<b>علت:</b> نام مدلی که در ایجنت تایپ کرده‌اید با مدل‌های سرور یکسان نیست.<br>
-<b>راه حل:</b> شناسه دقیق مدل <code>Qwen/Qwen3.8-27B-FP8</code> است. همچنین می‌توانید با مراجعه به داشبورد، یک Alias با هر نامی که ایجنت می‌خواهد (مثل <code>gpt-4o</code>) ایجاد کنید.
-</details>
-
-<details>
-<summary><b>۵. خطای Connection Refused به آدرس سرور</b></summary>
-<b>علت:</b> ادیتور نمی‌تواند به شبکه محلی سرور وصل شود.<br>
-<b>راه حل:</b> بررسی کنید که اتصال شبکه با سرور برقرار باشد (دستور <code>ping 172.25.47.2</code> در ترمینال). همچنین مطمئن شوید فیلترشکن سیستم، ترافیک شبکه داخلی (Private IP) را مسدود یا پروکسی نکرده باشد.
-</details>
-
----
-
-### 📞 تیم پشتیبانی و ارتقای زیرساخت هوش مصنوعی
-در صورت نیاز به مدل‌های دیگر، ارتقای سهمیه کلید یا افزودن قابلیت‌های جدید به درگاه با تیم زیرساخت تماس حاصل فرمایید.
-
-**کدنویسی پرسرعت، هوشمند و لذت‌بخش با Convertor AI!** ⚡💻
+Visit `http://<gateway-host>:8080/dashboard` and enter your API key to view:
+- **Lifetime & Daily Token Usage** (works even when quotas are exhausted)
+- **Active Server Models** and live online/loading/offline status
+- **Latest Request Inspector** (prompt, completion, KV cache hits)
+- **Browser & In-Page Alerts** at 85% and 100% daily quota utilization

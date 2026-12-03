@@ -40,16 +40,16 @@ async def clear_cache(
     cleared = []
     if cache_type in ("all", "prompt"):
         prompt_cache.clear()
-        cleared.append("کش پرامپت")
+        cleared.append("Prompt Cache")
     if cache_type in ("all", "semantic"):
         semantic_cache.clear()
-        cleared.append("کش معنایی")
+        cleared.append("Semantic Cache")
     if cache_type in ("all", "metadata"):
         metadata_cache.clear()
-        cleared.append("کش متادیتا")
+        cleared.append("Metadata Cache")
 
-    label = "، ".join(cleared) if cleared else "تمام کش‌ها"
-    request.session["flash_success"] = f"{label} با موفقیت پاکسازی شد."
+    label = ", ".join(cleared) if cleared else "All caches"
+    request.session["flash_success"] = f"{label} cleared successfully."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
 
 
@@ -58,5 +58,5 @@ async def reset_rate_limit(request: Request):
     """Reset all active in-memory rate limiting sliding windows."""
     await verify_csrf_token_form(request)
     rate_limiter.reset_all()
-    request.session["flash_success"] = "تمام محدودیت‌های نرخ مصرف (Rate Limiter) صفر شدند."
+    request.session["flash_success"] = "All in-memory rate limits have been reset."
     return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)

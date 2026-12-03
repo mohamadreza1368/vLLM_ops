@@ -75,7 +75,7 @@ def authenticate_api_key(
         raise AuthenticationException(
             f"You provided a truncated key prefix ('{raw_token}'). "
             "Full secret API keys are 48 characters long and shown only once when generated or rotated. "
-            "Please use the 🔄 Rotate button in the admin dashboard to generate a new full secret key."
+            "Please use the Rotate button in the admin dashboard to generate a new full secret key."
         )
 
     hashed = hash_key(raw_token)
@@ -94,7 +94,7 @@ def authenticate_api_key(
         raise AuthenticationException("Invalid API key provided. The key does not exist or has been deleted.")
 
     if not row["is_active"]:
-        raise AuthenticationException("API key is currently disabled/inactive (🔴 غیرفعال). Please enable it in the admin dashboard.")
+        raise AuthenticationException("API key is currently disabled/inactive. Please enable it in the admin dashboard.")
 
     if not verify_key_hash(raw_token, row["key_hash"]):
         raise AuthenticationException("Invalid, inactive, or revoked API key.")
@@ -184,7 +184,7 @@ def admin_required(request: Request) -> None:
         if "application/json" in accept_header:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="دسترسی غیرمجاز: کاربر پایش شبکه فقط مجاز به مشاهده صفحه دما (/temperature) است.",
+                detail="Forbidden: Network monitor users are only permitted to access the temperature page (/temperature).",
             )
         raise HTTPException(
             status_code=status.HTTP_303_SEE_OTHER,
@@ -203,7 +203,7 @@ def temperature_viewer_required(request: Request) -> None:
     if role not in ("superadmin", "admin", "network"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="دسترسی غیرمجاز: حساب شما اجازه پایش دما را ندارد.",
+            detail="Forbidden: Your account does not have permission to access temperature monitoring.",
         )
 
 
@@ -216,7 +216,7 @@ def superadmin_required(request: Request) -> None:
         if "application/json" in accept_header:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="دسترسی غیرمجاز: این عملیات فقط برای مدیر ارشد (Super Admin) مجاز است.",
+                detail="Forbidden: This action is restricted to Super Admin users only.",
             )
         raise HTTPException(
             status_code=status.HTTP_303_SEE_OTHER,

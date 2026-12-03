@@ -30,7 +30,7 @@ async def temperature_page(request: Request, _: None = Depends(temperature_viewe
     """
     csrf_token = get_or_create_csrf_token(request)
     gpu_metrics = get_gpu_temperature()
-    username = request.session.get("admin_username", "کاربر پایش")
+    username = request.session.get("admin_username", "NOC Monitor")
     role = request.session.get("admin_role", "network")
 
     return templates.TemplateResponse(
@@ -58,7 +58,7 @@ async def temperature_live_api(request: Request, _: None = Depends(temperature_v
             "temperature": gpu_metrics.get("temperature"),
             "color": gpu_metrics.get("color", "#10b981"),
             "bg_color": gpu_metrics.get("bg_color", "rgba(16, 185, 129, 0.15)"),
-            "label": gpu_metrics.get("label", "طبیعی"),
+            "label": gpu_metrics.get("label", "Normal"),
             "device_name": gpu_metrics.get("device_name", "NVIDIA GPU"),
             "available": gpu_metrics.get("available", False),
         }
@@ -98,7 +98,7 @@ async def temperature_login_submit(
             context={
                 "request": request,
                 "csrf_token": new_token,
-                "error": "به دلیل تلاش‌های ناموفق مکرر، ورود موقتاً مسدود شده است. لطفاً ۵ دقیقه دیگر تلاش کنید.",
+                "error": "Too many failed login attempts. Access is temporarily locked for 5 minutes.",
             },
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         )
@@ -115,7 +115,7 @@ async def temperature_login_submit(
             context={
                 "request": request,
                 "csrf_token": new_token,
-                "error": "توکن امنیتی منقضی شده است. لطفاً صفحه را بازخوانی کنید.",
+                "error": "Security token expired. Please refresh the page.",
             },
             status_code=status.HTTP_403_FORBIDDEN,
         )
@@ -145,7 +145,7 @@ async def temperature_login_submit(
         AdminUserRepository.record_login(admin_user["id"])
         return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
 
-    # Fallback to configured environment credentials
+    # Fallback to configured environment credentials ONLY if user does not yet exist in DB
     clean_user = username.strip()
     is_temp = secrets.compare_digest(clean_user, settings.temperature_username) and verify_password(password, settings.temperature_password)
     is_super = secrets.compare_digest(clean_user, settings.superadmin_username) and verify_password(password, settings.superadmin_password)
@@ -171,22 +171,17 @@ async def temperature_login_submit(
                 password=matched_pass,
                 role=fallback_role,
             )
-        else:
-            if db_admin.get("role") != fallback_role:
-                AdminUserRepository.update_role(db_admin["id"], fallback_role)
-            AdminUserRepository.update_password(db_admin["id"], matched_pass)
+            admin_id = db_admin["id"] if db_admin else 1
+            admin_role = fallback_role
 
-        admin_id = db_admin["id"] if db_admin else 1
-        admin_role = fallback_role
-
-        reset_failed_login(client_ip)
-        request.session.clear()
-        request.session["admin"] = True
-        request.session["admin_id"] = admin_id
-        request.session["admin_username"] = matched_user
-        request.session["admin_role"] = admin_role
-        request.session["csrf_token"] = generate_csrf_token()
-        return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
+            reset_failed_login(client_ip)
+            request.session.clear()
+            request.session["admin"] = True
+            request.session["admin_id"] = admin_id
+            request.session["admin_username"] = matched_user
+            request.session["admin_role"] = admin_role
+            request.session["csrf_token"] = generate_csrf_token()
+            return RedirectResponse(url="/temperature", status_code=status.HTTP_303_SEE_OTHER)
 
     # 4. Failed login
     record_failed_login(client_ip)
@@ -197,7 +192,7 @@ async def temperature_login_submit(
         context={
             "request": request,
             "csrf_token": new_token,
-            "error": "نام کاربری یا رمز عبور نامعتبر است.",
+            "error": "Invalid username or password.",
         },
         status_code=status.HTTP_401_UNAUTHORIZED,
     )
@@ -205,12 +200,15 @@ async def temperature_login_submit(
 
 @router.post("/temperature/logout")
 async def temperature_logout(request: Request):
-    """Log out monitoring user and redirect to login page."""
+    """Log out monitoring user and redirect to login page with CSRF validation."""
     session_csrf = str(request.session.get("csrf_token", ""))
     form = await request.form()
-    submitted_token = form.get("csrf_token", "")
-    if session_csrf and submitted_token:
-        verify_csrf_token(str(submitted_token), session_csrf)
+    submitted_token = str(form.get("csrf_token", ""))
+    if not session_csrf or not verify_csrf_token(submitted_token, session_csrf):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid or expired CSRF security token.",
+        )
 
     request.session.clear()
     return RedirectResponse(url="/temperature/login", status_code=status.HTTP_303_SEE_OTHER)

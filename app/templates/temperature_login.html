@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ورود به سامانه پایش دمای سخت‌افزار | Convertot vLLM</title>
+    <title>Hardware Temperature Monitor Login | Convertor vLLM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-body: #07090e;
@@ -16,7 +16,7 @@
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
             --primary: #10b981;
-            --font-sans: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
             --radius-lg: 18px;
             --radius-md: 10px;
@@ -163,17 +163,71 @@
             font-size: 11px;
             color: var(--text-muted);
         }
+
+        .login-logo-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 22px;
+            margin: 0 auto 18px;
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.16), rgba(15, 23, 42, 0.85) 75%);
+            border: 1px solid rgba(45, 212, 191, 0.35);
+            overflow: hidden;
+            animation: nocLogoAura 2.8s ease-in-out infinite;
+        }
+        .login-logo-container::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -75%;
+            width: 55%;
+            height: 200%;
+            background: linear-gradient(115deg, transparent 0%, rgba(255,255,255,0.08) 35%, rgba(255,255,255,0.42) 50%, rgba(245,158,11,0.25) 58%, transparent 75%);
+            transform: skewX(-20deg);
+            animation: nocShimmer 3.2s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .login-logo-img {
+            height: 46px;
+            width: auto;
+            max-width: 210px;
+            object-fit: contain;
+            display: block;
+            position: relative;
+            z-index: 1;
+            animation: nocLogoSparkle 2.8s ease-in-out infinite;
+        }
+        @keyframes nocLogoAura {
+            0%, 100% { box-shadow: 0 0 18px rgba(20,184,166,0.28), 0 0 32px rgba(245,158,11,0.12); border-color: rgba(45,212,191,0.35); }
+            50% { box-shadow: 0 0 28px rgba(45,212,191,0.65), 0 0 50px rgba(245,158,11,0.32); border-color: rgba(245,158,11,0.65); }
+        }
+        @keyframes nocLogoSparkle {
+            0%, 100% { filter: drop-shadow(0 0 6px rgba(45,212,191,0.45)) brightness(1); }
+            50% { filter: drop-shadow(0 0 16px rgba(45,212,191,0.85)) drop-shadow(0 0 22px rgba(245,158,11,0.55)) brightness(1.16); }
+        }
+        @keyframes nocShimmer {
+            0% { left: -80%; opacity: 0; }
+            15% { opacity: 1; }
+            55% { left: 135%; opacity: 1; }
+            100% { left: 135%; opacity: 0; }
+        }
     </style>
 </head>
 <body>
     <div class="login-card">
-        <div class="login-icon">🌡️</div>
-        <h1 class="login-title">سامانه پایش دمای سخت‌افزار</h1>
-        <p class="login-subtitle">واحد مانیتورینگ شبکه و زیرساخت (NOC)</p>
+        <div style="text-align: center;">
+            <div class="login-logo-container">
+                <img src="/static/logo.png" alt="MRGH Convertor Logo" class="login-logo-img" onerror="this.style.display='none';">
+            </div>
+        </div>
+        <h1 class="login-title">Hardware Temperature Monitor</h1>
+        <p class="login-subtitle">Network &amp; Infrastructure Operations (NOC)</p>
 
         {% if error %}
         <div class="alert-error">
-            ⚠️ {{ error }}
+            <span style="display:inline-flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>{{ error }}</span>
         </div>
         {% endif %}
 
@@ -181,22 +235,22 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
             <div class="form-group">
-                <label for="username">نام کاربری:</label>
+                <label for="username">Username:</label>
                 <input type="text" id="username" name="username" required autocomplete="username" autofocus dir="ltr" placeholder="noc-operator">
             </div>
 
             <div class="form-group">
-                <label for="password">رمز عبور:</label>
+                <label for="password">Password:</label>
                 <input type="password" id="password" name="password" required autocomplete="current-password" dir="ltr" placeholder="••••••••">
             </div>
 
             <button type="submit" class="btn-submit">
-                ورود به سامانه پایش
+                Sign In to Monitor
             </button>
         </form>
 
         <div class="login-footer">
-            دسترسی به این درگاه فقط با حساب تأییدشده توسط مدیر ارشد مجاز است.
+            Access is restricted to accounts approved by a Super Admin.
         </div>
     </div>
 </body>

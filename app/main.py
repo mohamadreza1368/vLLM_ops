@@ -51,32 +51,32 @@ async def lifespan(app: FastAPI):
     # 4. Wait for vLLM model engine to finish loading (if configured)
     if settings.wait_for_vllm_ready:
         logger.info(
-            f"[Convertot vLLM] Startup sequencing: Waiting up to {settings.wait_for_vllm_timeout}s for vLLM backend at {settings.vllm_base_url} to be 100% ready..."
+            f"[Convertor vLLM] Startup sequencing: Waiting up to {settings.wait_for_vllm_timeout}s for vLLM backend at {settings.vllm_base_url} to be 100% ready..."
         )
         is_ready = await wait_for_vllm_ready(timeout=settings.wait_for_vllm_timeout)
         if is_ready:
-            logger.info("[Convertot vLLM] vLLM backend is healthy and fully loaded. Opening Gateway to traffic.")
+            logger.info("[Convertor vLLM] vLLM backend is healthy and fully loaded. Opening Gateway to traffic.")
         else:
             logger.warning(
-                f"[Convertot vLLM] vLLM backend did not become healthy within {settings.wait_for_vllm_timeout}s timeout. Starting Gateway in degraded mode."
+                f"[Convertor vLLM] vLLM backend did not become healthy within {settings.wait_for_vllm_timeout}s timeout. Starting Gateway in degraded mode."
             )
 
     # 5. Synchronize model catalog from backend
     try:
         await ModelService.sync_from_vllm(force=True)
     except Exception as exc:
-        logger.debug(f"[Convertot vLLM] Initial model sync note: {exc}")
+        logger.debug(f"[Convertor vLLM] Initial model sync note: {exc}")
 
     # 6. Initialize GPU hardware telemetry
     try:
         from .services.gpu_service import get_gpu_temperature
         gpu_init = get_gpu_temperature()
         if gpu_init.get("available"):
-            logger.info(f"[Convertot vLLM] GPU Telemetry initialized: {gpu_init.get('temperature')}°C ({gpu_init.get('gpus')})")
+            logger.info(f"[Convertor vLLM] GPU Telemetry initialized: {gpu_init.get('temperature')}°C ({gpu_init.get('gpus')})")
         else:
-            logger.debug(f"[Convertot vLLM] GPU Telemetry note: Direct GPU telemetry not yet detected ({gpu_init.get('label_en')})")
+            logger.debug(f"[Convertor vLLM] GPU Telemetry note: Direct GPU telemetry not yet detected ({gpu_init.get('label_en')})")
     except Exception as exc:
-        logger.debug(f"[Convertot vLLM] GPU Telemetry startup note: {exc}")
+        logger.debug(f"[Convertor vLLM] GPU Telemetry startup note: {exc}")
 
     yield
 
@@ -85,9 +85,9 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    """FastAPI Application Factory for Convertot vLLM Gateway."""
+    """FastAPI Application Factory for Convertor vLLM Gateway."""
     application = FastAPI(
-        title="Convertot - vLLM OpenAI Gateway",
+        title="Convertor - vLLM OpenAI Gateway",
         description="High-performance, modular OpenAI-compatible API Gateway for vLLM models with API Key governance, Token Quotas, Rate Limiting, and Prometheus Metrics.",
         version="3.1.0",
         lifespan=lifespan,
@@ -100,7 +100,7 @@ def create_app() -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allow_origins,
-        allow_credentials=True,
+        allow_credentials="*" not in settings.cors_allow_origins,
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -125,7 +125,7 @@ def create_app() -> FastAPI:
 
     @application.exception_handler(ClientDisconnect)
     async def client_disconnect_handler(request: Request, exc: ClientDisconnect):
-        logger.debug(f"[Convertot vLLM] Client disconnected while processing {request.method} {request.url.path}")
+        logger.debug(f"[Convertor vLLM] Client disconnected while processing {request.method} {request.url.path}")
         return Response(status_code=499, content="Client Closed Request")
 
     # 6. Mount Static Files

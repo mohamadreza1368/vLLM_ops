@@ -1,3 +1,4 @@
+import re
 import time
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -92,6 +93,12 @@ async def rename_model(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Both target model (model/target_model) and custom alias (alias/new_name) must be provided.",
+        )
+
+    if not re.match(r"^[a-zA-Z0-9._:/-]{1,128}$", alias):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid alias format. Only letters, numbers, '.', '_', '-', '/', and ':' (max 128 chars) are allowed.",
         )
 
     if target == alias:

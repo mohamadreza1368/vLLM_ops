@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Convertot vLLM - Database Disaster Recovery & Data Restoration Utility
+Convertor vLLM - Database Disaster Recovery & Data Restoration Utility
 
 Usage:
     # Auto-discover and restore data from newest backup/corrupted database:
@@ -26,7 +26,7 @@ from app.db.recovery import (
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convertot vLLM Database Recovery Utility")
+    parser = argparse.ArgumentParser(description="Convertor vLLM Database Recovery Utility")
     parser.add_argument("--auto", action="store_true", help="Auto-detect backups and restore into active DB if empty")
     parser.add_argument("--force", action="store_true", help="Force restore even if active DB already contains keys")
     parser.add_argument("--list", action="store_true", help="List all detected database backup and corrupted files")

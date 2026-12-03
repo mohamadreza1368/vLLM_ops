@@ -80,8 +80,8 @@ def repair_database_file(source_path: str, output_path: str) -> bool:
     if sqlite3_bin:
         # Try Strategy 1: sqlite3 .recover
         try:
-            cmd = f'"{sqlite3_bin}" "{source_path}" ".recover"'
-            p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            cmd = [sqlite3_bin, source_path, ".recover"]
+            p = subprocess.Popen(cmd, shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             stdout, stderr = p.communicate(timeout=60)
             if p.returncode == 0 and stdout and "INSERT INTO" in stdout:
                 if os.path.exists(output_path):
@@ -90,15 +90,15 @@ def repair_database_file(source_path: str, output_path: str) -> bool:
                 target_conn.executescript(stdout)
                 target_conn.commit()
                 target_conn.close()
-                print(f"[Convertot Recovery] Successfully repaired '{source_path}' using sqlite3 .recover.")
+                print(f"[Convertor Recovery] Successfully repaired '{source_path}' using sqlite3 .recover.")
                 return True
         except Exception as e:
-            print(f"[Convertot Recovery] Note: sqlite3 .recover attempt failed: {e}")
+            print(f"[Convertor Recovery] Note: sqlite3 .recover attempt failed: {e}")
 
         # Try Strategy 2: sqlite3 .dump
         try:
-            cmd = f'"{sqlite3_bin}" "{source_path}" ".dump"'
-            p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            cmd = [sqlite3_bin, source_path, ".dump"]
+            p = subprocess.Popen(cmd, shell=False, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             stdout, stderr = p.communicate(timeout=60)
             if p.returncode == 0 and stdout and "INSERT INTO" in stdout:
                 if os.path.exists(output_path):
@@ -107,10 +107,10 @@ def repair_database_file(source_path: str, output_path: str) -> bool:
                 target_conn.executescript(stdout)
                 target_conn.commit()
                 target_conn.close()
-                print(f"[Convertot Recovery] Successfully repaired '{source_path}' using sqlite3 .dump.")
+                print(f"[Convertor Recovery] Successfully repaired '{source_path}' using sqlite3 .dump.")
                 return True
         except Exception as e:
-            print(f"[Convertot Recovery] Note: sqlite3 .dump attempt failed: {e}")
+            print(f"[Convertor Recovery] Note: sqlite3 .dump attempt failed: {e}")
 
     return False
 
@@ -177,7 +177,7 @@ def restore_data_from_file(source_path: str, target_db_path: str) -> Dict[str, i
                     if len(rows) < chunk_size:
                         break
                 except Exception as table_err:
-                    print(f"[Convertot Recovery] Note: reading {table} encountered: {table_err}")
+                    print(f"[Convertor Recovery] Note: reading {table} encountered: {table_err}")
                     # Skip problematic chunk
                     offset += chunk_size
                     if offset > 100000:
@@ -188,7 +188,7 @@ def restore_data_from_file(source_path: str, target_db_path: str) -> Dict[str, i
         target_conn.close()
 
     except Exception as e:
-        print(f"[Convertot Recovery] Error restoring data from '{source_path}': {e}")
+        print(f"[Convertor Recovery] Error restoring data from '{source_path}': {e}")
     finally:
         if src_conn is not None:
             try:
@@ -229,15 +229,15 @@ def auto_restore_legacy_data(target_db_path: Optional[str] = None) -> bool:
     if not backups:
         return False
 
-    print(f"[Convertot Recovery] Active database is empty. Found {len(backups)} legacy backup(s). Initiating auto-recovery...")
+    print(f"[Convertor Recovery] Active database is empty. Found {len(backups)} legacy backup(s). Initiating auto-recovery...")
 
     for backup_file in backups:
-        print(f"[Convertot Recovery] Attempting to recover data from '{backup_file}'...")
+        print(f"[Convertor Recovery] Attempting to recover data from '{backup_file}'...")
         results = restore_data_from_file(backup_file, db_path)
         total_restored = sum(results.values())
         if total_restored > 0:
             print(
-                f"[Convertot Recovery] SUCCESS: Restored from '{backup_file}':\n"
+                f"[Convertor Recovery] SUCCESS: Restored from '{backup_file}':\n"
                 f"  - API Keys: {results.get('api_keys', 0)}\n"
                 f"  - Models: {results.get('models', 0)}\n"
                 f"  - Model Permissions: {results.get('api_key_models', 0)}\n"

@@ -28,6 +28,7 @@ class PromptCache:
         max_tokens: Optional[int] = None,
         top_p: Optional[float] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
+        tenant_id: Optional[Any] = None,
     ) -> str:
         """Generate deterministic SHA-256 hash key for a request configuration."""
         normalized_data = {
@@ -37,6 +38,7 @@ class PromptCache:
             "max_tokens": max_tokens,
             "top_p": round(top_p, 4) if top_p is not None else None,
             "tools": tools,
+            "tenant_id": tenant_id,
         }
         serialized = json.dumps(normalized_data, sort_keys=True, ensure_ascii=False)
         return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
@@ -49,9 +51,10 @@ class PromptCache:
         max_tokens: Optional[int] = None,
         top_p: Optional[float] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
+        tenant_id: Optional[Any] = None,
     ) -> Optional[Dict[str, Any]]:
         """Retrieve cached response if exists and not expired."""
-        key = self._generate_key(model, messages, temperature, max_tokens, top_p, tools)
+        key = self._generate_key(model, messages, temperature, max_tokens, top_p, tools, tenant_id=tenant_id)
         now = time.time()
 
         with self._lock:
@@ -79,9 +82,10 @@ class PromptCache:
         max_tokens: Optional[int] = None,
         top_p: Optional[float] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
+        tenant_id: Optional[Any] = None,
     ) -> None:
         """Store response data in cache."""
-        key = self._generate_key(model, messages, temperature, max_tokens, top_p, tools)
+        key = self._generate_key(model, messages, temperature, max_tokens, top_p, tools, tenant_id=tenant_id)
         ttl = ttl_seconds if ttl_seconds is not None else self._default_ttl
         now = time.time()
 

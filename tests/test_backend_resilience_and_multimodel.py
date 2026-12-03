@@ -67,9 +67,9 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
 
             # Qwen backend checks
             b_qwen = backends[0]
-            self.assertEqual(b_qwen["short_name"], "Qwen 3.8-27B")
+            self.assertEqual(b_qwen["short_name"], "Qwen3.5-2B")
             self.assertEqual(b_qwen["status"], "healthy")
-            self.assertEqual(b_qwen["status_fa"], "آنلاین و آماده")
+            self.assertEqual(b_qwen["status_fa"], "Online & Ready")
             self.assertTrue(b_qwen["is_online"])
             self.assertEqual(b_qwen["metrics"]["gpu_cache_usage_percent"], 35.5)
 
@@ -82,7 +82,7 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
         self.assertIsInstance(data["backends"], list)
         self.assertEqual(len(data["backends"]), 1)
         names = [b["short_name"] for b in data["backends"]]
-        self.assertIn("Qwen 3.8-27B", names)
+        self.assertIn("Qwen3.5-2B", names)
 
     def test_user_dashboard_page_renders_with_backends(self):
         """Verify /dashboard HTML contains model selector, dropdown, and token notification popup elements."""
@@ -91,11 +91,11 @@ class TestBackendResilienceAndMultiModel(unittest.TestCase):
         html = response.text
         self.assertIn("userModelSelector", html)
         self.assertIn("userModelShortTitle", html)
-        self.assertIn("مدل‌های فعال سرور", html)
+        self.assertIn("Active Server Models", html)
         self.assertIn("notificationSection", html)
         self.assertIn("tokenNotificationModal", html)
-        self.assertIn("شما تا الان 85 درصد توکن های روزانه را مصرف کردید", html)
-        self.assertIn("تمام توکن ها رو مصرف کردید", html)
+        self.assertIn("You have used 85% of your daily token quota", html)
+        self.assertIn("You have exhausted all your daily tokens", html)
 
     def test_admin_live_stats_includes_backends(self):
         """Verify admin /admin/api/live-stats endpoint provides backends telemetry."""

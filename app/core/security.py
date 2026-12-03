@@ -73,10 +73,10 @@ def verify_password(password: str, stored_hash_or_plain: str) -> bool:
                     salt,
                     iterations,
                 )
-                if hmac.compare_digest(expected_derived, test_derived):
-                    return True
+                return hmac.compare_digest(expected_derived, test_derived)
         except Exception:
-            pass
+            return False
+        return False
 
     # Check for alternate PBKDF2 format: pbkdf2_sha256$<iters>$<salt>$<hash>
     if stored_hash_or_plain.startswith("pbkdf2_sha256$"):
@@ -92,13 +92,13 @@ def verify_password(password: str, stored_hash_or_plain: str) -> bool:
                     salt.encode("utf-8"),
                     iterations,
                 ).hex()
-                if hmac.compare_digest(computed, expected_hash):
-                    return True
+                return hmac.compare_digest(computed, expected_hash)
         except Exception:
-            pass
+            return False
+        return False
 
     # Fallback for plain-text configured password in .env (constant-time comparison)
-    return secrets.compare_digest(password.strip(), stored_hash_or_plain.strip())
+    return secrets.compare_digest(password, stored_hash_or_plain.strip())
 
 
 def verify_key_hash(raw_key: str, stored_hash: str) -> bool:
@@ -167,11 +167,17 @@ def get_client_ip(request: Any) -> str:
     """
     Safely extract the client IP address from the request.
     Prevents header spoofing by only honoring X-Forwarded-For when connection
-    comes from a local/trusted loopback proxy (127.0.0.1, ::1, or docker bridge).
+    comes from a local/trusted loopback proxy (127.0.0.1, ::1, or RFC1918 private network).
     """
     client_host = request.client.host if (hasattr(request, "client") and request.client) else "127.0.0.1"
 
-    trusted_prefixes = ("127.", "10.", "172.16.", "172.17.", "172.18.", "172.19.", "172.20.", "192.168.", "::1")
+    trusted_prefixes = (
+        "127.",
+        "10.",
+        *(f"172.{octet}." for octet in range(16, 32)),
+        "192.168.",
+        "::1",
+    )
     is_trusted = client_host in ("localhost", "::1") or any(client_host.startswith(p) for p in trusted_prefixes)
 
     if is_trusted and hasattr(request, "headers"):
@@ -192,18 +198,38 @@ def validate_production_security(settings_obj: Any) -> List[str]:
     Audit current configuration for security risks and return any warnings.
     """
     warnings = []
-    default_secret = "convertot-vllm-super-secret-key-production-change-me"
+    default_secret = "convertor-vllm-super-secret-key-production-change-me"
     if getattr(settings_obj, "session_secret", "") == default_secret:
         warnings.append(
             "[SECURITY WARNING] SESSION_SECRET is set to the default hardcoded key! "
             "Please configure a cryptographically random SESSION_SECRET in .env."
         )
 
-    if getattr(settings_obj, "admin_password", "") in ("admin123456", "admin", "password", "12345678"):
+    weak_passwords = ("admin123456", "superadmin123456", "noc123456", "admin", "password", "12345678")
+    if getattr(settings_obj, "superadmin_password", "") in weak_passwords:
+        warnings.append(
+            "[SECURITY WARNING] SUPERADMIN_PASSWORD is set to a default/weak password! "
+            "Please configure a strong SUPERADMIN_PASSWORD in .env."
+        )
+    if getattr(settings_obj, "admin_password", "") in weak_passwords:
         warnings.append(
             "[SECURITY WARNING] ADMIN_PASSWORD is set to a default/weak password! "
             "Please configure a strong ADMIN_PASSWORD in .env."
         )
+    if getattr(settings_obj, "temperature_password", "") in weak_passwords:
+        warnings.append(
+            "[SECURITY WARNING] TEMPERATURE_PASSWORD is set to a default/weak password! "
+            "Please configure a strong TEMPERATURE_PASSWORD in .env."
+        )
+
+    if not getattr(settings_obj, "session_cookie_secure", False):
+        warnings.append(
+            "[SECURITY WARNING] SESSION_COOKIE_SECURE is disabled; enable it when serving over HTTPS."
+        )
+
+    if "*" in getattr(settings_obj, "cors_allow_origins", []):
+        warnings.append(
+            "[SECURITY WARNING] CORS_ALLOW_ORIGINS allows '*' (wildcard). Restrict to trusted origins in production."
+        )
 
     return warnings
-

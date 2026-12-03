@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>داشبورد مصرف توکن کاربران | Convertor vLLM</title>
+    <title>User Token Usage Dashboard | Convertor vLLM</title>
     <style>
         :root {
             --bg-body: #080d1a;
@@ -21,7 +21,7 @@
             --warning: #fbbf24;
             --danger: #f87171;
             --purple: #c084fc;
-            --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Vazirmatn', Tahoma, sans-serif;
+            --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Tahoma, sans-serif;
             --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
         }
 
@@ -569,6 +569,13 @@
             .input-group { flex-direction: column; align-items: stretch; }
             .btn-primary { width: 100%; }
         }
+    
+        .ui-icon { display: inline-block; vertical-align: -2px; flex-shrink: 0; }
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+        .status-dot-success { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.65); }
+        .status-dot-danger { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.65); }
+        .status-dot-warning { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.65); }
+
     </style>
 </head>
 <body>
@@ -577,32 +584,34 @@
     <!-- Header Bar -->
     <div class="header-bar">
         <div class="header-title-wrap">
-            <h1 class="header-title">
-                <span>⚡</span>
-                <span>داشبورد مصرف توکن کاربران</span>
+            <h1 class="header-title" style="display: flex; align-items: center; gap: 12px;">
+                <span style="display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 10px; background: rgba(13, 19, 31, 0.9); border: 1px solid rgba(20, 184, 166, 0.35); box-shadow: 0 0 18px rgba(20, 184, 166, 0.22);">
+                    <img src="/static/logo.png" alt="MRGH Convertor Logo" style="height: 24px; width: auto; object-fit: contain;" onerror="this.style.display='none'; this.parentNode.innerText='MRGH';">
+                </span>
+                <span>User Token Usage Dashboard</span>
             </h1>
-            <p class="header-subtitle">مدیریت کلید API، مشاهده مصرف لحظه‌ای توکن‌ها و تنظیم نام‌های مستعار مدل‌ها</p>
+            <p class="header-subtitle">Manage your API key, monitor real-time token consumption, and inspect active models</p>
         </div>
         <div id="refreshBadge" class="refresh-badge">
             <span class="pulse-dot pulse-online"></span>
-            <span>بروزرسانی شد</span>
+            <span>Updated</span>
         </div>
     </div>
 
     <!-- Browser Notification Permission Prompt Banner -->
     <div id="browserNotifBanner" style="display: flex; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 12px; padding: 14px 18px; margin-bottom: 20px; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="font-size: 24px;">🔔</span>
+            <span style="font-size: 24px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
             <div>
-                <strong style="color: #38bdf8; font-size: 13.5px; display: block; margin-bottom: 2px;">سیستم اعلان‌ها و هشدارهای مصرف توکن</strong>
+                <strong style="color: #38bdf8; font-size: 13.5px; display: block; margin-bottom: 2px;">Token Usage Notifications &amp; Alerts</strong>
                 <span style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">
-                    برای این‌که هنگام رسیدن به <strong>۸۵٪</strong> یا <strong>۱۰۰٪</strong> سقف توکن حتی حین کار در ادیتور کد (مانند VS Code و Cursor) یا سایر تب‌ها با پاپ‌آپ ویندوز مطلع شوید، اعلان را فعال کنید.
+                    Enable browser notifications to receive desktop alerts when your daily usage reaches <strong>85%</strong> or <strong>100%</strong>, even while working in your code editor or other tabs.
                 </span>
             </div>
         </div>
         <button type="button" id="bannerNotifActionBtn" class="btn-primary" onclick="requestBrowserNotificationPermission()" style="padding: 8px 18px; font-size: 12.5px; border-radius: 8px; white-space: nowrap;">
-            <span>فعال‌سازی اعلان ویندوز / مرورگر</span>
-            <span>🔔</span>
+            <span>Enable Desktop / Browser Notifications</span>
+            <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
         </button>
     </div>
 
@@ -610,14 +619,14 @@
     <div class="dash-card">
         <div class="card-header">
             <div class="card-title-group">
-                <span style="font-size: 1.25rem;">🤖</span>
-                <h3 class="card-title">مدل‌های فعال سرور (Active Models)</h3>
+                <span style="font-size: 1.25rem;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></span>
+                <h3 class="card-title">Active Server Models</h3>
             </div>
             <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="font-size: 12px; color: var(--text-muted);">منوی مدل‌ها:</span>
+                <span style="font-size: 12px; color: var(--text-muted);">Models:</span>
                 <select id="userModelSelector" onchange="onUserModelChange()" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); color: var(--text-main); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-family: var(--font-mono); outline: none; cursor: pointer;">
                     {% for b in backends | default([]) %}
-                    <option value="{{ b.id }}" data-short="{{ b.short_name }}" data-role="{{ b.role }}" data-online="{{ '1' if b.is_online else '0' }}" data-status="{{ b.status_fa }}">{{ '🟢 ' if b.is_online else ('🟡 ' if b.status == 'loading' else '🔴 ') }}{{ b.short_name }}</option>
+                    <option value="{{ b.id }}" data-short="{{ b.short_name }}" data-role="{{ b.role }}" data-online="{{ '1' if b.is_online else '0' }}" data-status="{{ b.status_fa }}">{{ '<span class="status-dot status-dot-success"></span> ' if b.is_online else ('<span class="status-dot status-dot-warning"></span> ' if b.status == 'loading' else '<span class="status-dot status-dot-danger"></span> ') }}{{ b.short_name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -629,14 +638,14 @@
                     <span id="userModelStatusDot" class="pulse-dot {% if (backends | default([{}]))[0].is_online %}pulse-online{% else %}pulse-offline{% endif %}"></span>
                     <strong id="userModelShortTitle" style="color: #fff; font-size: 14px;">{{ (backends | default([{}]))[0].short_name | default('Qwen 3.8-27B') }}</strong>
                     <span id="userModelStatusPill" style="font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 600; {% if (backends | default([{}]))[0].is_online %}background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3);{% else %}background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.3);{% endif %}">
-                        {{ (backends | default([{}]))[0].status_fa | default('آنلاین و آماده') }}
+                        {{ (backends | default([{}]))[0].status_fa | default('Online & Ready') }}
                     </span>
                 </div>
-                <button type="button" class="copy-btn" onclick="copySelectedModelId(this)">📋 کپی نام مدل</button>
+                <button type="button" class="copy-btn" onclick="copySelectedModelId(this)"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Copy Model ID</button>
             </div>
 
             <div style="margin-bottom: 8px;">
-                <span style="font-size: 12px; color: var(--text-muted);">شناسه مدل جهت استفاده در پارامتر <code style="color: var(--primary);">model</code>:</span>
+                <span style="font-size: 12px; color: var(--text-muted);">Model ID for the <code style="color: var(--primary);">model</code> parameter:</span>
                 <input type="text" readonly id="userModelIdInput" value="{{ (backends | default([{}]))[0].id | default('Qwen/Qwen3.8-27B-FP8') }}" style="width: 100%; margin-top: 5px; height: 38px; background: #080d18; border: 1px solid var(--border-color); color: #7dd3fc; font-family: var(--font-mono); font-size: 13px; padding: 0 12px; border-radius: 8px; direction: ltr;" onclick="this.select()">
             </div>
             <div id="userModelRoleDesc" style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">
@@ -648,13 +657,13 @@
     <!-- API Key Input Card -->
     <div class="dash-card">
         <label for="apiKeyInput" style="display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: var(--text-main);">
-            🔑 کلید API اختصاصی شما (شروع با sk-)
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> Your API Key (starts with sk-)
         </label>
         <div class="input-group">
             <input type="password" id="apiKeyInput" class="input-key" placeholder="sk-..." onkeydown="if(event.key === 'Enter') fetchUsage()" />
             <button class="btn-primary" onclick="fetchUsage()">
-                <span>دریافت آمار</span>
-                <span>📊</span>
+                <span>Fetch Usage</span>
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
             </button>
         </div>
     </div>
@@ -662,12 +671,12 @@
     <!-- Token Limit Charts (Total & Daily) -->
     <div id="chartsContainer" class="charts-wrapper" style="display: none;">
         <div class="chart-card">
-            <h3 style="color: #ffffff; font-size: 15px; font-weight: 700;">مصرف کل توکن‌ها (Total Limit)</h3>
+            <h3 style="color: #ffffff; font-size: 15px; font-weight: 700;">Lifetime Token Usage (Total Limit)</h3>
             <div id="pieTotalUsage" class="chart-circle"></div>
             <div id="pieTotalUsageLegend" class="chart-legend"></div>
         </div>
         <div class="chart-card">
-            <h3 style="color: #ffffff; font-size: 15px; font-weight: 700;">مصرف روزانه توکن‌ها (امروز)</h3>
+            <h3 style="color: #ffffff; font-size: 15px; font-weight: 700;">Daily Token Usage (Today)</h3>
             <div id="pieDailyUsage" class="chart-circle"></div>
             <div id="pieDailyUsageLegend" class="chart-legend"></div>
         </div>
@@ -677,43 +686,43 @@
     <div id="notificationSection" class="dash-card">
         <div class="card-header">
             <div class="card-title-group">
-                <span style="font-size: 1.25rem;">🔔</span>
-                <h3 class="card-title">بخش نوتیفیکیشن و هشدارهای مصرف توکن</h3>
+                <span style="font-size: 1.25rem;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                <h3 class="card-title">Token Quota Alerts &amp; Notifications</h3>
                 <span id="notifStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3);">
-                    🟢 آماده‌باش اعلان‌ها
+                    <span class="status-dot status-dot-success"></span> Alerts Ready
                 </span>
             </div>
             <button type="button" id="btnBrowserNotif" class="copy-btn" onclick="requestBrowserNotificationPermission()">
-                <span id="browserNotifIcon">🔔</span>
-                <span id="browserNotifText">فعال‌سازی اعلان مرورگر</span>
+                <span id="browserNotifIcon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                <span id="browserNotifText">Enable Browser Notifications</span>
             </button>
         </div>
 
         <div id="notifAlertCard" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span id="notifCardIcon" style="font-size: 28px;">🔔</span>
+                <span id="notifCardIcon" style="font-size: 28px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
                 <div>
-                    <h4 id="notifCardTitle" style="color: #ffffff; font-weight: 700; font-size: 14px; margin-bottom: 4px;">سیستم اعلان هوشمند سقف توکن</h4>
-                    <p id="notifCardDesc" style="color: var(--text-muted); font-size: 13px; margin: 0;">با نزدیک شدن مصرف روزانه به ۸۵٪ و ۱۰۰٪، اخطار به صورت پاپ‌آپ و هشدار صوتی نمایش داده می‌شود. با دکمه‌های روبرو می‌توانید پیش‌نمایش آن را تست کنید.</p>
+                    <h4 id="notifCardTitle" style="color: #ffffff; font-weight: 700; font-size: 14px; margin-bottom: 4px;">Smart Quota Alert System</h4>
+                    <p id="notifCardDesc" style="color: var(--text-muted); font-size: 13px; margin: 0;">When daily usage reaches 85% or 100%, an in-page popup and audio alert are triggered. Use the test buttons to preview them.</p>
                 </div>
             </div>
             <div style="display: flex; gap: 8px; align-items: center;">
-                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="پیش‌نمایش پاپ‌آپ مصرف ۸۵٪" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); padding: 8px 14px;">
-                    🧪 تست پاپ‌آپ ۸۵٪
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(85)" title="Preview 85% usage popup" style="color: #fbbf24; border-color: rgba(251, 191, 36, 0.3); padding: 8px 14px;">
+                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6l-4 8a2 2 0 0 0 1.8 3h8.4a2 2 0 0 0 1.8-3l-4-8V3"/></svg> Test 85% Alert
                 </button>
-                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="پیش‌نمایش پاپ‌آپ اتمام توکن‌ها" style="color: #f87171; border-color: rgba(248, 113, 113, 0.3); padding: 8px 14px;">
-                    🧪 تست پاپ‌آپ ۱۰۰٪
+                <button type="button" class="copy-btn" onclick="triggerTestPopup(100)" title="Preview 100% exhausted popup" style="color: #f87171; border-color: rgba(248, 113, 113, 0.3); padding: 8px 14px;">
+                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6l-4 8a2 2 0 0 0 1.8 3h8.4a2 2 0 0 0 1.8-3l-4-8V3"/></svg> Test 100% Alert
                 </button>
             </div>
         </div>
 
         <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 12px; color: var(--text-muted);">تاریخچه اعلان‌های ثبت شده در این نشست:</span>
-                <span id="notifLogCount" style="font-size: 11px; background: rgba(30, 41, 59, 0.6); color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono);">۰ مورد</span>
+                <span style="font-size: 12px; color: var(--text-muted);">Session Notification History:</span>
+                <span id="notifLogCount" style="font-size: 11px; background: rgba(30, 41, 59, 0.6); color: var(--text-muted); padding: 2px 8px; border-radius: 6px; font-family: var(--font-mono);">0 items</span>
             </div>
             <div id="notifHistoryList" style="background: var(--bg-card-alt); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 16px; max-height: 120px; overflow-y: auto; font-size: 12px; color: var(--text-muted);">
-                هنوز اعلانی ثبت نشده است. (با زدن دکمه‌های تست بالا می‌توانید اعلان‌ها را آزمایش کنید)
+                No alerts recorded yet. (Use the test buttons above to preview alerts)
             </div>
         </div>
     </div>
@@ -722,8 +731,8 @@
     <div id="latestRequestCard" class="dash-card" style="display: none;">
         <div class="card-header">
             <div class="card-title-group">
-                <span style="font-size: 1.25rem;">⚡</span>
-                <h3 class="card-title">آخرین ریکوئست ارسال شده</h3>
+                <span style="font-size: 1.25rem;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+                <h3 class="card-title">Latest Request</h3>
                 <span id="lrStatusBadge" style="font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600;"></span>
             </div>
             <div style="font-size: 12px; color: var(--text-muted);">
@@ -733,23 +742,23 @@
 
         <div class="metrics-grid">
             <div class="metric-mini-card">
-                <div class="metric-mini-title">مدل هوش مصنوعی</div>
+                <div class="metric-mini-title">AI Model</div>
                 <div id="lrModel" class="metric-mini-val" style="color: var(--primary); direction: ltr; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</div>
             </div>
             <div class="metric-mini-card">
-                <div class="metric-mini-title">توکن ورودی (Prompt)</div>
+                <div class="metric-mini-title">Prompt Tokens</div>
                 <div id="lrPromptTokens" class="metric-mini-val" style="color: #34d399;">-</div>
             </div>
             <div class="metric-mini-card">
-                <div class="metric-mini-title">توکن خروجی (Completion)</div>
+                <div class="metric-mini-title">Completion Tokens</div>
                 <div id="lrCompletionTokens" class="metric-mini-val" style="color: var(--purple);">-</div>
             </div>
             <div class="metric-mini-card">
-                <div class="metric-mini-title">توکن کش‌شده (KV Cache)</div>
+                <div class="metric-mini-title">Cached Tokens (KV Cache)</div>
                 <div id="lrCachedTokens" class="metric-mini-val" style="color: #38bdf8;">0</div>
             </div>
             <div class="metric-mini-card">
-                <div class="metric-mini-title">کل توکن‌های درخواست</div>
+                <div class="metric-mini-title">Total Request Tokens</div>
                 <div id="lrTotalTokens" class="metric-mini-val" style="color: #fbbf24;">-</div>
             </div>
         </div>
@@ -757,16 +766,16 @@
         <div class="code-box-wrapper">
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-size: 13px; font-weight: 600; color: var(--text-main);">📥 متن پرامپت ارسالی (Prompt):</span>
-                    <button type="button" class="copy-btn" onclick="copyContent('lrPromptText', this)">📋 کپی متن</button>
+                    <span style="font-size: 13px; font-weight: 600; color: var(--text-main);"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Prompt Text:</span>
+                    <button type="button" class="copy-btn" onclick="copyContent('lrPromptText', this)"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Copy Prompt</button>
                 </div>
                 <pre id="lrPromptText" class="code-preview" style="color: #e2e8f0;"></pre>
             </div>
 
             <div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-size: 13px; font-weight: 600; color: var(--text-main);">📤 پاسخ مدل (Completion):</span>
-                    <button type="button" class="copy-btn" onclick="copyContent('lrCompletionText', this)">📋 کپی پاسخ</button>
+                    <span style="font-size: 13px; font-weight: 600; color: var(--text-main);"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Model Completion:</span>
+                    <button type="button" class="copy-btn" onclick="copyContent('lrCompletionText', this)"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Copy Completion</button>
                 </div>
                 <pre id="lrCompletionText" class="code-preview" style="color: #7dd3fc; max-height: 250px;"></pre>
             </div>
@@ -775,8 +784,8 @@
 
     <!-- Empty State (No Request Yet) -->
     <div id="noRequestCard" style="display: none; background: rgba(30, 41, 59, 0.3); border: 1px dashed var(--border-color); border-radius: 14px; padding: 26px; text-align: center; margin-bottom: 24px; color: var(--text-muted);">
-        <span style="font-size: 28px; display: block; margin-bottom: 8px;">💬</span>
-        <span style="font-size: 14px;">هنوز هیچ درخواستی با این کلید API ارسال نشده است. به محض ارسال اولین درخواست، مشخصات و جزئیات آخرین ریکوئست شما در اینجا نمایش داده خواهد شد.</span>
+        <span style="font-size: 28px; display: block; margin-bottom: 8px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span style="font-size: 14px;">No requests have been sent with this API key yet. Details of your latest request will appear here automatically.</span>
     </div>
 
     <!-- ========================================================
@@ -785,7 +794,7 @@
     <div id="aliasesCard" class="dash-card alias-card-wrap" style="display: none;">
         <div class="alias-card-header">
             <div style="display: flex; align-items: center; gap: 10px;">
-                <span style="font-size: 22px;">🏷️</span>
+                <span style="font-size: 22px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
                 <div>
                     <h3 style="color: #ffffff; font-weight: 700; font-size: 16px; margin: 0;">Model Aliases Management</h3>
                 </div>
@@ -845,11 +854,11 @@
     <!-- Raw JSON Inspector -->
     <details style="background: rgba(16, 23, 38, 0.6); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 18px; margin-bottom: 20px;">
         <summary style="cursor: pointer; color: var(--text-muted); font-size: 13px; font-weight: 500; user-select: none;">
-            🔍 مشاهده خروجی خام ساختار JSON پاسخ سرور
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> View Raw JSON API Response
         </summary>
         <div style="margin-top: 12px;">
             <pre id="jsonOutput" class="code-preview" style="max-height: 200px;">{
-  "پیام": "لطفاً کلید API خود را در کادر بالا وارد کنید..."
+  "message": "Please enter your API key in the box above..."
 }</pre>
         </div>
     </details>
@@ -858,36 +867,36 @@
 <!-- Token Notification Modal Popup -->
 <div id="tokenNotificationModal" style="display: none; position: fixed; inset: 0; background: rgba(4, 8, 16, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 999999; align-items: center; justify-content: center; padding: 16px;" onclick="onModalOverlayClick(event)">
     <div id="tokenNotificationCard" class="glow-amber" style="background: #111827; border-radius: 20px; max-width: 480px; width: 100%; border: 2px solid #fbbf24; overflow: hidden; text-align: center; padding: 32px 26px; animation: popInModal 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.85);">
-        <button type="button" onclick="closeTokenModal()" style="position: absolute; top: 14px; left: 16px; background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">✕</button>
+        <button type="button" onclick="closeTokenModal()" style="position: absolute; top: 14px; left: 16px; background: transparent; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: color 0.2s;" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='var(--text-muted)'">&times;</button>
 
         <div id="modalIconWrapper" style="width: 76px; height: 76px; border-radius: 50%; margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; font-size: 38px; background: rgba(251, 191, 36, 0.15); border: 2px solid #fbbf24;">
-            <span id="modalIcon">⚠️</span>
+            <span id="modalIcon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
         </div>
 
-        <h3 id="modalTitle" style="color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 10px;">هشدار مصرف توکن‌های روزانه</h3>
+        <h3 id="modalTitle" style="color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 10px;">Daily Token Usage Warning</h3>
 
         <!-- Text explicitly tested by unit tests -->
         <p id="modalMessage" style="color: #e2e8f0; font-size: 16px; line-height: 1.7; margin-bottom: 22px; font-weight: 600;">
-            شما تا الان 85 درصد توکن های روزانه را مصرف کردید
+            You have used 85% of your daily token quota
         </p>
 
         <div style="background: #090e18; border: 1px solid var(--border-color); border-radius: 12px; padding: 14px 16px; margin-bottom: 24px;">
             <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
-                <span style="color: var(--text-muted);">میزان مصرف سقف روزانه:</span>
+                <span style="color: var(--text-muted);">Daily Quota Usage:</span>
                 <span id="modalPctText" style="font-weight: bold; font-family: var(--font-mono); color: #fbbf24;">85.0%</span>
             </div>
             <div style="width: 100%; background: #1e293b; height: 10px; border-radius: 6px; overflow: hidden; margin-bottom: 10px;">
                 <div id="modalProgressBar" style="height: 100%; width: 85%; background: linear-gradient(90deg, #fbbf24, #f97316); border-radius: 6px; transition: width 0.5s ease;"></div>
             </div>
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">
-                <span>مصرف شده: <strong id="modalUsedNum" style="color: #ffffff;">0</strong></span>
-                <span>سقف روزانه: <strong id="modalLimitNum" style="color: #ffffff;">0</strong></span>
+                <span>Used: <strong id="modalUsedNum" style="color: #ffffff;">0</strong></span>
+                <span>Daily Limit: <strong id="modalLimitNum" style="color: #ffffff;">0</strong></span>
             </div>
         </div>
 
         <div style="display: flex; justify-content: center;">
             <button type="button" id="modalActionBtn" onclick="closeTokenModal()" style="background: #10b981; color: white; border: none; font-weight: 700; font-size: 14px; padding: 12px 40px; border-radius: 10px; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
-                متوجه شدم
+                Got it
             </button>
         </div>
     </div>
@@ -899,7 +908,7 @@
         if (!text) return;
         navigator.clipboard.writeText(text).then(() => {
             const originalText = btn.textContent;
-            btn.textContent = "✓ کپی شد";
+            btn.textContent = "Copied";
             btn.style.color = "var(--success)";
             btn.style.borderColor = "var(--success)";
             setTimeout(() => {
@@ -921,7 +930,7 @@
         const notifSection = document.getElementById('notificationSection');
 
         if (!apiKey) {
-            jsonOutput.textContent = "{\n  \"پیام\": \"لطفاً کلید API خود را در کادر بالا وارد کنید...\"\n}";
+            jsonOutput.textContent = "{\n  \"message\": \"Please enter your API key in the box above...\"\n}";
             chartsContainer.style.display = 'none';
             lrCard.style.display = 'none';
             noReqCard.style.display = 'none';
@@ -931,7 +940,7 @@
         }
 
         try {
-            localStorage.setItem("convertot_user_api_key", apiKey);
+            localStorage.setItem("convertor_user_api_key", apiKey);
         } catch (e) {}
 
         if (!isBackground && ("Notification" in window) && Notification.permission === "default") {
@@ -951,7 +960,7 @@
 
             if (response.status === 401 || response.status === 403) {
                 if (!isBackground) {
-                    jsonOutput.textContent = "{\n  \"error\": \"کلید API نامعتبر است یا منقضی شده است.\"\n}";
+                    jsonOutput.textContent = "{\n  \"error\": \"Invalid or expired API key.\"\n}";
                 }
                 chartsContainer.style.display = 'none';
                 lrCard.style.display = 'none';
@@ -996,20 +1005,20 @@
                     document.getElementById('pieTotalUsage').style.background = `conic-gradient(#f87171 0% ${pct}%, #34d399 ${pct}% 100%)`;
                     document.getElementById('pieTotalUsageLegend').innerHTML = `
                         <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                            <span style="color:#f87171">مصرف شده:</span>
+                            <span style="color:#f87171">Used:</span>
                             <span class="font-mono">${tUsed.toLocaleString()} (${pct.toFixed(1)}%)</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span style="color:#34d399">سقف مجاز:</span>
+                            <span style="color:#34d399">Limit:</span>
                             <span class="font-mono">${tLimit.toLocaleString()}</span>
                         </div>
-                        ${isExhausted ? '<div style="color:#f87171; font-weight:bold; font-size:11px; text-align:center; margin-top:6px; background:rgba(248,113,113,0.15); padding:4px 8px; border-radius:6px;">⚠️ سقف مجاز توکن پر شده است</div>' : ''}
+                        ${isExhausted ? '<div style="color:#f87171; font-weight:bold; font-size:11px; text-align:center; margin-top:6px; background:rgba(248,113,113,0.15); padding:4px 8px; border-radius:6px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Lifetime token quota exhausted</div>' : ''}
                     `;
                 } else {
                     document.getElementById('pieTotalUsage').style.background = `conic-gradient(#38bdf8 0% 100%)`;
                     document.getElementById('pieTotalUsageLegend').innerHTML = `
-                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#38bdf8">مصرف شده:</span> <span class="font-mono">${tUsed.toLocaleString()}</span></div>
-                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">سقف مجاز:</span> <span>نامحدود</span></div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#38bdf8">Used:</span> <span class="font-mono">${tUsed.toLocaleString()}</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">Limit:</span> <span>Unlimited</span></div>
                     `;
                 }
                 
@@ -1022,22 +1031,22 @@
                     document.getElementById('pieDailyUsage').style.background = `conic-gradient(#fbbf24 0% ${pct}%, #34d399 ${pct}% 100%)`;
                     document.getElementById('pieDailyUsageLegend').innerHTML = `
                         <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                            <span style="color:#fbbf24">مصرف امروز:</span>
+                            <span style="color:#fbbf24">Used Today:</span>
                             <span class="font-mono">${dUsed.toLocaleString()} (${pct.toFixed(1)}%)</span>
                         </div>
                         <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                            <span style="color:#34d399">سقف روزانه:</span>
+                            <span style="color:#34d399">Daily Limit:</span>
                             <span class="font-mono">${dLimit.toLocaleString()}</span>
                         </div>
-                        ${isDailyExhausted ? '<div style="color:#fbbf24; font-weight:bold; font-size:11px; text-align:center; margin-top:6px; background:rgba(251,191,36,0.15); padding:4px 8px; border-radius:6px;">⚠️ سقف روزانه توکن پر شده است</div>' : ''}
+                        ${isDailyExhausted ? '<div style="color:#fbbf24; font-weight:bold; font-size:11px; text-align:center; margin-top:6px; background:rgba(251,191,36,0.15); padding:4px 8px; border-radius:6px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Daily token quota exhausted</div>' : ''}
                     `;
 
                     checkDailyTokenNotifications(dUsed, dLimit);
                 } else {
                     document.getElementById('pieDailyUsage').style.background = `conic-gradient(#6366f1 0% 100%)`;
                     document.getElementById('pieDailyUsageLegend').innerHTML = `
-                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#6366f1">مصرف امروز:</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
-                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">سقف روزانه:</span> <span>نامحدود</span></div>
+                        <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="color:#6366f1">Used Today:</span> <span class="font-mono">${dUsed.toLocaleString()}</span></div>
+                        <div style="display:flex; justify-content:space-between;"><span style="color:var(--text-muted)">Daily Limit:</span> <span>Unlimited</span></div>
                     `;
                     checkDailyTokenNotifications(dUsed, 0);
                 }
@@ -1062,17 +1071,17 @@
 
                 const badge = document.getElementById('lrStatusBadge');
                 if (lr.cached_tokens && lr.cached_tokens > 0) {
-                    badge.textContent = '⚡ استفاده از KV Cache (' + lr.cached_tokens.toLocaleString() + ' توکن)';
+                    badge.textContent = 'KV Cache Hit (' + lr.cached_tokens.toLocaleString() + ' tokens)';
                     badge.style.background = 'rgba(52, 211, 153, 0.15)';
                     badge.style.color = '#34d399';
                     badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
                 } else if (lr.cached === 1) {
-                    badge.textContent = '⚡ پرامپت کش شده (Cache Hit)';
+                    badge.textContent = 'Prompt Cache Hit';
                     badge.style.background = 'rgba(52, 211, 153, 0.15)';
                     badge.style.color = '#34d399';
                     badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
                 } else {
-                    badge.textContent = '🔄 پردازش مستقیم (Direct)';
+                    badge.textContent = 'Direct Inference';
                     badge.style.background = 'rgba(56, 189, 248, 0.15)';
                     badge.style.color = '#38bdf8';
                     badge.style.border = '1px solid rgba(56, 189, 248, 0.3)';
@@ -1081,7 +1090,7 @@
                 if (lr.created_at) {
                     try {
                         const d = new Date(lr.created_at);
-                        document.getElementById('lrTime').textContent = 'زمان: ' + d.toLocaleString('fa-IR');
+                        document.getElementById('lrTime').textContent = 'Time: ' + d.toLocaleString('en-US');
                     } catch (e) {
                         document.getElementById('lrTime').textContent = lr.created_at;
                     }
@@ -1089,8 +1098,8 @@
                     document.getElementById('lrTime').textContent = '';
                 }
 
-                document.getElementById('lrPromptText').textContent = lr.prompt || '(بدون متن پرامپت)';
-                document.getElementById('lrCompletionText').textContent = lr.completion || '(بدون پاسخ متنی یا به صورت استریم شده)';
+                document.getElementById('lrPromptText').textContent = lr.prompt || '(No prompt text)';
+                document.getElementById('lrCompletionText').textContent = lr.completion || '(No text completion or streamed response)';
             } else if (data.limits) {
                 lrCard.style.display = 'none';
                 noReqCard.style.display = 'block';
@@ -1106,7 +1115,7 @@
 
         } catch (error) {
             if (!isBackground) {
-                jsonOutput.textContent = "{\n  \"error\": \"خطا در برقراری ارتباط با سرور.\"\n}";
+                jsonOutput.textContent = "{\n  \"error\": \"Failed to connect to the server.\"\n}";
             }
             chartsContainer.style.display = 'none';
             lrCard.style.display = 'none';
@@ -1135,7 +1144,7 @@
                 if (canonical.length === 0) {
                     select.innerHTML = '<option value="">No models available</option>';
                 } else {
-                    select.innerHTML = '<option value="">-- Select Target Model --</option>' + canonical.map(m => `<option value="${m.id}">${m.id}</option>`).join('');
+                    select.innerHTML = '<option value="">-- Select Target Model --</option>' + canonical.map(m => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}</option>`).join('');
                 }
             }
 
@@ -1154,12 +1163,12 @@
                         try { dt = new Date(a.created_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }); } catch(e){}
                         return `
                             <tr>
-                                <td style="font-weight: 700; color: var(--primary); font-family: var(--font-mono);">${a.alias_name}</td>
-                                <td style="font-family: var(--font-mono); color: var(--text-main);">${a.target_model}</td>
+                                <td style="font-weight: 700; color: var(--primary); font-family: var(--font-mono);">${escapeHtml(a.alias_name)}</td>
+                                <td style="font-family: var(--font-mono); color: var(--text-main);">${escapeHtml(a.target_model)}</td>
                                 <td style="color: var(--text-muted); font-size: 12px; font-family: var(--font-mono);">${dt}</td>
                                 <td style="text-align: center;">
-                                    <button type="button" class="btn-delete-alias" onclick="deleteModelAlias('${a.alias_name.replace(/'/g, "\\'")}')">
-                                        🗑️ Delete
+                                    <button type="button" class="btn-delete-alias" data-alias="${escapeHtml(a.alias_name)}" onclick="deleteModelAlias(this.dataset.alias)">
+                                        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Delete
                                     </button>
                                 </td>
                             </tr>
@@ -1170,6 +1179,10 @@
         } catch (e) {
             console.error("Error loading aliases:", e);
         }
+    }
+
+    function escapeHtml(val) {
+        return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     async function createModelAlias() {
@@ -1260,7 +1273,7 @@
         const shortName = opt.getAttribute('data-short') || modelId;
         const role = opt.getAttribute('data-role') || '';
         const isOnline = opt.getAttribute('data-online') === '1';
-        const statusFa = opt.getAttribute('data-status') || (isOnline ? 'آنلاین و آماده' : 'آفلاین');
+        const statusFa = opt.getAttribute('data-status') || (isOnline ? 'Online & Ready' : 'Offline');
 
         const shortTitle = document.getElementById('userModelShortTitle');
         const idInput = document.getElementById('userModelIdInput');
@@ -1279,7 +1292,7 @@
                 pill.style.color = '#34d399';
                 pill.style.border = '1px solid rgba(52, 211, 153, 0.3)';
                 pill.textContent = statusFa;
-            } else if (opt.getAttribute('data-status') === 'در حال بارگذاری') {
+            } else if (opt.getAttribute('data-status') === 'Loading...') {
                 dot.className = 'pulse-dot pulse-loading';
                 pill.style.background = 'rgba(251, 191, 36, 0.15)';
                 pill.style.color = '#fbbf24';
@@ -1300,7 +1313,7 @@
         if (!input) return;
         navigator.clipboard.writeText(input.value).then(() => {
             const orig = btn.innerText;
-            btn.innerText = '✅ کپی شد!';
+            btn.innerText = 'Copied!';
             setTimeout(() => { btn.innerText = orig; }, 1500);
         }).catch(() => {});
     }
@@ -1318,8 +1331,8 @@
                 if (!sel) return;
                 const currVal = sel.value;
                 sel.innerHTML = data.backends.map(b => {
-                    const icon = b.is_online ? '🟢 ' : (b.status === 'loading' ? '🟡 ' : '🔴 ');
-                    return `<option value="${b.id}" data-short="${b.short_name}" data-role="${b.role}" data-online="${b.is_online ? '1' : '0'}" data-status="${b.status_fa}">${icon}${b.short_name}</option>`;
+                    const icon = b.is_online ? '[ON] ' : (b.status === 'loading' ? '[LOAD] ' : '[OFF] ');
+                    return `<option value="${escapeHtml(b.id)}" data-short="${escapeHtml(b.short_name)}" data-role="${escapeHtml(b.role)}" data-online="${b.is_online ? '1' : '0'}" data-status="${escapeHtml(b.status_fa)}">${icon}${escapeHtml(b.short_name)}</option>`;
                 }).join('');
                 if (currVal) sel.value = currVal;
                 onUserModelChange();
@@ -1393,9 +1406,9 @@
             card.className = 'glow-red';
             iconWrapper.style.borderColor = '#f87171';
             iconWrapper.style.background = 'rgba(248, 113, 113, 0.18)';
-            icon.textContent = '🛑';
-            title.textContent = 'اتمام سقف مصرف توکن‌های روزانه';
-            msg.textContent = 'تمام توکن ها رو مصرف کردید';
+            icon.textContent = '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+            title.textContent = 'Daily Token Quota Exhausted';
+            msg.textContent = 'You have exhausted all your daily tokens';
             pctText.style.color = '#f87171';
             progressBar.style.background = 'linear-gradient(90deg, #f87171, #ef4444)';
             actionBtn.style.background = '#ef4444';
@@ -1404,9 +1417,9 @@
             card.className = 'glow-amber';
             iconWrapper.style.borderColor = '#fbbf24';
             iconWrapper.style.background = 'rgba(251, 191, 36, 0.18)';
-            icon.textContent = '⚠️';
-            title.textContent = 'هشدار مصرف توکن‌های روزانه';
-            msg.textContent = 'شما تا الان 85 درصد توکن های روزانه را مصرف کردید';
+            icon.textContent = '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+            title.textContent = 'Daily Token Usage Warning';
+            msg.textContent = 'You have used 85% of your daily token quota';
             pctText.style.color = '#fbbf24';
             progressBar.style.background = 'linear-gradient(90deg, #fbbf24, #f97316)';
             actionBtn.style.background = '#10b981';
@@ -1436,7 +1449,7 @@
     });
 
     let titleBlinkerTimer = null;
-    const defaultPageTitle = document.title || "داشبورد مصرف توکن کاربران";
+    const defaultPageTitle = document.title || "User Token Usage Dashboard";
 
     function startTitleBlinking(alertText) {
         if (titleBlinkerTimer) clearInterval(titleBlinkerTimer);
@@ -1462,15 +1475,15 @@
 
     function requestBrowserNotificationPermission() {
         if (!("Notification" in window)) {
-            alert("مرورگر شما در بستر پروتکل عادی (HTTP) اعلان‌های وب دسکتاپ را محدود کرده است؛ با این وجود، پاپ‌آپ‌های اخطار داخل صفحه، آلارم صوتی و چشمک‌زن تب به صورت کامل فعال هستند و با دکمه‌های تست زیر قابل مشاهده‌اند.");
+            alert("Your browser restricts desktop web notifications over plain HTTP. However, in-page alert popups, audio alerts, and tab title blinking remain fully active.");
             return;
         }
         Notification.requestPermission().then(perm => {
             updateBrowserNotifButtonUI();
             if (perm === "granted") {
-                showBrowserNotification("⚡ Convertor vLLM", "اعلان‌های مرورگر با موفقیت فعال شدند. از این پس هشدارهای ۸۵٪ و ۱۰۰٪ توکن به صورت اعلان سیستمی نمایش داده می‌شوند.", "info");
+                showBrowserNotification("Convertor vLLM", "Browser notifications enabled! You will now receive system alerts at 85% and 100% daily usage.", "info");
             } else if (perm === "denied") {
-                alert("دسترسی اعلان توسط مرورگر رد شده است. نگران نباشید، هشدارهای پاپ‌آپ داخل صفحه و آلارم صوتی همچنان فعال هستند.");
+                alert("Notification permission was denied by the browser. In-page popups and audio alerts remain active.");
             }
         });
     }
@@ -1483,35 +1496,35 @@
         const bannerBtn = document.getElementById("bannerNotifActionBtn");
 
         if (!("Notification" in window)) {
-            if (text) text.textContent = "اعلان مرورگر (پاپ‌آپ داخلی فعال)";
-            if (icon) icon.textContent = "🔔";
+            if (text) text.textContent = "Browser Alerts (In-page active)";
+            if (icon) icon.textContent = "<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>";
             if (bannerBtn) {
-                bannerBtn.textContent = "پاپ‌آپ داخلی و صدا فعال است ✓";
+                bannerBtn.textContent = "In-page Popup & Audio Active <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>";
             }
             return;
         }
 
         if (Notification.permission === "granted") {
-            if (text) text.textContent = "اعلان مرورگر فعال است ✓";
-            if (icon) icon.textContent = "✅";
+            if (text) text.textContent = "Browser Notifications Active <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>";
+            if (icon) icon.textContent = "<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>";
             if (btn) {
                 btn.style.color = "var(--success)";
                 btn.style.borderColor = "rgba(52, 211, 153, 0.4)";
             }
             if (banner) banner.style.display = "none";
         } else if (Notification.permission === "denied") {
-            if (text) text.textContent = "اعلان سیستم مسدود (پاپ‌آپ فعال)";
-            if (icon) icon.textContent = "⚠️";
+            if (text) text.textContent = "System Alerts Blocked (In-page active)";
+            if (icon) icon.textContent = "<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>";
             if (btn) {
                 btn.style.color = "#fbbf24";
                 btn.style.borderColor = "rgba(251, 191, 36, 0.4)";
             }
             if (bannerBtn) {
-                bannerBtn.textContent = "پاپ‌آپ داخلی و صدا فعال است ✓";
+                bannerBtn.textContent = "In-page Popup & Audio Active <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>";
             }
         } else {
-            if (text) text.textContent = "فعال‌سازی اعلان مرورگر";
-            if (icon) icon.textContent = "🔔";
+            if (text) text.textContent = "Enable Browser Notifications";
+            if (icon) icon.textContent = "<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>";
             if (btn) {
                 btn.style.color = "var(--text-muted)";
                 btn.style.borderColor = "var(--border-color)";
@@ -1526,7 +1539,7 @@
 
         // 2. Start title blinking if user is not currently viewing this tab
         if (document.hidden) {
-            startTitleBlinking(type === 'exhausted' ? '🛑 اتمام توکن روزانه!' : '⚠️ هشدار: ۸۵٪ توکن مصرف شد!');
+            startTitleBlinking(type === 'exhausted' ? 'Daily Quota Exhausted!' : 'Warning: 85% Quota Used!');
         }
 
         // 3. Native Desktop Web Notification (stays on screen via requireInteraction)
@@ -1535,8 +1548,8 @@
         }
 
         const iconSvg = type === 'exhausted'
-            ? "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛑</text></svg>"
-            : "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚠️</text></svg>";
+            ? "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></text></svg>"
+            : "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></text></svg>";
 
         const fire = () => {
             try {
@@ -1580,12 +1593,12 @@
         notifHistory.unshift({ text, time: timeStr });
 
         if (count) {
-            count.textContent = `${notifHistory.length} مورد`;
+            count.textContent = `${notifHistory.length} items`;
         }
 
         list.innerHTML = notifHistory.map(item => `
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
-                <span style="color: var(--text-main);">${item.text}</span>
+                <span style="color: var(--text-main);">${escapeHtml(item.text)}</span>
                 <span style="color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; direction: ltr;">${item.time}</span>
             </div>
         `).join('');
@@ -1593,13 +1606,13 @@
 
     function triggerTestPopup(threshold) {
         if (threshold === 85) {
-            showBrowserNotification("⚠️ هشدار مصرف توکن روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید", "warning");
+            showBrowserNotification("Daily Token Usage Warning", "You have used 85% of your daily token quota", "warning");
             openTokenModal('warning', 85000, 100000, 85.0);
-            addNotificationLog("🧪 تست: شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
+            addNotificationLog("Test: You have used 85% of your daily token quota");
         } else {
-            showBrowserNotification("🛑 اتمام سقف توکن روزانه", "تمام توکن ها رو مصرف کردید", "exhausted");
+            showBrowserNotification("Daily Token Quota Exhausted", "You have exhausted all your daily tokens", "exhausted");
             openTokenModal('exhausted', 100000, 100000, 100.0);
-            addNotificationLog("🧪 تست: تمام توکن ها رو مصرف کردید");
+            addNotificationLog("Test: You have exhausted all your daily tokens");
         }
     }
 
@@ -1615,18 +1628,18 @@
         if (dLimit <= 0) {
             notifSection.style.display = 'block';
             if (badge) {
-                badge.textContent = '🟢 سقف نامحدود';
+                badge.textContent = 'Unlimited Quota';
                 badge.style.background = 'rgba(52, 211, 153, 0.15)';
                 badge.style.color = '#34d399';
                 badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
             }
-            if (cardIcon) cardIcon.textContent = '♾️';
+            if (cardIcon) cardIcon.textContent = '&infin;';
             if (cardTitle) {
-                cardTitle.textContent = 'سقف مصرف روزانه: نامحدود';
+                cardTitle.textContent = 'Daily Quota: Unlimited';
                 cardTitle.style.color = '#38bdf8';
             }
             if (cardDesc) {
-                cardDesc.textContent = `کلید شما فاقد سقف مصرف روزانه است (مصرف امروز: ${dUsed.toLocaleString()} توکن). دکمه‌های تست پاپ‌آپ فعال هستند.`;
+                cardDesc.textContent = `Your key has no daily token limit (Used today: ${dUsed.toLocaleString()} tokens). Test alert buttons are active.`;
             }
             return;
         }
@@ -1650,63 +1663,63 @@
 
         if (pct >= 100) {
             if (badge) {
-                badge.textContent = '🔴 سقف پر شد (۱۰۰٪)';
+                badge.textContent = 'Quota Exhausted (100%)';
                 badge.style.background = 'rgba(248, 113, 113, 0.15)';
                 badge.style.color = '#f87171';
                 badge.style.border = '1px solid rgba(248, 113, 113, 0.3)';
             }
-            if (cardIcon) cardIcon.textContent = '🛑';
+            if (cardIcon) cardIcon.textContent = '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
             if (cardTitle) {
-                cardTitle.textContent = 'تمام توکن ها رو مصرف کردید';
+                cardTitle.textContent = 'You have exhausted all your daily tokens';
                 cardTitle.style.color = '#f87171';
             }
             if (cardDesc) {
-                cardDesc.textContent = `سقف مجاز روزانه شما (${dLimit.toLocaleString()} توکن) پر شده است. درخواست‌های بعدی تا فردا (۰۰:۰۰ UTC) با خطای سقف مواجه می‌شوند.`;
+                cardDesc.textContent = `Your daily limit (${dLimit.toLocaleString()} tokens) has been reached. Further requests will be rejected until 00:00 UTC.`;
             }
 
             if (!sessionStorage.getItem(notified100Key)) {
-                showBrowserNotification("🛑 اتمام سقف توکن‌های روزانه", "تمام توکن ها رو مصرف کردید", "exhausted");
+                showBrowserNotification("Daily Token Quota Exhausted", "You have exhausted all your daily tokens", "exhausted");
                 openTokenModal('exhausted', dUsed, dLimit, pct);
-                addNotificationLog("🛑 اتمام سقف مصرف: تمام توکن ها رو مصرف کردید");
+                addNotificationLog("Quota Exhausted: You have exhausted all your daily tokens");
                 sessionStorage.setItem(notified100Key, "true");
                 sessionStorage.setItem(notified85Key, "true");
             }
         } else if (pct >= 85) {
             if (badge) {
-                badge.textContent = `🟡 هشدار مصرف (${pct.toFixed(1)}%)`;
+                badge.textContent = `Usage Warning (${pct.toFixed(1)}%)`;
                 badge.style.background = 'rgba(251, 191, 36, 0.15)';
                 badge.style.color = '#fbbf24';
                 badge.style.border = '1px solid rgba(251, 191, 36, 0.3)';
             }
-            if (cardIcon) cardIcon.textContent = '⚠️';
+            if (cardIcon) cardIcon.textContent = '<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
             if (cardTitle) {
-                cardTitle.textContent = 'شما تا الان 85 درصد توکن های روزانه را مصرف کردید';
+                cardTitle.textContent = 'You have used 85% of your daily token quota';
                 cardTitle.style.color = '#fbbf24';
             }
             if (cardDesc) {
-                cardDesc.textContent = `تاکنون ${dUsed.toLocaleString()} توکن از سقف روزانه ${dLimit.toLocaleString()} مصرف شده است (تنها ${(dLimit - dUsed).toLocaleString()} توکن باقی‌مانده است).`;
+                cardDesc.textContent = `${dUsed.toLocaleString()} of ${dLimit.toLocaleString()} daily tokens used (${(dLimit - dUsed).toLocaleString()} remaining).`;
             }
 
             if (!sessionStorage.getItem(notified85Key)) {
-                showBrowserNotification("⚠️ هشدار مصرف توکن‌های روزانه", "شما تا الان 85 درصد توکن های روزانه را مصرف کردید", "warning");
+                showBrowserNotification("Daily Token Usage Warning", "You have used 85% of your daily token quota", "warning");
                 openTokenModal('warning', dUsed, dLimit, pct);
-                addNotificationLog("⚠️ هشدار مصرف: شما تا الان 85 درصد توکن های روزانه را مصرف کردید");
+                addNotificationLog("Usage Warning: You have used 85% of your daily token quota");
                 sessionStorage.setItem(notified85Key, "true");
             }
         } else {
             if (badge) {
-                badge.textContent = `🟢 وضعیت عادی (${pct.toFixed(1)}%)`;
+                badge.textContent = `Normal (${pct.toFixed(1)}%)`;
                 badge.style.background = 'rgba(52, 211, 153, 0.15)';
                 badge.style.color = '#34d399';
                 badge.style.border = '1px solid rgba(52, 211, 153, 0.3)';
             }
-            if (cardIcon) cardIcon.textContent = '🟢';
+            if (cardIcon) cardIcon.textContent = '<span class="status-dot status-dot-success"></span>';
             if (cardTitle) {
-                cardTitle.textContent = 'مصرف در محدوده مجاز';
+                cardTitle.textContent = 'Usage Within Limits';
                 cardTitle.style.color = '#34d399';
             }
             if (cardDesc) {
-                cardDesc.textContent = `مصرف توکن‌های روزانه زیر ۸۵٪ است (${dUsed.toLocaleString()} از ${dLimit.toLocaleString()} توکن مصرف شده).`;
+                cardDesc.textContent = `Daily token usage is below 85% (${dUsed.toLocaleString()} of ${dLimit.toLocaleString()} tokens used).`;
             }
 
             sessionStorage.removeItem(notified85Key);
@@ -1717,7 +1730,7 @@
     window.addEventListener("DOMContentLoaded", () => {
         updateBrowserNotifButtonUI();
         try {
-            const savedKey = localStorage.getItem("convertot_user_api_key");
+            const savedKey = localStorage.getItem("convertor_user_api_key");
             if (savedKey) {
                 const input = document.getElementById("apiKeyInput");
                 if (input && !input.value) {

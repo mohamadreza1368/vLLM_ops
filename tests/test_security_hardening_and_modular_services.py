@@ -57,7 +57,7 @@ class TestSecurityHardeningAndModularServices(unittest.TestCase):
     def test_validate_production_security(self):
         """Verify that default session secret and weak passwords trigger warnings."""
         dummy_settings = MagicMock()
-        dummy_settings.session_secret = "convertot-vllm-super-secret-key-production-change-me"
+        dummy_settings.session_secret = "convertor-vllm-super-secret-key-production-change-me"
         dummy_settings.admin_password = "admin123456"
 
         warnings = validate_production_security(dummy_settings)

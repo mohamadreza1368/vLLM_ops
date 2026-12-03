@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}جزئیات کلید API - {{ key.user_name }} | Convertot vLLM{% endblock %}
+{% block title %}API Key Details - {{ key.user_name }} | Convertor vLLM{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -56,79 +56,79 @@
 {% block content %}
 {% if flash_success %}
 <div class="alert alert-success" style="background: rgba(63, 185, 80, 0.15); border: 1px solid #3fb950; color: #3fb950; margin-bottom: 20px; padding: 12px 16px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 8px;">
-    <span>✅ {{ flash_success }}</span>
+    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> {{ flash_success }}</span>
 </div>
 {% endif %}
 {% if flash_error %}
 <div class="alert alert-danger" style="margin-bottom: 20px;">
-    <span>⚠️ {{ flash_error }}</span>
+    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> {{ flash_error }}</span>
 </div>
 {% endif %}
 
 <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
         <div>
-            <h2>تاریخچه درخواست‌های «{{ key.user_name }}»</h2>
+            <h2>Request History for '{{ key.user_name }}'</h2>
             <p class="text-muted" style="font-size: 13px;">
-                شناسه: <span class="font-mono">#{{ key.id }}</span> &nbsp;|&nbsp;
-                پیشوند: <span class="font-mono text-accent">{{ key.key_prefix }}...</span> &nbsp;|&nbsp;
-                اولویت صف:
+                ID: <span class="font-mono">#{{ key.id }}</span> &nbsp;|&nbsp;
+                Prefix: <span class="font-mono text-accent">{{ key.key_prefix }}...</span> &nbsp;|&nbsp;
+                Queue Priority:
                 {% if key.priority == 1 %}
-                <span class="badge" style="background: rgba(227, 179, 65, 0.2); color: #f2cc60; border: 1px solid #d29922;">⭐ اولویت ۱ (VIP)</span>
+                <span class="badge" style="background: rgba(227, 179, 65, 0.2); color: #f2cc60; border: 1px solid #d29922;"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Priority 1 (VIP)</span>
                 {% else %}
-                <span class="badge badge-neutral">اولویت ۲ (عادی)</span>
+                <span class="badge badge-neutral">Priority 2 (Standard)</span>
                 {% endif %}
                 &nbsp;|&nbsp;
-                محدودیت نرخ: <span class="badge badge-neutral font-mono">{{ key.rpm_limit }} RPM</span> &nbsp;|&nbsp;
-                وضعیت: 
+                Rate Limit: <span class="badge badge-neutral font-mono">{{ key.rpm_limit }} RPM</span> &nbsp;|&nbsp;
+                Status: 
                 {% if key.is_active %}
-                <span class="badge badge-success">فعال</span>
+                <span class="badge badge-success">Active</span>
                 {% else %}
-                <span class="badge badge-danger">غیرفعال</span>
+                <span class="badge badge-danger">Inactive</span>
                 {% endif %}
                 &nbsp;|&nbsp;
-                کش:
+                Cache:
                 {% if key.enable_prompt_cache and key.enable_semantic_cache %}
-                <span class="badge badge-success">⚡ هر دو کش فعال</span>
+                <span class="badge badge-success"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Both Caches Enabled</span>
                 {% elif key.enable_prompt_cache %}
-                <span class="badge" style="background: rgba(31, 111, 235, 0.15); color: #58a6ff; border: 1px solid #1f6feb;">🎯 فقط دقیق</span>
+                <span class="badge" style="background: rgba(31, 111, 235, 0.15); color: #58a6ff; border: 1px solid #1f6feb;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Exact Only</span>
                 {% elif key.enable_semantic_cache %}
-                <span class="badge" style="background: rgba(137, 87, 229, 0.15); color: #bc8cff; border: 1px solid #8957e5;">🧠 فقط معنایی</span>
+                <span class="badge" style="background: rgba(137, 87, 229, 0.15); color: #bc8cff; border: 1px solid #8957e5;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54z"/></svg> Semantic Only</span>
                 {% else %}
-                <span class="badge" style="background: rgba(248, 81, 73, 0.15); color: #ff7b72; border: 1px solid #da3633;">🚫 بدون کش</span>
+                <span class="badge" style="background: rgba(248, 81, 73, 0.15); color: #ff7b72; border: 1px solid #da3633;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg> No Cache</span>
                 {% endif %}
             </p>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
             {% if request.session.get('admin_role') == 'superadmin' %}
-            <form action="/admin/keys/{{ key.id }}/logs/clear" method="post" style="display: inline;" onsubmit='return confirm("آیا از پاکسازی تمام لاگ‌های این کلید مطمئن هستید؟ این عملیات غیرقابل بازگشت است.");'>
+            <form action="/admin/keys/{{ key.id }}/logs/clear" method="post" style="display: inline;" onsubmit='return confirm("Are you sure you want to clear all logs for this key? This action cannot be undone.");'>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="حذف تمام لاگ‌های ثبت‌شده برای این کلید">
-                    🗑️ پاکسازی تمام لاگ‌ها
+                <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="Delete all recorded logs for this key">
+                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Clear All Logs
                 </button>
             </form>
             {% endif %}
-            <a href="/admin/keys/{{ key.id }}/models" class="btn btn-secondary btn-sm">🤖 مدل‌های مجاز</a>
-            <a href="/admin" class="btn btn-outline btn-sm">⬅️ بازگشت به داشبورد</a>
+            <a href="/admin/keys/{{ key.id }}/models" class="btn btn-secondary btn-sm"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg> Allowed Models</a>
+            <a href="/admin" class="btn btn-outline btn-sm">&larr; Back to Dashboard</a>
         </div>
     </div>
 
-    <h3>لاگ درخواست‌های اخیر</h3>
+    <h3>Recent Request Logs</h3>
     <p class="text-muted" style="font-size: 13px; margin-top: 4px;">
-        برای مشاهده کامل، پرتی‌فای ساختاریافته و تحلیل پیام‌های چت روی هر ردیف کلیک کنید.
+        Click any row to view full details, formatted JSON, and chat message breakdown.
     </p>
 
     <div class="table-responsive" style="margin-top: 14px;">
         <table>
             <thead>
                 <tr>
-                    <th style="width: 50px;">ردیف</th>
-                    <th>اندپوینت</th>
-                    <th>مدل درخواستی</th>
-                    <th>مصرف توکن</th>
-                    <th>زمان ثبت</th>
-                    <th>محتوای پرامپت (کلیک برای مشاهده کامل)</th>
-                    <th style="width: 140px; text-align: center;">عملیات</th>
+                    <th style="width: 50px;">#</th>
+                    <th>Endpoint</th>
+                    <th>Requested Model</th>
+                    <th>Token Usage</th>
+                    <th>Timestamp</th>
+                    <th>Prompt Content (Click to inspect)</th>
+                    <th style="width: 140px; text-align: center;">Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -146,14 +146,14 @@
                     <td>
                         <span class="font-mono text-success">{{ log.total_tokens }}</span>
                         {% if log.cached == 1 %}
-                        <span class="badge badge-success" style="font-size: 10px; margin-right: 4px;">⚡ کش</span>
+                        <span class="badge badge-success" style="font-size: 10px; margin-right: 4px;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Cached</span>
                         {% endif %}
                     </td>
                     <td style="font-size: 12px; color: var(--text-muted);">
                         <span class="font-mono" dir="ltr">{{ log.created_at[:19].replace('T', ' ') if log.created_at else '-' }}</span>
                     </td>
                     <td>
-                        <a href="/admin/logs/{{ log.id }}" target="_blank" class="prompt-row-link" title="مشاهده کامل و پرتی‌فای در تب جدید">
+                        <a href="/admin/logs/{{ log.id }}" target="_blank" class="prompt-row-link" title="Open full formatted view in new tab">
                             <div class="prompt-cell font-mono">
                                 {{ log.prompt or '-' }}
                             </div>
@@ -161,14 +161,14 @@
                     </td>
                     <td style="text-align: center;">
                         <div style="display: flex; gap: 4px; justify-content: center; align-items: center;">
-                            <a href="/admin/logs/{{ log.id }}" target="_blank" class="btn btn-outline btn-sm" title="مشاهده پرتی‌فای و ساختار کامل">
-                                🔍
+                            <a href="/admin/logs/{{ log.id }}" target="_blank" class="btn btn-outline btn-sm" title="Inspect full formatted payload">
+                                <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                             </a>
                             {% if request.session.get('admin_role') == 'superadmin' %}
-                            <form action="/admin/logs/{{ log.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف لاگ شماره #" + {{ log.id }} + " مطمئن هستید؟");'>
+                            <form action="/admin/logs/{{ log.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("Are you sure you want to delete log #" + {{ log.id }} + "?");'>
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="حذف این لاگ">
-                                    🗑️
+                                <button type="submit" class="btn btn-outline btn-sm" style="color: #ff7b72; border-color: rgba(255,123,114,0.4);" title="Delete this log">
+                                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                 </button>
                             </form>
                             {% endif %}
@@ -178,7 +178,7 @@
                 {% else %}
                 <tr>
                     <td colspan="7" style="text-align: center; padding: 30px; color: var(--text-muted);">
-                        هنوز هیچ درخواستی برای این کلید ثبت نشده است.
+                        No requests have been logged for this key yet.
                     </td>
                 </tr>
                 {% endfor %}
@@ -189,11 +189,11 @@
     {% if page is defined %}
     <div class="pagination">
         {% if page > 1 %}
-        <a href="/admin/keys/{{ key.id }}?page={{ page - 1 }}" class="btn btn-secondary btn-sm">صفحه قبلی</a>
+        <a href="/admin/keys/{{ key.id }}?page={{ page - 1 }}" class="btn btn-secondary btn-sm">Previous Page</a>
         {% endif %}
-        <span class="btn btn-outline btn-sm font-mono">صفحه {{ page }}</span>
+        <span class="btn btn-outline btn-sm font-mono">Page {{ page }}</span>
         {% if logs|length == 50 %}
-        <a href="/admin/keys/{{ key.id }}?page={{ page + 1 }}" class="btn btn-secondary btn-sm">صفحه بعدی</a>
+        <a href="/admin/keys/{{ key.id }}?page={{ page + 1 }}" class="btn btn-secondary btn-sm">Next Page</a>
         {% endif %}
     </div>
     {% endif %}

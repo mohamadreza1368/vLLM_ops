@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}مدیریت مدیران | Convertot{% endblock %}
+{% block title %}Admin Management | Convertor{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -95,7 +95,7 @@
     }
 
     .perm-list li::before {
-        content: "✓";
+        content: "<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>";
         position: absolute;
         right: 0;
         color: var(--primary);
@@ -103,7 +103,7 @@
     }
 
     .perm-list.forbidden li::before {
-        content: "✗";
+        content: "&times;";
         color: var(--danger);
     }
 
@@ -139,28 +139,28 @@
 <div class="admin-page-header">
     <div>
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-            <a href="/admin" class="btn btn-secondary btn-xs">← بازگشت به داشبورد</a>
-            <span class="badge badge-purple">👑 ویژه مدیر ارشد</span>
+            <a href="/admin" class="btn btn-secondary btn-xs">&larr; Back to Dashboard</a>
+            <span class="badge badge-purple"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg> Super Admin Only</span>
         </div>
         <h1 style="font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-            <span>👥</span>
-            <span>مدیریت مدیران سیستم و سطوح دسترسی</span>
+            <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <span>System Administrators &amp; Access Control</span>
         </h1>
         <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
-            تعریف مدیران جدید، تخصیص نقش‌های «مدیر عادی» یا «مدیر ارشد»، تغییر رمز عبور و کنترل دسترسی‌ها
+            Create administrator accounts, assign roles (Admin, Super Admin, Network Monitor), reset passwords, and manage access
         </p>
     </div>
 </div>
 
 {% if msg %}
 <div class="alert alert-success" style="margin-bottom: 18px; padding: 12px 16px; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-size: 13px;">
-    ✅ {{ msg }}
+    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> {{ msg }}
 </div>
 {% endif %}
 
 {% if error %}
 <div class="alert alert-danger" style="margin-bottom: 18px; padding: 12px 16px; border-radius: var(--radius-md); background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-size: 13px;">
-    ⚠️ {{ error }}
+    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> {{ error }}
 </div>
 {% endif %}
 
@@ -169,8 +169,8 @@
     <div class="glass-panel">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h2 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-                <span>🛡️</span>
-                <span>فهرست حساب‌های کاربری مدیران ({{ admin_users | length }})</span>
+                <span><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                <span>Administrator Accounts ({{ admin_users | length }})</span>
             </h2>
         </div>
 
@@ -178,13 +178,13 @@
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 50px;">شناسه</th>
-                        <th>نام کاربری</th>
-                        <th>نقش</th>
-                        <th>وضعیت</th>
-                        <th>تاریخ ایجاد</th>
-                        <th>آخرین ورود</th>
-                        <th style="text-align: center; width: 140px;">عملیات</th>
+                        <th style="width: 50px;">ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Last Login</th>
+                        <th style="text-align: center; width: 140px;">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -201,7 +201,7 @@
                                         {{ u.username }}
                                     </span>
                                     {% if u.id == current_admin_id %}
-                                    <span class="badge badge-neutral" style="font-size: 10px; margin-right: 4px;">حساب شما</span>
+                                    <span class="badge badge-neutral" style="font-size: 10px; margin-right: 4px;">You</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -209,18 +209,18 @@
                         <td>
                             {% if u.role == 'superadmin' %}
                             <span class="role-capsule role-superadmin">
-                                <span>👑</span>
-                                <span>مدیر ارشد</span>
+                                <span><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg></span>
+                                <span>Super Admin</span>
                             </span>
                             {% elif u.role == 'network' %}
                             <span class="role-capsule role-network">
-                                <span>🌐</span>
-                                <span>پایش شبکه</span>
+                                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                                <span>Network Monitor</span>
                             </span>
                             {% else %}
                             <span class="role-capsule role-admin">
-                                <span>🛡️</span>
-                                <span>مدیر عادی</span>
+                                <span><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                                <span>Admin</span>
                             </span>
                             {% endif %}
                         </td>
@@ -228,12 +228,12 @@
                             <form action="/admin/admins/{{ u.id }}/toggle" method="post" style="display: inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 {% if u.is_active %}
-                                <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);" {% if u.id == current_admin_id %}disabled title="نمی‌توانید حساب خود را غیرفعال کنید"{% else %}title="کلیک برای غیرفعال‌سازی"{% endif %}>
-                                    🟢 فعال
+                                <button type="submit" class="badge badge-success" style="cursor: pointer; border: 1px solid rgba(16, 185, 129, 0.4);" {% if u.id == current_admin_id %}disabled title="You cannot deactivate your own account"{% else %}title="Click to deactivate"{% endif %}>
+                                    <span class="status-dot status-dot-success"></span> Active
                                 </button>
                                 {% else %}
-                                <button type="submit" class="badge badge-danger" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.4);" title="کلیک برای فعال‌سازی">
-                                    🔴 غیرفعال
+                                <button type="submit" class="badge badge-danger" style="cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.4);" title="Click to activate">
+                                    <span class="status-dot status-dot-danger"></span> Inactive
                                 </button>
                                 {% endif %}
                             </form>
@@ -242,33 +242,33 @@
                             {{ u.created_at[:16].replace('T', ' ') if u.created_at else '-' }}
                         </td>
                         <td style="font-size: 11.5px; color: var(--text-muted);" class="font-mono" dir="ltr">
-                            {{ u.last_login_at[:16].replace('T', ' ') if u.last_login_at else 'هنوز وارد نشده' }}
+                            {{ u.last_login_at[:16].replace('T', ' ') if u.last_login_at else 'Never' }}
                         </td>
                         <td>
                             <div style="display: flex; align-items: center; justify-content: center; gap: 6px;">
                                 <!-- Password Reset Modal Trigger -->
-                                <button type="button" class="btn btn-secondary btn-xs" onclick='openPasswordModal({{ u.id }}, {{ u.username | tojson }});' title="تغییر رمز عبور">
-                                    🔑
+                                <button type="button" class="btn btn-secondary btn-xs" onclick='openPasswordModal({{ u.id }}, {{ u.username | tojson }});' title="Change Password">
+                                    <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
                                 </button>
 
                                 <!-- Role Switch Form -->
                                 {% if u.id != current_admin_id %}
                                 <form action="/admin/admins/{{ u.id }}/role" method="post" style="display: inline;">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <select name="role" onchange="if(confirm('آیا از تغییر نقش «' + {{ u.username | tojson }} + '» اطمینان دارید؟')) this.form.submit(); else this.value='{{ u.role }}';" class="font-mono" style="background: rgba(255,255,255,0.06); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 4px; font-size: 11px; padding: 2px 4px; cursor: pointer;">
-                                        <option value="superadmin" {% if u.role == 'superadmin' %}selected{% endif %}>👑 ارشد</option>
-                                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>🛡️ عادی</option>
-                                        <option value="network" {% if u.role == 'network' %}selected{% endif %}>🌐 پایش شبکه</option>
+                                    <select name="role" onchange="if(confirm('Are you sure you want to change the role of '' + {{ u.username | tojson }} + ''?')) this.form.submit(); else this.value='{{ u.role }}';" class="font-mono" style="background: rgba(255,255,255,0.06); color: var(--text-main); border: 1px solid var(--border-subtle); border-radius: 4px; font-size: 11px; padding: 2px 4px; cursor: pointer;">
+                                        <option value="superadmin" {% if u.role == 'superadmin' %}selected{% endif %}><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg> Super Admin</option>
+                                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Admin</option>
+                                        <option value="network" {% if u.role == 'network' %}selected{% endif %}><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Network Monitor</option>
                                     </select>
                                 </form>
                                 {% endif %}
 
                                 <!-- Delete Admin Form -->
                                 {% if u.id != current_admin_id %}
-                                <form action="/admin/admins/{{ u.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("آیا از حذف کامل حساب مدیر «" + {{ u.username | tojson }} + "» مطمئن هستید؟");'>
+                                <form action="/admin/admins/{{ u.id }}/delete" method="post" style="display: inline;" onsubmit='return confirm("Are you sure you want to permanently delete administrator '" + {{ u.username | tojson }} + "'?");'>
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                    <button type="submit" class="btn btn-danger btn-xs" title="حذف حساب">
-                                        🗑️
+                                    <button type="submit" class="btn btn-danger btn-xs" title="Delete Account">
+                                        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                     </button>
                                 </form>
                                 {% endif %}
@@ -286,34 +286,34 @@
         <!-- Add Admin Form Card -->
         <div class="glass-panel" style="margin-bottom: 20px;">
             <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 6px;">
-                <span>➕</span>
-                <span>تعریف مدیر جدید</span>
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                <span>Create New Administrator</span>
             </h3>
 
             <form action="/admin/admins" method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
                 <div style="margin-bottom: 12px;">
-                    <label for="new_username">نام کاربری (انگلیسی):</label>
-                    <input type="text" id="new_username" name="username" required placeholder="مثال: operator1" pattern="[a-zA-Z0-9_\-\.]{3,32}" title="حداقل ۳ حرف، شامل حروف انگلیسی و ارقام" dir="ltr" class="font-mono" style="width: 100%;">
+                    <label for="new_username">Username:</label>
+                    <input type="text" id="new_username" name="username" required placeholder="e.g., operator1" pattern="[a-zA-Z0-9_\-\.]{3,32}" title="At least 3 characters: letters, numbers, dots, underscores, or hyphens" dir="ltr" class="font-mono" style="width: 100%;">
                 </div>
 
                 <div style="margin-bottom: 12px;">
-                    <label for="new_password">رمز عبور (حداقل ۶ نویسه):</label>
+                    <label for="new_password">Password (min 6 chars):</label>
                     <input type="password" id="new_password" name="password" required placeholder="••••••••" minlength="6" dir="ltr" class="font-mono" style="width: 100%;">
                 </div>
 
                 <div style="margin-bottom: 16px;">
-                    <label for="new_role">نقش و سطح دسترسی:</label>
+                    <label for="new_role">Role &amp; Access Level:</label>
                     <select id="new_role" name="role" required style="width: 100%;">
-                        <option value="admin" selected>🛡️ مدیر عادی (مدیریت اکانت‌ها و کش)</option>
-                        <option value="superadmin">👑 مدیر ارشد (دسترسی کامل و مدیریت سیستم)</option>
-                        <option value="network">🌐 پایش شبکه (فقط پایش دمای سخت‌افزار در /temperature)</option>
+                        <option value="admin" selected><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Admin (Manage API keys and caches)</option>
+                        <option value="superadmin"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg> Super Admin (Full system access)</option>
+                        <option value="network"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Network Monitor (GPU temperature only at /temperature)</option>
                     </select>
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
-                    <span>ثبت و ایجاد مدیر</span>
+                    <span>Create Administrator</span>
                 </button>
             </form>
         </div>
@@ -321,54 +321,54 @@
         <!-- Permissions Reference Card -->
         <div class="glass-panel">
             <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
-                <span>📋</span>
-                <span>ماتریس دسترسی نقش‌ها</span>
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></span>
+                <span>Role Permissions Matrix</span>
             </h3>
 
             <div class="perm-card">
-                <strong style="color: #38bdf8;">🛡️ مدیر عادی (Admin)</strong>
+                <strong style="color: #38bdf8;"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Regular Admin</strong>
                 <ul class="perm-list">
-                    <li>ساخت کلید API و اکانت جدید</li>
-                    <li>ویرایش سهمیه، انقضا، اولویت و ریت‌لیمیت</li>
-                    <li>صفر کردن مصرف روزانه کلیدها (Daily Reset)</li>
-                    <li>فعال یا غیرفعال‌کردن وضعیت کشینگ کلیدها</li>
-                    <li>پاکسازی کش سیستم (Prompt Cache / Semantic)</li>
-                    <li>روشن/خاموش کردن لاگ‌گیری درخواست‌ها</li>
-                    <li>مشاهده آمار داشبورد و لاگ‌ها</li>
+                    <li>Create new API keys and accounts</li>
+                    <li>Edit quotas, expiration, priority, and rate limits</li>
+                    <li>Reset daily token usage (Daily Reset)</li>
+                    <li>Enable or disable per-key caching</li>
+                    <li>Clear system caches (Prompt / Semantic)</li>
+                    <li>Toggle request logging</li>
+                    <li>View dashboard metrics and audit logs</li>
                 </ul>
                 <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
                     <ul class="perm-list forbidden">
-                        <li>حذف کلیدهای API</li>
-                        <li>صفر کردن کل توکن‌های مصرف‌شده (Total Usage)</li>
-                        <li>همگام‌سازی و تغییر وضعیت مدل‌های سرور</li>
-                        <li>مدیریت مدیران دیگر یا ارتقای نقش خود</li>
+                        <li>Delete API keys</li>
+                        <li>Reset lifetime total token usage</li>
+                        <li>Sync or toggle server models</li>
+                        <li>Manage other admins or promote own role</li>
                     </ul>
                 </div>
             </div>
 
             <div class="perm-card">
-                <strong style="color: #34d399;">🌐 پایش شبکه (Network Monitor)</strong>
+                <strong style="color: #34d399;"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Network Monitor</strong>
                 <ul class="perm-list">
-                    <li>مشاهده گیج گرافیکی و برخط دمای GPU در مسیر /temperature</li>
-                    <li>استعلام زنده دمای سخت‌افزار بدون امکان دیدن سایر داده‌ها</li>
+                    <li>View live GPU temperature gauge at /temperature</li>
+                    <li>Poll live hardware temperature with zero other data exposure</li>
                 </ul>
                 <div style="margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--border-subtle);">
                     <ul class="perm-list forbidden">
-                        <li>فاقد دسترسی به پنل ادمین (/admin)، کلیدها و مدل‌ها</li>
-                        <li>فاقد دسترسی به گزارش‌های مصرف، لاگ‌ها و مدیریت کش</li>
+                        <li>No access to Admin Panel (/admin), keys, or models</li>
+                        <li>No access to usage reports, logs, or cache controls</li>
                     </ul>
                 </div>
             </div>
 
             <div class="perm-card">
-                <strong style="color: #c084fc;">👑 مدیر ارشد (Super Admin)</strong>
+                <strong style="color: #c084fc;"><svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg> Super Admin</strong>
                 <ul class="perm-list">
-                    <li>دسترسی کامل و نامحدود به تمامی بخش‌ها</li>
-                    <li>تعریف، ویرایش و حذف سایر مدیران</li>
-                    <li>تغییر رمز عبور و نقش مدیران</li>
-                    <li>حذف کلیدهای API و صفر کردن مصرف کلی</li>
-                    <li>همگام‌سازی کاتالوگ مدل‌ها با سرور vLLM</li>
-                    <li>پاکسازی عمیق دیتابیس و لاگ‌های کلیدها</li>
+                    <li>Full unrestricted access to all features</li>
+                    <li>Create, edit, and delete other administrators</li>
+                    <li>Change administrator passwords and roles</li>
+                    <li>Delete API keys and reset total token usage</li>
+                    <li>Sync model catalog with vLLM server</li>
+                    <li>Purge database records and key audit logs</li>
                 </ul>
             </div>
         </div>
@@ -380,23 +380,23 @@
     <div class="modal-content">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
             <h3 style="font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                <span>🔑</span>
-                <span>تغییر رمز عبور مدیر: <span id="pwdModalUsername" class="font-mono text-cyan"></span></span>
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
+                <span>Reset Password for: <span id="pwdModalUsername" class="font-mono text-cyan"></span></span>
             </h3>
-            <button type="button" class="btn btn-secondary btn-xs" onclick="closePasswordModal();">✕</button>
+            <button type="button" class="btn btn-secondary btn-xs" onclick="closePasswordModal();">&times;</button>
         </div>
 
         <form id="pwdModalForm" method="post" action="">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
             <div style="margin-bottom: 16px;">
-                <label for="modal_new_password">رمز عبور جدید (حداقل ۶ نویسه):</label>
+                <label for="modal_new_password">New Password (min 6 chars):</label>
                 <input type="password" id="modal_new_password" name="password" required placeholder="••••••••" minlength="6" dir="ltr" class="font-mono" style="width: 100%;">
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <button type="button" class="btn btn-secondary btn-sm" onclick="closePasswordModal();">انصراف</button>
-                <button type="submit" class="btn btn-primary btn-sm">ذخیره رمز جدید</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closePasswordModal();">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm">Save New Password</button>
             </div>
         </form>
     </div>

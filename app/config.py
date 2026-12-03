@@ -77,7 +77,7 @@ class Settings:
 
     @property
     def default_model(self) -> str:
-        return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen3.8-27B-FP8"
+        return os.getenv("DEFAULT_MODEL") or os.getenv("MODEL_NAME") or "Qwen/Qwen3.5-2B"
 
     @property
     def max_output_tokens(self) -> int:
@@ -141,7 +141,7 @@ class Settings:
 
     @property
     def enable_lora(self) -> bool:
-        return os.getenv("ENABLE_LORA", "true").lower() in ("true", "1", "yes")
+        return os.getenv("ENABLE_LORA", "false").lower() in ("true", "1", "yes")
 
     @property
     def max_lora_rank(self) -> int:
@@ -149,7 +149,7 @@ class Settings:
 
     @property
     def lora_modules(self) -> str:
-        return os.getenv("LORA_MODULES", "qwen3.8-opencode=harness-hub/Qwen3.8-27B-opencode-adapted").strip()
+        return os.getenv("LORA_MODULES", "").strip()
 
     @property
     def lora_model_names(self) -> list[str]:
@@ -173,7 +173,7 @@ class Settings:
 
     @property
     def tool_call_parser(self) -> str:
-        return os.getenv("TOOL_CALL_PARSER", "qwen3_xml").strip()
+        return os.getenv("TOOL_CALL_PARSER", "qwen3_coder").strip()
 
     @property
     def reasoning_parser(self) -> str:
@@ -192,7 +192,7 @@ class Settings:
 
     @property
     def session_secret(self) -> str:
-        return os.getenv("SESSION_SECRET", "convertot-vllm-super-secret-key-production-change-me")
+        return os.getenv("SESSION_SECRET", "convertor-vllm-super-secret-key-production-change-me")
 
     @property
     def cors_allow_origins(self) -> list[str]:

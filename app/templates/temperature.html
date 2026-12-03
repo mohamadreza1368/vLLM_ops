@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>پایش دمای سخت‌افزار | Convertot vLLM</title>
+    <title>Hardware Temperature Monitor | Convertor vLLM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-body: #07090e;
@@ -18,7 +18,7 @@
             --text-muted: #64748b;
             --primary: #10b981;
             --primary-glow: rgba(16, 185, 129, 0.25);
-            --font-sans: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
             --radius-lg: 18px;
             --radius-md: 12px;
@@ -381,29 +381,31 @@
     <!-- Top Navbar -->
     <header class="top-navbar">
         <div class="brand-section">
-            <div class="brand-icon">🌐</div>
+            <div class="brand-icon" style="width: auto; padding: 4px 10px; background: rgba(13, 19, 31, 0.9); border: 1px solid rgba(20, 184, 166, 0.35);">
+                <img src="/static/logo.png" alt="MRGH Convertor Logo" style="height: 22px; width: auto; object-fit: contain;" onerror="this.style.display='none'; this.parentNode.innerText='<svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';">
+            </div>
             <div>
-                <div class="brand-title">Convertot vLLM</div>
-                <div class="brand-subtitle">سامانه اختصاصی پایش سخت‌افزار (NOC Monitor)</div>
+                <div class="brand-title">Convertor vLLM</div>
+                <div class="brand-subtitle">Dedicated Hardware Monitoring Portal (NOC Monitor)</div>
             </div>
         </div>
 
         <div class="user-section">
             <div class="live-indicator">
                 <span class="live-dot"></span>
-                <span>برخط (Live)</span>
+                <span>Live</span>
             </div>
 
             <div class="user-badge font-mono">
-                <span>👤</span>
+                <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
                 <span>{{ username }}</span>
             </div>
 
             <form action="/temperature/logout" method="post" style="display: inline;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn-logout" title="خروج از حساب">
-                    <span>خروج</span>
-                    <span>⏻</span>
+                <button type="submit" class="btn-logout" title="Sign Out">
+                    <span>Logout</span>
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></span>
                 </button>
             </form>
         </div>
@@ -414,8 +416,8 @@
         <div class="gauge-card {% if gpu_metrics.temperature is not none and gpu_metrics.temperature >= 81 %}gpu-warning-pulse{% endif %}" id="mainGaugeCard" style="border-color: {{ gpu_metrics.color }}40;">
             <div class="gauge-card-header">
                 <div class="card-title-group">
-                    <span class="card-icon">🌡️</span>
-                    <span class="card-title">دمای پردازنده گرافیکی (GPU)</span>
+                    <span class="card-icon"><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></span>
+                    <span class="card-title">GPU Core Temperature</span>
                 </div>
                 <span class="card-device-badge" id="gaugeDeviceName">
                     {{ gpu_metrics.device_name or 'NVIDIA GPU' }}
@@ -474,20 +476,20 @@
             <!-- Meta Strip -->
             <div class="meta-strip">
                 <div class="meta-item">
-                    <span>⏱️</span>
-                    <span>آخرین استعلام:</span>
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+                    <span>Last Updated:</span>
                     <span id="lastUpdatedTxt" class="font-mono text-main" dir="ltr">--:--:--</span>
                 </div>
                 <div class="meta-item">
-                    <span>📡</span>
-                    <span>چرخه به‌روزرسانی:</span>
-                    <span class="font-mono text-main">۳ ثانیه</span>
+                    <span><svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                    <span>Refresh Interval:</span>
+                    <span class="font-mono text-main">3s</span>
                 </div>
             </div>
         </div>
 
         <div class="footer-note">
-            سامانه امن پایش اختصاصی واحد شبکه • فاقد دسترسی به متادیتا، مدل‌ها، سهمیه‌ها یا ترافیک درگاه
+            Isolated NOC Monitoring Portal • Zero access to metadata, models, quotas, or gateway traffic
         </div>
     </main>
 
@@ -521,7 +523,7 @@
                 var temp = data.temperature;
                 var color = data.color || '#10b981';
                 var bgColor = data.bg_color || 'rgba(16, 185, 129, 0.15)';
-                var label = data.label || 'طبیعی';
+                var label = data.label || 'Normal';
 
                 // 1. Card Alert Pulse
                 var card = document.getElementById('mainGaugeCard');
@@ -579,7 +581,7 @@
                 }
             })
             .catch(function(err) {
-                console.warn('[Convertot vLLM] Polling note:', err);
+                console.warn('[Convertor vLLM] Polling note:', err);
             });
         }, 3000);
     </script>

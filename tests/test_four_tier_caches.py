@@ -57,28 +57,28 @@ def test_semantic_cache_rephrased_query_hit():
     cache = SemanticCache(default_ttl=60, threshold=0.70, max_entries=100)
     model = "Qwen/Qwen2.5-Coder-7B-Instruct"
 
-    q1_messages = [{"role": "user", "content": "پایتخت ایران کجاست؟"}]
+    q1_messages = [{"role": "user", "content": "What is the capital of France?"}]
     fake_response = {
         "id": "chatcmpl-123",
         "object": "chat.completion",
         "created": int(time.time()),
         "model": model,
-        "choices": [{"index": 0, "message": {"role": "assistant", "content": "پایتخت ایران تهران است."}, "finish_reason": "stop"}],
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": "The capital of France is Paris."}, "finish_reason": "stop"}],
     }
 
     cache.set(model, q1_messages, fake_response)
 
     # Rephrased prompt
-    q2_messages = [{"role": "user", "content": "پایتخت کشور ایران چیست؟"}]
+    q2_messages = [{"role": "user", "content": "What is the capital city of France?"}]
     hit_data, similarity, matched_prompt = cache.get(model, q2_messages)
 
     assert hit_data is not None
     assert similarity >= 0.70
-    assert "تهران" in hit_data["choices"][0]["message"]["content"]
-    assert matched_prompt == "پایتخت ایران کجاست؟"
+    assert "Paris" in hit_data["choices"][0]["message"]["content"]
+    assert matched_prompt == "What is the capital of France?"
 
     # Unrelated prompt must miss
-    q3_messages = [{"role": "user", "content": "آب و هوای شهر تبریز چطور است؟"}]
+    q3_messages = [{"role": "user", "content": "How is the weather in Tokyo?"}]
     miss_data, miss_sim, _ = cache.get(model, q3_messages)
     assert miss_data is None
     assert miss_sim < 0.70
@@ -115,7 +115,7 @@ async def test_chat_service_exact_and_semantic_cache():
     model = "Qwen/Qwen2.5-Coder-7B-Instruct"
     req1 = ChatCompletionRequest(
         model=model,
-        messages=[ChatMessage(role="user", content="روش نصب کتابخانه requests در پایتون چیست؟")],
+        messages=[ChatMessage(role="user", content="How to install the requests library in Python?")],
     )
 
     mock_vllm_resp = {
@@ -123,7 +123,7 @@ async def test_chat_service_exact_and_semantic_cache():
         "object": "chat.completion",
         "created": int(time.time()),
         "model": model,
-        "choices": [{"index": 0, "message": {"role": "assistant", "content": "با دستور pip install requests"}, "finish_reason": "stop"}],
+        "choices": [{"index": 0, "message": {"role": "assistant", "content": "Run pip install requests"}, "finish_reason": "stop"}],
         "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
     }
 
@@ -147,7 +147,7 @@ async def test_chat_service_exact_and_semantic_cache():
         # Rephrased prompt
         req_rephrased = ChatCompletionRequest(
             model=model,
-            messages=[ChatMessage(role="user", content="نحوه نصب requests در پایتون چگونه است؟")],
+            messages=[ChatMessage(role="user", content="How do I install requests in Python?")],
         )
         resp3, cached3 = await ChatService.generate_completion(req_rephrased)
         assert cached3 is True

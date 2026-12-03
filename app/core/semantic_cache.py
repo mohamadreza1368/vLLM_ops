@@ -11,20 +11,13 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 
-PERSIAN_STOP_WORDS = {
-    "است", "هست", "بود", "شد", "شدن", "دارد", "دارند", "چیست", "کیست", "کجاست", "چگونه", "چطور", "چرا",
-    "آیا", "چه", "کدام", "این", "آن", "برای", "با", "در", "از", "به", "تا", "یک", "را", "که", "روی", "توی",
-    "های", "ها", "کنم", "کردن", "کنیم", "دهید", "لطفا", "میشه", "می", "نمودن", "باشید", "باشند",
-    "روش", "نحوه", "طریقه", "طرز", "دستور", "مورد", "درباره", "راه", "راهنمای"
-}
-
 ENGLISH_STOP_WORDS = {
     "is", "are", "was", "were", "the", "a", "an", "what", "how", "why", "where", "when", "who", "which",
     "in", "on", "at", "to", "for", "of", "with", "by", "do", "does", "did", "can", "could", "i", "me", "my",
     "please", "tell", "explain", "show", "give", "would", "should"
 }
 
-STOP_WORDS = PERSIAN_STOP_WORDS | ENGLISH_STOP_WORDS
+STOP_WORDS = ENGLISH_STOP_WORDS
 
 
 @dataclass
@@ -38,6 +31,7 @@ class SemanticEntry:
     system_hash: str = ""
     temperature: Optional[float] = None
     tools: Optional[List[Dict[str, Any]]] = None
+    tenant_id: Optional[Any] = None
 
 
 class SemanticCache:
@@ -77,14 +71,12 @@ class SemanticCache:
 
     @staticmethod
     def _normalize_text(text: str) -> str:
-        """Normalize Persian and English text and strip punctuation."""
+        """Normalize text and strip punctuation."""
         if not text:
             return ""
-        # Persian letter standardization (ي -> ی, ك -> ک)
-        text = text.replace("\u064a", "\u06cc").replace("\u0643", "\u06a9")
         text = text.replace("\u200c", " ")  # ZWNJ to space
         text = text.lower().strip()
-        text = re.sub(r'[\?؟!,\.:;\"\'\(\)\[\]{}<>/\\|`~@#\$%\^&\*\-_=+]', " ", text)
+        text = re.sub(r'[\?!\.:;\"\'\(\)\[\]{}<>/\\|`~@#\$%\^&\*\-_=+]', " ", text)
         return text
 
     @classmethod
@@ -171,6 +163,7 @@ class SemanticCache:
         messages: List[Dict[str, Any]],
         temperature: Optional[float] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
+        tenant_id: Optional[Any] = None,
     ) -> Tuple[Optional[Dict[str, Any]], float, Optional[str]]:
         """
         Search for a semantically similar cached completion.
@@ -202,7 +195,7 @@ class SemanticCache:
             # Filter valid (unexpired) entries that match the system instruction hash
             valid_entries = [
                 e for e in entries
-                if now <= e.expires_at and getattr(e, "system_hash", "") == system_hash
+                if now <= e.expires_at and getattr(e, "system_hash", "") == system_hash and getattr(e, "tenant_id", None) == tenant_id
             ]
             if len(valid_entries) != len(entries):
                 self._cache_by_model[model] = [e for e in entries if now <= e.expires_at]
@@ -241,6 +234,7 @@ class SemanticCache:
         ttl_seconds: Optional[int] = None,
         temperature: Optional[float] = None,
         tools: Optional[List[Dict[str, Any]]] = None,
+        tenant_id: Optional[Any] = None,
     ) -> None:
         """Store completion and its semantic vector in cache."""
         if tools:
@@ -268,6 +262,7 @@ class SemanticCache:
             system_hash=system_hash,
             temperature=temperature,
             tools=tools,
+            tenant_id=tenant_id,
         )
 
         with self._lock:

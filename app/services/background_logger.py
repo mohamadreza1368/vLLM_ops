@@ -48,4 +48,4 @@ def log_api_request(
                 cached_tokens=cached_tokens,
             )
     except Exception as exc:
-        logger.error(f"[Convertot vLLM] Background logging error: {exc}", exc_info=True)
+        logger.error(f"[Convertor vLLM] Background logging error: {exc}", exc_info=True)
